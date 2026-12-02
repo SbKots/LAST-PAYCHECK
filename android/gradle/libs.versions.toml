@@ -14,6 +14,7 @@ okhttp = "4.12.0"
 serialization = "1.8.1"
 navigation = "2.9.0"
 room = "2.7.2"
+work = "2.10.2"
 datastore = "1.1.6"
 testRunner = "1.6.2"
 testCore = "1.6.1"
@@ -49,6 +50,9 @@ androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "testRunner" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "testCore" }
+
+androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

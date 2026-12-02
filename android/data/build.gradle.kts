@@ -27,12 +27,14 @@ kotlin {
 
 dependencies {
     implementation(project(":domain"))
+    api(libs.androidx.work.runtime)
+    androidTestImplementation(libs.androidx.work.testing)
     implementation(libs.retrofit)
     implementation(libs.retrofit.serialization)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.datastore.preferences)
+    api(libs.androidx.datastore.preferences)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

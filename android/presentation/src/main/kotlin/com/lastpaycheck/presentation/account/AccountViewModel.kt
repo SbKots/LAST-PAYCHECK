@@ -9,6 +9,7 @@ import com.lastpaycheck.domain.model.AuthMode
 import com.lastpaycheck.domain.model.AuthOutcome
 import com.lastpaycheck.domain.model.AuthResult
 import com.lastpaycheck.domain.model.FormField
+import com.lastpaycheck.domain.model.GameError
 import com.lastpaycheck.domain.model.ValidationIssue
 import com.lastpaycheck.domain.usecase.GetAccountUseCase
 import com.lastpaycheck.domain.usecase.SignOutUseCase
@@ -26,7 +27,9 @@ data class AccountUiState(
     val loading: Boolean = false,
     val errors: Map<FormField, ValidationIssue> = emptyMap(),
     val error: AuthError? = null,
-    val outcome: AuthOutcome? = null
+    val outcome: AuthOutcome? = null,
+    val detail: GameError? = null,
+    val canRetry: Boolean = true
 )
 
 @HiltViewModel
@@ -37,7 +40,7 @@ class AccountViewModel @Inject constructor(
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(AccountUiState())
     val state = mutableState.asStateFlow()
-    private var retryAction: () -> Unit = ::reload
+    private var retryAction: (() -> Unit)? = ::reload
 
     init {
         reload()
@@ -45,23 +48,30 @@ class AccountViewModel @Inject constructor(
 
     fun edit(form: AuthForm) {
         if (!state.value.loading) {
-            mutableState.value = state.value.copy(form = form, errors = emptyMap(), outcome = null)
+            mutableState.value = state.value.copy(
+                form = form, errors = emptyMap(),
+                outcome = null, error = null, detail = null, canRetry = false
+            )
         }
     }
 
     fun mode(mode: AuthMode) {
         if (!state.value.loading) {
             mutableState.value = state.value.copy(
-                mode = mode, errors = emptyMap(), error = null, outcome = null
+                mode = mode, errors = emptyMap(), error = null, detail = null,
+                outcome = null, canRetry = false
             )
         }
     }
 
     fun send() = runRequest {
-        retryAction = ::send
+        retryAction = if (state.value.mode == AuthMode.SIGN_IN) ::send else null
+        mutableState.value = state.value.copy(canRetry = retryAction != null)
         when (val result = submit(state.value.form, state.value.mode)) {
             is AuthResult.Invalid -> mutableState.value = state.value.copy(errors = result.errors)
-            is AuthResult.Failure -> mutableState.value = state.value.copy(error = result.reason)
+            is AuthResult.Failure -> mutableState.value = state.value.copy(
+                error = result.reason, detail = result.detail
+            )
             is AuthResult.Success -> {
                 mutableState.value = state.value.copy(
                     form = state.value.form.copy(password = "", confirmation = ""),
@@ -77,16 +87,31 @@ class AccountViewModel @Inject constructor(
 
     fun reload() = runRequest {
         retryAction = ::reload
+        mutableState.value = state.value.copy(canRetry = true)
         loadAccount()
     }
 
-    fun retry() = retryAction()
+    fun retry() {
+        if (state.value.canRetry) retryAction?.invoke()
+    }
+
+    fun signInAgain() {
+        if (!state.value.loading) {
+            mutableState.value = state.value.copy(
+                account = null, mode = AuthMode.SIGN_IN, error = null, detail = null,
+                canRetry = false
+            )
+        }
+    }
 
     fun logout() = runRequest {
-        retryAction = ::logout
+        retryAction = null
+        mutableState.value = state.value.copy(canRetry = false)
         when (val result = signOut()) {
             is AuthResult.Success -> mutableState.value = AccountUiState(loading = true)
-            is AuthResult.Failure -> mutableState.value = state.value.copy(error = result.reason)
+            is AuthResult.Failure -> mutableState.value = state.value.copy(
+                error = result.reason, detail = result.detail
+            )
             is AuthResult.Invalid -> Unit
         }
     }
@@ -94,7 +119,9 @@ class AccountViewModel @Inject constructor(
     private suspend fun loadAccount() {
         when (val result = getAccount()) {
             is AuthResult.Success -> mutableState.value = state.value.copy(account = result.value)
-            is AuthResult.Failure -> mutableState.value = state.value.copy(error = result.reason)
+            is AuthResult.Failure -> mutableState.value = state.value.copy(
+                error = result.reason, detail = result.detail
+            )
             is AuthResult.Invalid -> Unit
         }
     }
@@ -102,7 +129,7 @@ class AccountViewModel @Inject constructor(
     private fun runRequest(block: suspend () -> Unit) {
         if (state.value.loading) return
         mutableState.value = state.value.copy(
-            loading = true, error = null, errors = emptyMap(), outcome = null
+            loading = true, error = null, detail = null, errors = emptyMap(), outcome = null
         )
         viewModelScope.launch {
             try {

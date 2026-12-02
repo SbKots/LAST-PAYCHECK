@@ -70,7 +70,9 @@ class SupabaseNetworkTest {
             422 to RemoteFailure.BAD_REQUEST,
             429 to RemoteFailure.RATE_LIMITED,
             500 to RemoteFailure.SERVER,
-            503 to RemoteFailure.SERVER
+            502 to RemoteFailure.SERVER,
+            503 to RemoteFailure.SERVER,
+            504 to RemoteFailure.SERVER
         )
         for ((status, reason) in expected) {
             val body = if (status == 400) {

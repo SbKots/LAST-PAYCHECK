@@ -59,13 +59,15 @@ class StartupViewModelTest {
             assertEquals(offline, viewModel.catalog.value)
 
             viewModel.reloadCatalog()
-            assertNull(viewModel.catalog.value)
+            assertEquals(offline, viewModel.catalog.value)
+            org.junit.Assert.assertTrue(viewModel.refreshing.value)
             repository.results.send(serverError)
             runCurrent()
             assertEquals(serverError, viewModel.catalog.value)
 
             viewModel.reloadCatalog()
-            assertNull(viewModel.catalog.value)
+            assertEquals(serverError, viewModel.catalog.value)
+            org.junit.Assert.assertTrue(viewModel.refreshing.value)
             val success = DomainResult.Success(CatalogSnapshot(manifest, false, Instant.EPOCH))
             repository.results.send(success)
             runCurrent()

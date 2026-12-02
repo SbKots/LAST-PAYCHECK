@@ -69,6 +69,8 @@ internal class HardwareScenarioUi(
     }
 
     fun screenshot(name: String) {
+        compose.waitForIdle()
+        SystemClock.sleep(700)
         val bitmap = checkNotNull(automation.takeScreenshot())
         FileOutputStream(File(context.getExternalFilesDir(null), "$name.png")).use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
@@ -123,6 +125,9 @@ internal class HardwareScenarioUi(
     fun systemBack() {
         automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
     }
+
+    fun systemVisible(vararg labels: String): Boolean =
+        automation.rootInActiveWindow?.find(labels.toSet()) != null
 
     fun systemClick(vararg labels: String) {
         val deadline = SystemClock.uptimeMillis() + 12_000

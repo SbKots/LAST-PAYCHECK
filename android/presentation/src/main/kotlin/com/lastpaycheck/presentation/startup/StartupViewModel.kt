@@ -6,6 +6,7 @@ import com.lastpaycheck.domain.model.CatalogSnapshot
 import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.GameError
 import com.lastpaycheck.domain.model.GameSettings
+import com.lastpaycheck.domain.model.RemoteFailure
 import com.lastpaycheck.domain.model.ThemePreference
 import com.lastpaycheck.domain.usecase.GetCatalogManifest
 import com.lastpaycheck.domain.usecase.ObserveSettingsUseCase
@@ -29,6 +30,8 @@ class StartupViewModel @Inject constructor(
     val settings = mutableSettings.asStateFlow()
     private var settingsRequest: Job? = null
     private var loading: Job? = null
+    private val mutableRefreshing = MutableStateFlow(false)
+    val refreshing = mutableRefreshing.asStateFlow()
     private var savingTheme: Job? = null
     private val mutableSettingsError = MutableStateFlow<GameError?>(null)
     val settingsError = mutableSettingsError.asStateFlow()
@@ -48,10 +51,18 @@ class StartupViewModel @Inject constructor(
     }
 
     fun reloadCatalog() {
-        if (loading?.isActive == true) return
-        mutableCatalog.value = null
+        if (mutableRefreshing.value) return
+        mutableRefreshing.value = true
         loading = viewModelScope.launch {
-            mutableCatalog.value = getCatalogManifest()
+            try {
+                mutableCatalog.value = getCatalogManifest()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                mutableCatalog.value = DomainResult.Failure(GameError.Remote(RemoteFailure.UNKNOWN))
+            } finally {
+                mutableRefreshing.value = false
+            }
         }
     }
 

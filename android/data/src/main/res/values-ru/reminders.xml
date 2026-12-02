@@ -1,0 +1,4 @@
+<resources>
+    <string name="reminder_channel">Игровые напоминания</string>
+    <string name="reminder_notification_text">Твоя история продолжается. Загляни в игру!</string>
+</resources>

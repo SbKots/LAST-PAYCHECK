@@ -13,11 +13,14 @@ import com.lastpaycheck.domain.model.AuthError
 import com.lastpaycheck.domain.model.AuthMode
 import com.lastpaycheck.domain.model.AuthOutcome
 import com.lastpaycheck.domain.model.FormField
+import com.lastpaycheck.domain.model.GameError
+import com.lastpaycheck.domain.model.RemoteFailure
 import com.lastpaycheck.presentation.R
 import com.lastpaycheck.presentation.game.GameBackButton
 import com.lastpaycheck.presentation.game.SectionCard
 import com.lastpaycheck.presentation.game.SectionPage
 import com.lastpaycheck.presentation.game.validationMessage
+import com.lastpaycheck.presentation.ui.components.FailurePanel
 import com.lastpaycheck.presentation.ui.components.LpBody
 import com.lastpaycheck.presentation.ui.components.LpButton
 import com.lastpaycheck.presentation.ui.components.LpButtonStyle
@@ -106,20 +109,52 @@ internal fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit) {
             }
         }
         state.error?.let { error ->
-            LpBody(stringResource(authErrorLabel(error)), color = LastPaycheckTheme.colors.error)
-            LpButton(
-                stringResource(R.string.catalog_retry),
-                viewModel::retry,
-                Modifier.fillMaxWidth(),
-                enabled = !state.loading
-            )
-            LpButton(
-                stringResource(R.string.progress_forget_session),
-                viewModel::logout,
-                Modifier.fillMaxWidth(),
-                LpButtonStyle.Secondary,
-                enabled = !state.loading
-            )
+            val detail = state.detail ?: when (error) {
+                AuthError.NETWORK -> GameError.Remote(RemoteFailure.CONNECTION)
+                AuthError.TIMEOUT -> GameError.Remote(RemoteFailure.TIMEOUT)
+                AuthError.SERVER -> GameError.Remote(RemoteFailure.SERVER)
+                AuthError.RATE_LIMIT -> GameError.Remote(RemoteFailure.RATE_LIMITED)
+                AuthError.STORAGE -> GameError.StorageFailure
+                AuthError.AUTH_REQUIRED -> GameError.Remote(RemoteFailure.AUTH_REQUIRED)
+                else -> null
+            }
+            if (detail != null) {
+                FailurePanel(
+                    detail,
+                    state.loading,
+                    if (state.canRetry) viewModel::retry else null
+                )
+            } else {
+                LpBody(
+                    stringResource(authErrorLabel(error)),
+                    color = LastPaycheckTheme.colors.error
+                )
+                if (state.canRetry) {
+                    LpButton(
+                        stringResource(R.string.catalog_retry),
+                        viewModel::retry,
+                        Modifier.fillMaxWidth(),
+                        enabled = !state.loading
+                    )
+                }
+            }
+            if (error == AuthError.AUTH_REQUIRED) {
+                LpButton(
+                    stringResource(R.string.progress_sign_in),
+                    viewModel::signInAgain,
+                    Modifier.fillMaxWidth(),
+                    enabled = !state.loading
+                )
+            }
+            if (error == AuthError.STORAGE) {
+                LpButton(
+                    stringResource(R.string.progress_forget_session),
+                    viewModel::logout,
+                    Modifier.fillMaxWidth(),
+                    LpButtonStyle.Secondary,
+                    !state.loading
+                )
+            }
         }
         state.outcome?.let { outcome ->
             LpBody(
@@ -149,4 +184,10 @@ private fun authErrorLabel(error: AuthError): Int = when (error) {
     AuthError.CONFIGURATION -> R.string.progress_auth_configuration
     AuthError.STORAGE -> R.string.progress_auth_storage
     AuthError.SERVER -> R.string.progress_auth_server
+    AuthError.TIMEOUT -> R.string.failure_timeout
+    AuthError.AUTH_REQUIRED -> R.string.failure_auth
+    AuthError.FORBIDDEN -> R.string.failure_access
+    AuthError.NOT_FOUND -> R.string.failure_missing
+    AuthError.INVALID_RESPONSE -> R.string.failure_response
+    AuthError.UNKNOWN -> R.string.failure_unknown
 }

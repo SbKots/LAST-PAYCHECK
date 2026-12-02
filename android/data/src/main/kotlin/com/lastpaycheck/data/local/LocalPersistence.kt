@@ -7,6 +7,8 @@ import com.lastpaycheck.domain.repository.CatalogManifestRepository
 import com.lastpaycheck.domain.repository.GameSessionRepository
 import com.lastpaycheck.domain.repository.SettingsRepository
 
+val Context.reminderStore by preferencesDataStore(name = "last_paycheck_reminders")
+
 private val Context.settingsStore by preferencesDataStore(name = "last_paycheck_settings")
 
 class LocalPersistence(context: Context) {

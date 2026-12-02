@@ -13,6 +13,7 @@ import com.lastpaycheck.presentation.game.GameNavigation
 import com.lastpaycheck.presentation.game.MainViewModel
 import com.lastpaycheck.presentation.hardware.HardwareViewModel
 import com.lastpaycheck.presentation.hardware.WorkTiltViewModel
+import com.lastpaycheck.presentation.reminders.ReminderViewModel
 import com.lastpaycheck.presentation.startup.StartupViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -25,6 +26,9 @@ class MainActivity : ComponentActivity() {
         val accountViewModel = ViewModelProvider(this)[AccountViewModel::class.java]
         val financeViewModel = ViewModelProvider(this)[FinanceViewModel::class.java]
         val hardwareViewModel = ViewModelProvider(this)[HardwareViewModel::class.java]
+        val reminderViewModel = ViewModelProvider(
+            this
+        )[ReminderViewModel::class.java]
         val tiltViewModel = ViewModelProvider(this)[WorkTiltViewModel::class.java]
         setContent {
             GameNavigation(
@@ -34,6 +38,7 @@ class MainActivity : ComponentActivity() {
                 financeViewModel,
                 hardwareViewModel,
                 tiltViewModel,
+                reminderViewModel,
                 onThemeChanged = ::updateSystemBars
             )
         }

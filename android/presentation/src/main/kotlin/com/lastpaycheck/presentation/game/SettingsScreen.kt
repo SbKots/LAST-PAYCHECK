@@ -10,13 +10,21 @@ import com.lastpaycheck.domain.model.AppLanguage
 import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.ThemePreference
 import com.lastpaycheck.presentation.R
+import com.lastpaycheck.presentation.reminders.ReminderSettings
+import com.lastpaycheck.presentation.reminders.ReminderViewModel
+import com.lastpaycheck.presentation.startup.CatalogSettings
 import com.lastpaycheck.presentation.startup.StartupViewModel
 import com.lastpaycheck.presentation.ui.components.LpButton
 import com.lastpaycheck.presentation.ui.components.LpButtonStyle
 import com.lastpaycheck.presentation.ui.components.LpCaption
 
 @Composable
-internal fun SettingsScreen(startup: StartupViewModel, onAccount: () -> Unit, onBack: () -> Unit) {
+internal fun SettingsScreen(
+    startup: StartupViewModel,
+    reminders: ReminderViewModel,
+    onAccount: () -> Unit,
+    onBack: () -> Unit
+) {
     val result by startup.settings.collectAsStateWithLifecycle()
     val busy by startup.saving.collectAsStateWithLifecycle()
     val error by startup.settingsError.collectAsStateWithLifecycle()
@@ -28,6 +36,8 @@ internal fun SettingsScreen(startup: StartupViewModel, onAccount: () -> Unit, on
             GameErrorPanel(it.error, startup::reloadSettings)
         }
         if (settings == null && result == null) GameLoading()
+        ReminderSettings(reminders)
+        CatalogSettings(startup)
         settings?.let { current ->
             SectionCard(stringResource(R.string.progress_theme)) {
                 ThemePreference.entries.forEach { theme ->

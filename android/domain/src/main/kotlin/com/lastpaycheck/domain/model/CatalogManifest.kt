@@ -12,7 +12,8 @@ data class CatalogManifest(
 data class CatalogSnapshot(
     val manifest: CatalogManifest,
     val fromCache: Boolean,
-    val lastRefreshedAt: Instant?
+    val lastRefreshedAt: Instant?,
+    val refreshError: GameError? = null
 )
 
 data class CatalogResourceSource(
@@ -39,5 +40,6 @@ enum class RemoteFailure {
     TLS,
     CONNECTION,
     INVALID_RESPONSE,
+    UNKNOWN,
     MISSING_CONFIGURATION
 }

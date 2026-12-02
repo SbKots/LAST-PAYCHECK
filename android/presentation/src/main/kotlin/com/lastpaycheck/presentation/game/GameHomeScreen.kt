@@ -48,6 +48,7 @@ import com.lastpaycheck.domain.model.PauseReason
 import com.lastpaycheck.domain.model.SessionStatus
 import com.lastpaycheck.domain.model.TimedActivity
 import com.lastpaycheck.presentation.R
+import com.lastpaycheck.presentation.ui.components.FailurePanel
 import com.lastpaycheck.presentation.ui.components.LpBody
 import com.lastpaycheck.presentation.ui.components.LpButton
 import com.lastpaycheck.presentation.ui.components.LpButtonStyle
@@ -531,6 +532,12 @@ internal fun GameLoading() {
 
 @Composable
 internal fun GameErrorPanel(reason: GameError, onRetry: () -> Unit) {
+    if (reason is GameError.Remote || reason == GameError.StorageFailure ||
+        reason is GameError.InvalidSnapshot
+    ) {
+        FailurePanel(reason, onRetry = onRetry)
+        return
+    }
     if (reason is GameError.Vehicle) {
         LpBody(vehicleError(reason))
         return

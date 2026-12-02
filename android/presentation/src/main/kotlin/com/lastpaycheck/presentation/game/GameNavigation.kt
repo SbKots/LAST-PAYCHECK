@@ -42,6 +42,7 @@ import com.lastpaycheck.presentation.account.AccountViewModel
 import com.lastpaycheck.presentation.hardware.HardwareScreen
 import com.lastpaycheck.presentation.hardware.HardwareViewModel
 import com.lastpaycheck.presentation.hardware.WorkTiltViewModel
+import com.lastpaycheck.presentation.reminders.ReminderViewModel
 import com.lastpaycheck.presentation.startup.StartupViewModel
 import com.lastpaycheck.presentation.ui.components.LpBody
 import com.lastpaycheck.presentation.ui.theme.LastPaycheckTheme
@@ -124,6 +125,7 @@ fun GameNavigation(
     finances: FinanceViewModel,
     hardware: HardwareViewModel,
     tilt: WorkTiltViewModel,
+    reminders: ReminderViewModel,
     onThemeChanged: (Boolean) -> Unit
 ) {
     val nav = rememberNavController()
@@ -543,6 +545,7 @@ fun GameNavigation(
                     composable<GameRoutes.Settings> {
                         SettingsScreen(
                             startup,
+                            reminders,
                             { nav.navigate(GameRoutes.Account) { launchSingleTop = true } },
                             { nav.popBackStack() }
                         )

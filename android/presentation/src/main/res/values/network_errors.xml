@@ -1,0 +1,26 @@
+<resources>
+    <string name="failure_network_title">Connection unavailable</string>
+    <string name="failure_timeout_title">Request timed out</string>
+    <string name="failure_auth_title">Sign in required</string>
+    <string name="failure_access_title">Access denied</string>
+    <string name="failure_rate_title">Too many requests</string>
+    <string name="failure_missing_title">Data not found</string>
+    <string name="failure_response_title">Invalid server response</string>
+    <string name="failure_server_title">Server unavailable</string>
+    <string name="failure_storage_title">Local storage error</string>
+    <string name="failure_unknown_title">Request failed</string>
+    <string name="failure_offline">No internet connection. Check your connection and try again. Your local game remains available.</string>
+    <string name="failure_connection">Could not connect to the server. Check your network and try again.</string>
+    <string name="failure_timeout">The server took too long to respond. Try again.</string>
+    <string name="failure_server">The server is temporarily unavailable. Try again later.</string>
+    <string name="failure_auth">Your session has expired. Sign in again. Local progress is preserved.</string>
+    <string name="failure_access">This account cannot perform this action. Check your account or return to the local game.</string>
+    <string name="failure_rate">Wait a little before trying again.</string>
+    <string name="failure_missing">The requested data is unavailable. You can retry the request later.</string>
+    <string name="failure_response">The server returned invalid data. Your saved game was not changed.</string>
+    <string name="failure_request">The request could not be completed. Check the data and try again.</string>
+    <string name="failure_storage">Could not read or save local data. Nothing was deleted. Try again.</string>
+    <string name="failure_unknown">Could not finish the operation. Try again. Your saved game was not deleted.</string>
+    <string name="failure_catalog_title">Online catalog</string>
+    <string name="failure_catalog_refresh">Refresh catalog</string>
+</resources>

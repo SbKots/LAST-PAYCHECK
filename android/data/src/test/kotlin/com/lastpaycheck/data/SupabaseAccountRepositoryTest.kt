@@ -5,6 +5,8 @@ import com.lastpaycheck.data.auth.SupabaseAccountRepository
 import com.lastpaycheck.domain.model.AuthError
 import com.lastpaycheck.domain.model.AuthOutcome
 import com.lastpaycheck.domain.model.AuthResult
+import com.lastpaycheck.domain.model.GameError
+import com.lastpaycheck.domain.model.RemoteFailure
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -114,9 +116,21 @@ class SupabaseAccountRepositoryTest {
             server.enqueue(MockResponse().setResponseCode(400).setBody("{}"))
             assertEquals(AuthResult.Failure(AuthError.CREDENTIALS), repo.signIn("a@b.com", "wrong"))
             server.enqueue(MockResponse().setResponseCode(429).setBody("{}"))
-            assertEquals(AuthResult.Failure(AuthError.RATE_LIMIT), repo.recover("a@b.com"))
+            assertEquals(
+                AuthResult.Failure(
+                    AuthError.RATE_LIMIT,
+                    GameError.Remote(RemoteFailure.RATE_LIMITED, 429)
+                ),
+                repo.recover("a@b.com")
+            )
             server.enqueue(MockResponse().setResponseCode(503).setBody("{}"))
-            assertEquals(AuthResult.Failure(AuthError.SERVER), repo.recover("a@b.com"))
+            assertEquals(
+                AuthResult.Failure(
+                    AuthError.SERVER,
+                    GameError.Remote(RemoteFailure.SERVER, 503)
+                ),
+                repo.recover("a@b.com")
+            )
         }
     }
 

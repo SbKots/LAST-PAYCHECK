@@ -17,12 +17,18 @@ enum class AuthError {
     RATE_LIMIT,
     CONFIGURATION,
     STORAGE,
-    SERVER
+    SERVER,
+    TIMEOUT,
+    AUTH_REQUIRED,
+    FORBIDDEN,
+    NOT_FOUND,
+    INVALID_RESPONSE,
+    UNKNOWN
 }
 
 sealed interface AuthResult<out T> {
     data class Success<T>(val value: T) : AuthResult<T>
-    data class Failure(val reason: AuthError) : AuthResult<Nothing>
+    data class Failure(val reason: AuthError, val detail: GameError? = null) : AuthResult<Nothing>
     data class Invalid(val errors: Map<FormField, ValidationIssue>) : AuthResult<Nothing>
 }
 

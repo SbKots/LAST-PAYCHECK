@@ -7,6 +7,7 @@ import com.lastpaycheck.data.remote.error.RemoteCalls
 import com.lastpaycheck.domain.model.CatalogSnapshot
 import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.GameError
+import com.lastpaycheck.domain.model.RemoteFailure
 import com.lastpaycheck.domain.repository.CatalogManifestRepository
 import java.io.IOException
 import java.time.Instant
@@ -27,16 +28,34 @@ internal class DefaultCatalogRepository(
 
         val dto = (response as DomainResult.Success).value
         when (val mapped = dto.toDomain()) {
-            is DomainResult.Failure -> cachedOr(mapped)
+            is DomainResult.Failure -> cachedOr(
+                DomainResult.Failure(
+                    GameError.Remote(RemoteFailure.INVALID_RESPONSE)
+                )
+            )
             is DomainResult.Success -> {
                 val refreshedAt = Instant.ofEpochMilli(now().toEpochMilli())
                 try {
                     cache.write(CachedManifest(dto, refreshedAt))
                     DomainResult.Success(CatalogSnapshot(mapped.value, false, refreshedAt))
                 } catch (_: SQLiteException) {
-                    cachedOr(DomainResult.Failure(GameError.StorageFailure))
+                    DomainResult.Success(
+                        CatalogSnapshot(
+                            mapped.value,
+                            false,
+                            refreshedAt,
+                            GameError.StorageFailure
+                        )
+                    )
                 } catch (_: IOException) {
-                    cachedOr(DomainResult.Failure(GameError.StorageFailure))
+                    DomainResult.Success(
+                        CatalogSnapshot(
+                            mapped.value,
+                            false,
+                            refreshedAt,
+                            GameError.StorageFailure
+                        )
+                    )
                 }
             }
         }
@@ -51,14 +70,21 @@ internal class DefaultCatalogRepository(
         val saved = try {
             cache.read()
         } catch (_: SQLiteException) {
-            null
+            return DomainResult.Failure(GameError.StorageFailure)
         } catch (_: IOException) {
-            null
+            return DomainResult.Failure(GameError.StorageFailure)
         } ?: return failure
 
         val mapped = saved.dto.toDomain()
         if (mapped !is DomainResult.Success) return failure
-        return DomainResult.Success(CatalogSnapshot(mapped.value, true, saved.lastRefreshedAt))
+        return DomainResult.Success(
+            CatalogSnapshot(
+                mapped.value,
+                true,
+                saved.lastRefreshedAt,
+                failure.error
+            )
+        )
     }
 }
 

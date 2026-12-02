@@ -23,6 +23,8 @@ internal class RemoteCalls(
     private val hasConnection: () -> Boolean
 ) {
     suspend fun <T : Any> execute(request: suspend () -> Response<T>): DomainResult<T> {
+        currentCoroutineContext().ensureActive()
+        if (!hasConnection()) return failure(RemoteFailure.OFFLINE)
         return try {
             val response = request()
             if (response.isSuccessful) {
@@ -39,18 +41,11 @@ internal class RemoteCalls(
             failure(RemoteFailure.INVALID_RESPONSE)
         } catch (error: IOException) {
             currentCoroutineContext().ensureActive()
-            failure(
-                when (error) {
-                    is SSLException -> RemoteFailure.TLS
-                    is EOFException -> RemoteFailure.INVALID_RESPONSE
-                    else -> when {
-                        !hasConnection() -> RemoteFailure.OFFLINE
-                        error is InterruptedIOException -> RemoteFailure.TIMEOUT
-                        error is UnknownHostException -> RemoteFailure.DNS
-                        else -> RemoteFailure.CONNECTION
-                    }
-                }
-            )
+            failure(networkFailure(error, hasConnection()))
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: RuntimeException) {
+            failure(RemoteFailure.UNKNOWN)
         }
     }
 
@@ -74,7 +69,7 @@ internal class RemoteCalls(
 
 private val codePattern = Regex("[A-Z0-9_]{1,64}")
 
-private fun httpFailure(status: Int): RemoteFailure = when (status) {
+internal fun httpFailure(status: Int): RemoteFailure = when (status) {
     400, 422 -> RemoteFailure.BAD_REQUEST
     401 -> RemoteFailure.AUTH_REQUIRED
     403 -> RemoteFailure.FORBIDDEN
@@ -84,4 +79,13 @@ private fun httpFailure(status: Int): RemoteFailure = when (status) {
     429 -> RemoteFailure.RATE_LIMITED
     in 500..599 -> RemoteFailure.SERVER
     else -> RemoteFailure.HTTP
+}
+
+internal fun networkFailure(error: IOException, connected: Boolean): RemoteFailure = when {
+    !connected -> RemoteFailure.OFFLINE
+    error is SSLException -> RemoteFailure.TLS
+    error is EOFException -> RemoteFailure.INVALID_RESPONSE
+    error is InterruptedIOException -> RemoteFailure.TIMEOUT
+    error is UnknownHostException -> RemoteFailure.DNS
+    else -> RemoteFailure.CONNECTION
 }

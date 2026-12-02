@@ -1,0 +1,26 @@
+<resources>
+    <string name="failure_network_title">Нет подключения</string>
+    <string name="failure_timeout_title">Время ожидания истекло</string>
+    <string name="failure_auth_title">Нужно войти в аккаунт</string>
+    <string name="failure_access_title">Доступ запрещён</string>
+    <string name="failure_rate_title">Слишком много запросов</string>
+    <string name="failure_missing_title">Данные не найдены</string>
+    <string name="failure_response_title">Некорректный ответ сервера</string>
+    <string name="failure_server_title">Сервер недоступен</string>
+    <string name="failure_storage_title">Ошибка локального хранилища</string>
+    <string name="failure_unknown_title">Не удалось выполнить запрос</string>
+    <string name="failure_offline">Нет подключения к интернету. Проверь соединение и попробуй снова. Локальная игра остаётся доступна.</string>
+    <string name="failure_connection">Не удалось установить соединение с сервером. Проверь сеть и попробуй снова.</string>
+    <string name="failure_timeout">Сервер слишком долго отвечает. Попробуй снова.</string>
+    <string name="failure_server">Сервер временно недоступен. Попробуй повторить запрос позже.</string>
+    <string name="failure_auth">Сессия истекла. Войди в аккаунт повторно. Локальный прогресс сохранён.</string>
+    <string name="failure_access">У аккаунта нет разрешения на это действие. Проверь аккаунт или вернись к локальной игре.</string>
+    <string name="failure_rate">Подожди немного перед следующей попыткой.</string>
+    <string name="failure_missing">Запрошенные данные сейчас недоступны. Можно повторить безопасный запрос позже.</string>
+    <string name="failure_response">Сервер вернул некорректные данные. Сохранённая игра не изменена.</string>
+    <string name="failure_request">Запрос не может быть выполнен в текущем состоянии. Проверь данные и попробуй снова.</string>
+    <string name="failure_storage">Не удалось прочитать или сохранить локальные данные. Данные не были удалены. Попробуй снова.</string>
+    <string name="failure_unknown">Не удалось завершить операцию. Попробуй снова. Сохранённая игра не удалена.</string>
+    <string name="failure_catalog_title">Сетевой каталог</string>
+    <string name="failure_catalog_refresh">Обновить каталог</string>
+</resources>

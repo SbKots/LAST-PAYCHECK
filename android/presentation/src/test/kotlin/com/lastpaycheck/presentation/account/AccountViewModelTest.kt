@@ -102,12 +102,77 @@ class AccountViewModelTest {
         }
     }
 
+    @Test fun signupAndRecoveryDoNotExposeAReplayActionAfterNetworkFailure() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            for (mode in listOf(AuthMode.SIGN_UP, AuthMode.RECOVER)) {
+                val repository = FakeAccount()
+                val model = AccountViewModel(
+                    GetAccountUseCase(repository),
+                    SubmitAuthFormUseCase(repository),
+                    SignOutUseCase(repository)
+                )
+                try {
+                    runCurrent()
+                    val input = AuthForm("a@b.com", "password", "password")
+                    model.mode(mode)
+                    model.edit(input)
+                    repository.response.complete(AuthResult.Failure(AuthError.NETWORK))
+                    model.send()
+                    runCurrent()
+                    assertEquals(1, repository.calls)
+                    assertFalse(model.state.value.canRetry)
+                    model.retry()
+                    runCurrent()
+                    assertEquals(1, repository.calls)
+                    assertEquals(input, model.state.value.form)
+                } finally {
+                    model.viewModelScope.cancel()
+                }
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun safeProfileRetryRecoversWithoutSubmittingTheFormOrClearingIt() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val repository = FakeAccount().apply {
+            profileResult = AuthResult.Failure(AuthError.NETWORK)
+        }
+        val model = AccountViewModel(
+            GetAccountUseCase(repository),
+            SubmitAuthFormUseCase(repository),
+            SignOutUseCase(repository)
+        )
+        try {
+            runCurrent()
+            assertEquals(AuthError.NETWORK, model.state.value.error)
+            repository.profileResult = AuthResult.Success(Account("profile", "a@b.com"))
+            model.retry()
+            model.retry()
+            runCurrent()
+            assertEquals("profile", model.state.value.account?.id)
+            assertEquals(2, repository.profileCalls)
+            assertEquals(0, repository.calls)
+            assertEquals(0, repository.signOuts)
+        } finally {
+            model.viewModelScope.cancel()
+            Dispatchers.resetMain()
+        }
+    }
+
     private class FakeAccount : AccountRepository {
         var calls = 0
         var signOuts = 0
         var account: Account? = null
         val response = CompletableDeferred<AuthResult<AuthOutcome>>()
-        override suspend fun current() = AuthResult.Success(account)
+        var profileResult: AuthResult<Account?>? = null
+        var profileCalls = 0
+        override suspend fun current(): AuthResult<Account?> {
+            profileCalls++
+            return profileResult ?: AuthResult.Success(account)
+        }
         override suspend fun signIn(email: String, password: String): AuthResult<AuthOutcome> {
             assertEquals(email.trim(), email)
             calls++

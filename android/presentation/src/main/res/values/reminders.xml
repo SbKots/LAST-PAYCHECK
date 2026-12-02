@@ -1,0 +1,9 @@
+<resources>
+    <string name="reminder_title">Reminders</string>
+    <string name="reminder_switch">Remind me to return to the game</string>
+    <string name="reminder_description">An optional game reminder roughly once a day. Android may delay delivery to save power. No internet is required. Turning it off cancels the task and removes the notification.</string>
+    <string name="reminder_permission_denied">Notification permission is not granted. The game works without notifications.</string>
+    <string name="reminder_blocked">Notifications are blocked in app or channel settings.</string>
+    <string name="reminder_permission_granted">System notification permission is granted.</string>
+    <string name="reminder_open_settings">Android notification settings</string>
+</resources>

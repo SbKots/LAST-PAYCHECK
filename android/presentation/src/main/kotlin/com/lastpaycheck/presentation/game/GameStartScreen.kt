@@ -37,7 +37,7 @@ internal fun GameStartScreen(
     GamePage {
         Column {
             LpCaption(stringResource(R.string.game_simulation))
-            LpHeading("LAST\nPAYCHECK", LpHeadingLevel.Screen)
+            LpHeading(stringResource(R.string.game_brand), LpHeadingLevel.Screen)
         }
         Image(
             painter = painterResource(R.drawable.street),

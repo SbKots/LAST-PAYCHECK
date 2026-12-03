@@ -1,0 +1,115 @@
+{
+  "avd": "Practice23_Phone",
+  "api": "36",
+  "orientation": "portrait",
+  "fontScale": 1.5,
+  "locale": "ru-RU",
+  "windowClass": "Compact",
+  "theme": "light",
+  "screenSize": "Physical size: 1080x2400",
+  "density": "Physical density: 420",
+  "screenshots": [
+    {
+      "file": "font150-account-keyboard.png",
+      "screen": "account-keyboard",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "font150-account.png",
+      "screen": "account",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "font150-dealership.png",
+      "screen": "dealership",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "font150-finances.png",
+      "screen": "finances",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "font150-hero.png",
+      "screen": "hero",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "font150-home.png",
+      "screen": "home",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "font150-race-preparation.png",
+      "screen": "race-preparation",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "font150-races.png",
+      "screen": "races",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "font150-settings.png",
+      "screen": "settings",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "font150-shop.png",
+      "screen": "shop",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "font150-work.png",
+      "screen": "work",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    }
+  ],
+  "files": [
+    "font150-accessibility.txt",
+    "font150-account-keyboard.png",
+    "font150-account.png",
+    "font150-dealership.png",
+    "font150-finances.png",
+    "font150-hero.png",
+    "font150-home.png",
+    "font150-race-preparation.png",
+    "font150-races.png",
+    "font150-settings.png",
+    "font150-shop.png",
+    "font150-work.png"
+  ]
+}

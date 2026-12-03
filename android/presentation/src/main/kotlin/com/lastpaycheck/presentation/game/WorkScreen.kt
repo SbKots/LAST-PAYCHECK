@@ -22,6 +22,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastpaycheck.domain.model.BoxCategory
 import com.lastpaycheck.domain.model.GAME_MINUTE_MILLIS
@@ -92,12 +94,10 @@ internal fun WorkContent(
             }
             if (jobs.isEmpty()) LpBody(stringResource(R.string.game_no_jobs))
             if (effect is GameEffect.ShiftFinished) ShiftSummary(effect.result)
-            Column(verticalArrangement = Arrangement.spacedBy(LpSpacing.sm)) {
-                jobs.forEach { entry ->
-                    JobListCard(entry, session.player.level) {
-                        selectedId = entry.id
-                        preparing = true
-                    }
+            jobs.forEach { entry ->
+                JobListCard(entry, session.player.level) {
+                    selectedId = entry.id
+                    preparing = true
                 }
             }
             if (effect !is GameEffect.ShiftFinished) {
@@ -286,7 +286,8 @@ private fun ActiveShift(
                         LpButton(
                             stringResource(sortLabel(zone)),
                             { selectedZone = zone },
-                            Modifier.weight(1f).testTag("work.zone.${zone.name}"),
+                            Modifier.weight(1f).testTag("work.zone.${zone.name}")
+                                .semantics { selected = zone == selectedZone },
                             style = if (zone == selectedZone) {
                                 LpButtonStyle.Primary
                             } else {

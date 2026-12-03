@@ -1,0 +1,13 @@
+
+com.lastpaycheck.data.hardware.AndroidHardwareTest:..
+com.lastpaycheck.data.local.DataStoreSettingsTest:..
+com.lastpaycheck.data.local.FinanceSnapshotTest:..
+com.lastpaycheck.data.local.LocalDatabaseTest:.......
+com.lastpaycheck.data.local.ProtectedAuthStoreTest:.
+com.lastpaycheck.data.reminders.ReminderWorkTest:..
+
+Time: 3.346
+
+OK (16 tests)
+
+

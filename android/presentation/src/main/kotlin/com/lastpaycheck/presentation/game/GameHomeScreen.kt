@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -34,10 +36,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lastpaycheck.domain.model.ActivityRequest
 import com.lastpaycheck.domain.model.GameClock
@@ -48,7 +55,9 @@ import com.lastpaycheck.domain.model.PauseReason
 import com.lastpaycheck.domain.model.SessionStatus
 import com.lastpaycheck.domain.model.TimedActivity
 import com.lastpaycheck.presentation.R
+import com.lastpaycheck.presentation.ui.components.AdaptiveColumn
 import com.lastpaycheck.presentation.ui.components.FailurePanel
+import com.lastpaycheck.presentation.ui.components.GameWindow
 import com.lastpaycheck.presentation.ui.components.LpBody
 import com.lastpaycheck.presentation.ui.components.LpButton
 import com.lastpaycheck.presentation.ui.components.LpButtonStyle
@@ -56,6 +65,7 @@ import com.lastpaycheck.presentation.ui.components.LpCaption
 import com.lastpaycheck.presentation.ui.components.LpCard
 import com.lastpaycheck.presentation.ui.components.LpHeading
 import com.lastpaycheck.presentation.ui.components.LpHeadingLevel
+import com.lastpaycheck.presentation.ui.components.gameWindow
 import com.lastpaycheck.presentation.ui.theme.LastPaycheckTheme
 import com.lastpaycheck.presentation.ui.theme.LpSpacing
 import java.math.BigDecimal
@@ -88,10 +98,10 @@ internal fun GameHomeScreen(
             session?.let {
                 GameStatusHeader(it) { HomeMenu(it, onPause, onSave, onBack, onSettings) }
             }
-            Column(
+            AdaptiveColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f)
                     .verticalScroll(rememberScrollState()).padding(LpSpacing.base),
-                verticalArrangement = Arrangement.spacedBy(LpSpacing.sm)
+                spacing = if (gameWindow() == GameWindow.Compact) LpSpacing.sm else LpSpacing.base
             ) {
                 session?.let { GamePauseNotice(it, onPause) }
                 when (state) {
@@ -124,47 +134,66 @@ internal fun HomeSections(
     onHero: () -> Unit,
     selected: Int
 ) {
-    val colors = LastPaycheckTheme.colors
-    Surface(color = colors.surface) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            SectionLink(
-                R.string.game_home_section,
-                R.drawable.game_ic_home,
-                Modifier.weight(1f),
-                onHome,
-                selected = selected == R.string.game_home_section
-            )
-            SectionLink(
-                R.string.game_work_section,
-                R.drawable.game_ic_work,
-                Modifier.weight(1f),
-                onWork,
-                selected = selected == R.string.game_work_section
-            )
-            SectionLink(
-                R.string.game_shop_section,
-                R.drawable.game_ic_shop,
-                Modifier.weight(1f),
-                onShop,
-                selected = selected == R.string.game_shop_section
-            )
-            SectionLink(
-                R.string.game_finance_section,
-                R.drawable.game_ic_finance,
-                Modifier.weight(1f),
-                onFinance,
-                selected = selected == R.string.game_finance_section
-            )
-            SectionLink(
-                R.string.game_character_section,
-                R.drawable.game_ic_hero,
-                Modifier.weight(1f),
-                onHero,
-                selected = selected == R.string.game_character_section
-            )
+    val rail = gameWindow() != GameWindow.Compact
+    val labels = listOf(
+        R.string.game_home_section,
+        R.string.game_work_section,
+        R.string.game_shop_section,
+        R.string.game_finance_section,
+        R.string.game_character_section
+    )
+    val icons = listOf(
+        R.drawable.game_ic_home,
+        R.drawable.game_ic_work,
+        R.drawable.game_ic_shop,
+        R.drawable.game_ic_finance,
+        R.drawable.game_ic_hero
+    )
+    val actions = listOf(onHome, onWork, onShop, onFinance, onHero)
+    Surface(color = LastPaycheckTheme.colors.surface) {
+        if (rail) {
+            Column(
+                Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(LpSpacing.sm)
+            ) {
+                labels.forEachIndexed { index, label ->
+                    SectionLink(
+                        label,
+                        icons[index],
+                        Modifier.fillMaxWidth(),
+                        actions[index],
+                        selected == label
+                    )
+                }
+            }
+        } else if (LocalDensity.current.fontScale >= 1.5f) {
+            Column(Modifier.fillMaxWidth().testTag("navigation.largeText")) {
+                labels.indices.chunked(3).forEach { group ->
+                    Row(Modifier.fillMaxWidth()) {
+                        group.forEach { index ->
+                            SectionLink(
+                                labels[index],
+                                icons[index],
+                                Modifier.weight(1f),
+                                actions[index],
+                                selected == labels[index]
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth()) {
+                labels.forEachIndexed { index, label ->
+                    SectionLink(
+                        label,
+                        icons[index],
+                        Modifier.weight(1f),
+                        actions[index],
+                        selected == label
+                    )
+                }
+            }
         }
     }
 }
@@ -188,7 +217,9 @@ private fun SectionLink(
         )
     }
     Column(
-        modifier.then(click).testTag("tab.$label").heightIn(min = 72.dp),
+        modifier.then(click).testTag("tab.$label").heightIn(min = 72.dp)
+            .semantics(mergeDescendants = true) { this.selected = selected }
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(LpSpacing.sm)
     ) {
@@ -408,6 +439,21 @@ internal fun GameBackButton(onBack: () -> Unit) {
 
 @Composable
 internal fun NeedsPanel(needs: Needs, compact: Boolean = false) {
+    if (LocalDensity.current.fontScale >= 1.5f) {
+        Column(verticalArrangement = Arrangement.spacedBy(LpSpacing.sm)) {
+            Need(R.string.game_satiety, needs.satiety, Modifier.fillMaxWidth(), compact = compact)
+            Need(
+                R.string.game_energy,
+                needs.energy,
+                Modifier.fillMaxWidth(),
+                accent = true,
+                compact = compact
+            )
+            Need(R.string.game_mood, needs.mood, Modifier.fillMaxWidth(), compact = compact)
+            Need(R.string.game_health, needs.health, Modifier.fillMaxWidth(), compact = compact)
+        }
+        return
+    }
     val gap = if (compact) LpSpacing.sm else LpSpacing.md
     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -437,7 +483,12 @@ internal fun Need(
 ) {
     val colors = LastPaycheckTheme.colors
     val tint = if (accent) colors.accent else colors.primary
-    Surface(modifier, shape = MaterialTheme.shapes.small, color = colors.surface) {
+    val description = stringResource(R.string.a11y_need, stringResource(label), value.roundToInt())
+    Surface(
+        modifier.clearAndSetSemantics { contentDescription = description },
+        shape = MaterialTheme.shapes.small,
+        color = colors.surface
+    ) {
         Column(
             Modifier.padding(LpSpacing.md),
             verticalArrangement = Arrangement.spacedBy(LpSpacing.sm)
@@ -506,13 +557,16 @@ internal fun GameIcon(icon: Int, tint: Color) {
 @Composable
 internal fun GamePage(content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxSize(), color = LastPaycheckTheme.colors.background) {
-        Column(
-            modifier = Modifier.safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(LpSpacing.base),
-            verticalArrangement = Arrangement.spacedBy(LpSpacing.md),
-            content = content
-        )
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(
+                modifier = Modifier.safeDrawingPadding().imePadding()
+                    .widthIn(max = 720.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(LpSpacing.base),
+                verticalArrangement = Arrangement.spacedBy(LpSpacing.md),
+                content = content
+            )
+        }
     }
 }
 
@@ -573,6 +627,10 @@ internal fun gameMoney(amount: Long): String =
 @Composable
 internal fun gameAmount(amount: Long): String {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    return formatGameAmount(amount, locale)
+}
+
+internal fun formatGameAmount(amount: Long, locale: java.util.Locale): String {
     val format = NumberFormat.getNumberInstance(locale)
     return format.format(BigDecimal.valueOf(amount, 2))
 }

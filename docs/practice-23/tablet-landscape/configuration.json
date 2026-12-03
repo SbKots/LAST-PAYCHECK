@@ -1,0 +1,178 @@
+{
+  "avd": "Practice23_Tablet",
+  "api": "36",
+  "orientation": "landscape",
+  "fontScale": 1,
+  "locale": "ru-RU",
+  "windowClass": "Expanded",
+  "theme": "light",
+  "screenSize": "Physical size: 1600x2560",
+  "density": "Physical density: 240",
+  "screenshots": [
+    {
+      "file": "tablet-landscape-account-keyboard.png",
+      "screen": "account-keyboard",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-account.png",
+      "screen": "account",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-car.png",
+      "screen": "car",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-dealership.png",
+      "screen": "dealership",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-finances.png",
+      "screen": "finances",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-fridge.png",
+      "screen": "fridge",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-garage.png",
+      "screen": "garage",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-hardware.png",
+      "screen": "hardware",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-hero.png",
+      "screen": "hero",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-home.png",
+      "screen": "home",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-journal.png",
+      "screen": "journal",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-new-game.png",
+      "screen": "new-game",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-race-preparation.png",
+      "screen": "race-preparation",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-races.png",
+      "screen": "races",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-settings.png",
+      "screen": "settings",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-shop.png",
+      "screen": "shop",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-start.png",
+      "screen": "start",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    },
+    {
+      "file": "tablet-landscape-work.png",
+      "screen": "work",
+      "widthPixels": 2560,
+      "heightPixels": 1600,
+      "displayWidthDp": 1707,
+      "displayHeightDp": 1067
+    }
+  ],
+  "files": [
+    "tablet-landscape-accessibility.txt",
+    "tablet-landscape-account-keyboard.png",
+    "tablet-landscape-account.png",
+    "tablet-landscape-car.png",
+    "tablet-landscape-dealership.png",
+    "tablet-landscape-finances.png",
+    "tablet-landscape-fridge.png",
+    "tablet-landscape-garage.png",
+    "tablet-landscape-hardware.png",
+    "tablet-landscape-hero.png",
+    "tablet-landscape-home.png",
+    "tablet-landscape-journal.png",
+    "tablet-landscape-new-game.png",
+    "tablet-landscape-race-preparation.png",
+    "tablet-landscape-races.png",
+    "tablet-landscape-settings.png",
+    "tablet-landscape-shop.png",
+    "tablet-landscape-start.png",
+    "tablet-landscape-work.png"
+  ]
+}

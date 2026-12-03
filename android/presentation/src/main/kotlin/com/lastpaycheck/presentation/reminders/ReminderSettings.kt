@@ -18,6 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -32,6 +35,9 @@ import com.lastpaycheck.presentation.ui.components.LpCard
 @Composable
 fun ReminderSettings(model: ReminderViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
+    val switchLabel = stringResource(R.string.reminder_switch)
+    val switchState =
+        stringResource(if (state.enabled == true) R.string.a11y_on else R.string.a11y_off)
     val context = LocalContext.current
     val activity = LocalActivity.current
     val owner = LocalLifecycleOwner.current
@@ -63,7 +69,10 @@ fun ReminderSettings(model: ReminderViewModel) {
                 checked = state.enabled == true,
                 onCheckedChange = { model.setEnabled(it, request) },
                 enabled = state.enabled != null && !state.busy,
-                modifier = Modifier.testTag("reminder.switch")
+                modifier = Modifier.testTag("reminder.switch").semantics {
+                    contentDescription = switchLabel
+                    stateDescription = switchState
+                }
             )
         }
         LpCaption(stringResource(R.string.reminder_description))

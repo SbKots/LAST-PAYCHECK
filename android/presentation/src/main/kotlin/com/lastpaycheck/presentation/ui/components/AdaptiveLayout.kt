@@ -1,0 +1,117 @@
+package com.lastpaycheck.presentation.ui.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowWidthSizeClass
+
+enum class GameWindow { Compact, Medium, Expanded }
+
+val LocalContentHeight = staticCompositionLocalOf { 420.dp }
+
+@Composable
+fun gameWindow(): GameWindow = when (
+    currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
+) {
+    WindowWidthSizeClass.EXPANDED -> GameWindow.Expanded
+    WindowWidthSizeClass.MEDIUM -> GameWindow.Medium
+    else -> GameWindow.Compact
+}
+
+fun contentColumns(window: GameWindow, availableDp: Float, fontScale: Float): Int =
+    if (window == GameWindow.Expanded && availableDp >= 680 * fontScale.coerceIn(1f, 1.4f)) 2 else 1
+
+@Composable
+fun AdaptiveColumn(
+    modifier: Modifier = Modifier,
+    twoPane: Boolean = true,
+    maxContentWidth: Dp = 1360.dp,
+    spacing: Dp = 16.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val window = gameWindow()
+    val fontScale = LocalDensity.current.fontScale
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = maxContentWidth).fillMaxWidth()) {
+            Layout(content = { content() }, modifier = Modifier.testTag("layout.$window")) {
+                    children, constraints ->
+                val gap = spacing.roundToPx()
+                val columns = if (twoPane) {
+                    contentColumns(
+                        window,
+                        constraints.maxWidth / density,
+                        fontScale
+                    )
+                } else {
+                    1
+                }
+                val width = (constraints.maxWidth - gap * (columns - 1)) / columns
+                val items = children.map { it.measure(Constraints(maxWidth = width)) }
+                val split = if (columns == 1) {
+                    items.size
+                } else {
+                    val total = items.sumOf { it.height + gap }
+                    (1 until items.size).minByOrNull { index ->
+                        val sum = items.take(index).sumOf { it.height + gap }
+                        kotlin.math.abs(total - 2 * sum)
+                    } ?: items.size
+                }
+                val left = items.take(
+                    split
+                ).sumOf { it.height + gap }.let { (it - gap).coerceAtLeast(0) }
+                val right = items.drop(
+                    split
+                ).sumOf { it.height + gap }.let { (it - gap).coerceAtLeast(0) }
+                layout(constraints.maxWidth, maxOf(left, right)) {
+                    var y = 0
+                    items.forEachIndexed { index, item ->
+                        if (index == split) y = 0
+                        item.placeRelative(if (index < split) 0 else width + gap, y)
+                        y += item.height + gap
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AdaptiveNavigation(content: @Composable ColumnScope.() -> Unit) {
+    val rail = gameWindow() != GameWindow.Compact
+    val fontScale = LocalDensity.current.fontScale
+    Column {
+        Layout(content = { content() }, modifier = Modifier.testTag("navigation.$rail")) {
+                children, constraints ->
+            val navWidth = (104.dp * fontScale.coerceAtLeast(1f)).roundToPx()
+            val navigation = children.getOrNull(1)?.measure(
+                if (rail) {
+                    Constraints.fixed(navWidth, constraints.maxHeight)
+                } else {
+                    constraints.copy(minHeight = 0)
+                }
+            )
+            val bodyWidth = constraints.maxWidth - if (rail) navigation?.width ?: 0 else 0
+            val bodyHeight = constraints.maxHeight - if (rail) 0 else navigation?.height ?: 0
+            val body = children.first().measure(
+                Constraints.fixed(bodyWidth, bodyHeight.coerceAtLeast(0))
+            )
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                body.placeRelative(if (rail) navigation?.width ?: 0 else 0, 0)
+                navigation?.placeRelative(0, if (rail) 0 else body.height)
+            }
+        }
+    }
+}

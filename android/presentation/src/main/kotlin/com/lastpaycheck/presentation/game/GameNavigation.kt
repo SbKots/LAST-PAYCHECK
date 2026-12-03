@@ -6,8 +6,6 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -44,6 +42,7 @@ import com.lastpaycheck.presentation.hardware.HardwareViewModel
 import com.lastpaycheck.presentation.hardware.WorkTiltViewModel
 import com.lastpaycheck.presentation.reminders.ReminderViewModel
 import com.lastpaycheck.presentation.startup.StartupViewModel
+import com.lastpaycheck.presentation.ui.components.AdaptiveNavigation
 import com.lastpaycheck.presentation.ui.components.LpBody
 import com.lastpaycheck.presentation.ui.theme.LastPaycheckTheme
 import java.util.Locale
@@ -213,7 +212,7 @@ fun GameNavigation(
         LocalActivityResultRegistryOwner provides resultRegistryOwner
     ) {
         LastPaycheckTheme(darkTheme = dark) {
-            Column(Modifier.fillMaxSize()) {
+            AdaptiveNavigation {
                 NavHost(
                     navController = nav,
                     startDestination = GameRoutes.Start,

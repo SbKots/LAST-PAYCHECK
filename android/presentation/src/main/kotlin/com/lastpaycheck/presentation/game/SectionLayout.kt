@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -18,16 +20,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.lastpaycheck.domain.model.GameSession
 import com.lastpaycheck.presentation.R
+import com.lastpaycheck.presentation.ui.components.AdaptiveColumn
+import com.lastpaycheck.presentation.ui.components.LocalContentHeight
 import com.lastpaycheck.presentation.ui.components.LpButton
 import com.lastpaycheck.presentation.ui.components.LpButtonStyle
 import com.lastpaycheck.presentation.ui.components.LpCaption
@@ -44,13 +52,15 @@ internal fun SectionPage(
     onBack: () -> Unit,
     footer: @Composable () -> Unit,
     screenTag: String = "",
+    adaptive: Boolean = true,
+    maxContentWidth: Dp = 1360.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LastPaycheckTheme.colors
     val back = stringResource(R.string.game_back)
-    Surface(Modifier.fillMaxSize().testTag(screenTag), color = colors.background) {
+    Surface(Modifier.fillMaxSize().imePadding().testTag(screenTag), color = colors.background) {
         Column(Modifier.safeDrawingPadding()) {
-            Surface(color = colors.surface) {
+            Surface(Modifier.zIndex(1f), color = colors.surface) {
                 Row(
                     Modifier.fillMaxWidth().padding(
                         horizontal = LpSpacing.base,
@@ -70,19 +80,29 @@ internal fun SectionPage(
                         if (subtitle.isNotEmpty()) LpCaption(subtitle)
                     }
                     session?.let {
-                        LpCaption(gameMoney(it.player.moneyMinor), color = colors.accent)
+                        LpCaption(
+                            gameMoney(it.player.moneyMinor),
+                            Modifier.weight(0.55f),
+                            color = colors.accent
+                        )
                     }
                 }
             }
-            Column(
-                Modifier.weight(1f).align(Alignment.CenterHorizontally)
-                    .verticalScroll(rememberScrollState()).padding(LpSpacing.base),
-                verticalArrangement = Arrangement.spacedBy(LpSpacing.base),
-                content = content
-            )
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                CompositionLocalProvider(LocalContentHeight provides maxHeight) {
+                    AdaptiveColumn(
+                        Modifier.verticalScroll(rememberScrollState()).padding(LpSpacing.base),
+                        twoPane = adaptive,
+                        maxContentWidth = maxContentWidth,
+                        content = content
+                    )
+                }
+            }
             Surface(color = colors.background) {
                 Column(
-                    Modifier.fillMaxWidth().padding(
+                    Modifier.fillMaxWidth().heightIn(
+                        max = 160.dp
+                    ).verticalScroll(rememberScrollState()).padding(
                         horizontal = LpSpacing.base,
                         vertical = LpSpacing.sm
                     ),

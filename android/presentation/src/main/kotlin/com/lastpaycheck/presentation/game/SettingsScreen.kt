@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastpaycheck.domain.model.AppLanguage
 import com.lastpaycheck.domain.model.DomainResult
@@ -80,7 +82,7 @@ private fun SettingsChoice(label: Int, selected: Boolean, enabled: Boolean, onCl
     LpButton(
         stringResource(label),
         onClick,
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().semantics { this.selected = selected },
         if (selected) LpButtonStyle.Primary else LpButtonStyle.Secondary,
         enabled
     )

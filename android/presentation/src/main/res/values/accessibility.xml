@@ -1,0 +1,9 @@
+<resources>
+    <string name="a11y_quantity_increase">Add one portion</string>
+    <string name="a11y_quantity_decrease">Remove one portion</string>
+    <string name="a11y_need">%1$s: %2$d out of 100</string>
+    <string name="a11y_on">On</string>
+    <string name="a11y_off">Off</string>
+    <string name="a11y_race_track">Race track. Use the Left, Brake and Right buttons below.</string>
+    <string name="game_brand">LAST\nPAYCHECK</string>
+</resources>

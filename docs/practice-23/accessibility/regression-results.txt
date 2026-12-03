@@ -1,0 +1,9 @@
+
+com.lastpaycheck.app.HardwareRegressionTest:.
+com.lastpaycheck.app.GameNavigationTest:.
+
+Time: 19.08
+
+OK (2 tests)
+
+

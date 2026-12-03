@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastpaycheck.domain.model.AuthError
 import com.lastpaycheck.domain.model.AuthMode
@@ -33,7 +34,7 @@ internal fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     SectionPage(stringResource(R.string.progress_account), "", null, onBack, {
         GameBackButton(onBack)
-    }) {
+    }, adaptive = false, maxContentWidth = 720.dp) {
         LpCaption(stringResource(R.string.progress_account_hint))
         val account = state.account
         if (account != null) {

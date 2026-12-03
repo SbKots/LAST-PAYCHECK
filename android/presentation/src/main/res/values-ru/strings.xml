@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="startup_title">LAST PAYCHECK</string>
     <string name="catalog_loading">Загрузка опубликованного каталога…</string>
     <string name="catalog_version">Версия опубликованного каталога %1$s</string>
     <string name="catalog_source">Загружено из Supabase</string>

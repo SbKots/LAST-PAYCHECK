@@ -3,10 +3,14 @@ package com.lastpaycheck.presentation.game
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -16,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -31,7 +36,7 @@ private fun carColor(id: String) = when (id) {
 
 @Composable
 internal fun VehicleArtwork(id: String, garage: Boolean = false) {
-    Canvas(Modifier.fillMaxWidth().height(178.dp)) {
+    Canvas(Modifier.fillMaxWidth().aspectRatio(100f / 60)) {
         scale(size.width / 100, size.height / 60, pivot = Offset.Zero) {
             pixel(0, 0, 100, 60, Color(0xFF253C43))
             pixel(3, 3, 94, 27, Color(0xFF69877E))
@@ -74,73 +79,81 @@ internal fun VehicleArtwork(id: String, garage: Boolean = false) {
 @Composable
 internal fun RaceArtwork(race: RaceState) {
     val laneDescription = stringResource(R.string.race_lane, race.lane + 1)
+    val description = stringResource(R.string.a11y_race_track)
+    val available = com.lastpaycheck.presentation.ui.components.LocalContentHeight.current
     val visualLane by animateFloatAsState(race.lane.toFloat(), tween(180), label = "lane")
-    Canvas(
-        Modifier.fillMaxWidth().height(330.dp).clipToBounds().testTag("race.track")
-            .semantics { stateDescription = laneDescription }
-    ) {
-        scale(size.width / 100, size.height / 170, pivot = Offset.Zero) {
-            val verge = when (race.definition.style) {
-                RaceStyle.NIGHT -> Color(0xFF253F37)
-                RaceStyle.CITY -> Color(0xFF596F6A)
-                RaceStyle.INDUSTRIAL -> Color(0xFF69675A)
-            }
-            pixel(0, 0, 100, 170, verge)
-            pixel(12, 0, 76, 170, Color(0xFF667A78))
-            pixel(17, 0, 66, 170, Color(0xFF304249))
-            for (x in listOf(17, 82)) pixel(x, 0, 1, 170, Color(0xFFD6CF96))
-            for (y in -20..180 step 20) {
-                val yy = y + (race.distanceMeters % 20).toInt()
-                pixel(38, yy, 1, 10, Color(0xFFD6CF96))
-                pixel(60, yy, 1, 10, Color(0xFFD6CF96))
-            }
-            for (y in -30..180 step 35) {
-                val yy = y + (race.distanceMeters % 35).toInt()
-                when (race.definition.style) {
-                    RaceStyle.NIGHT -> {
-                        pixel(5, yy, 2, 14, Color(0xFF859794))
-                        pixel(3, yy, 6, 2, Color(0xFFFFDB8C))
-                    }
-                    RaceStyle.CITY -> {
-                        pixel(0, yy, 10, 22, Color(0xFF83A79D))
-                        pixel(2, yy + 3, 3, 4, Color(0xFFE1CD8D))
-                        pixel(92, yy + 10, 8, 20, Color(0xFF83959E))
-                    }
-                    RaceStyle.INDUSTRIAL -> {
-                        pixel(0, yy, 10, 24, Color(0xFF9E705A))
-                        pixel(2, yy + 3, 2, 18, Color(0xFFD2AD80))
-                        pixel(91, yy + 14, 8, 9, Color(0xFF405D64))
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Canvas(
+            Modifier.heightIn(max = (available - 32.dp).coerceIn(100.dp, 420.dp))
+                .aspectRatio(100f / 170).clipToBounds().testTag("race.track")
+                .semantics {
+                    stateDescription = laneDescription
+                    contentDescription = description
+                }
+        ) {
+            scale(size.width / 100, size.height / 170, pivot = Offset.Zero) {
+                val verge = when (race.definition.style) {
+                    RaceStyle.NIGHT -> Color(0xFF253F37)
+                    RaceStyle.CITY -> Color(0xFF596F6A)
+                    RaceStyle.INDUSTRIAL -> Color(0xFF69675A)
+                }
+                pixel(0, 0, 100, 170, verge)
+                pixel(12, 0, 76, 170, Color(0xFF667A78))
+                pixel(17, 0, 66, 170, Color(0xFF304249))
+                for (x in listOf(17, 82)) pixel(x, 0, 1, 170, Color(0xFFD6CF96))
+                for (y in -20..180 step 20) {
+                    val yy = y + (race.distanceMeters % 20).toInt()
+                    pixel(38, yy, 1, 10, Color(0xFFD6CF96))
+                    pixel(60, yy, 1, 10, Color(0xFFD6CF96))
+                }
+                for (y in -30..180 step 35) {
+                    val yy = y + (race.distanceMeters % 35).toInt()
+                    when (race.definition.style) {
+                        RaceStyle.NIGHT -> {
+                            pixel(5, yy, 2, 14, Color(0xFF859794))
+                            pixel(3, yy, 6, 2, Color(0xFFFFDB8C))
+                        }
+                        RaceStyle.CITY -> {
+                            pixel(0, yy, 10, 22, Color(0xFF83A79D))
+                            pixel(2, yy + 3, 3, 4, Color(0xFFE1CD8D))
+                            pixel(92, yy + 10, 8, 20, Color(0xFF83959E))
+                        }
+                        RaceStyle.INDUSTRIAL -> {
+                            pixel(0, yy, 10, 24, Color(0xFF9E705A))
+                            pixel(2, yy + 3, 2, 18, Color(0xFFD2AD80))
+                            pixel(91, yy + 14, 8, 9, Color(0xFF405D64))
+                        }
                     }
                 }
-            }
-            race.definition.pickups.filter { it.id !in race.collectedPickupIds }.forEach {
-                val distance = it.distanceMeters - race.distanceMeters
-                if (distance in -5.0..140.0) {
-                    val y = (142 - distance).toInt()
-                    val x = 25 + it.lane * 22
-                    pixel(x, y, 7, 9, Color(0xFFFFD56B))
-                    pixel(x + 2, y + 2, 3, 5, Color(0xFF8C5A27))
-                    pixel(x + 3, y + 3, 1, 3, Color(0xFFFFEAB1))
+                race.definition.pickups.filter { it.id !in race.collectedPickupIds }.forEach {
+                    val distance = it.distanceMeters - race.distanceMeters
+                    if (distance in -5.0..140.0) {
+                        val y = (142 - distance).toInt()
+                        val x = 25 + it.lane * 22
+                        pixel(x, y, 7, 9, Color(0xFFFFD56B))
+                        pixel(x + 2, y + 2, 3, 5, Color(0xFF8C5A27))
+                        pixel(x + 3, y + 3, 1, 3, Color(0xFFFFEAB1))
+                    }
                 }
-            }
-            race.definition.obstacles.forEach {
-                val distance = it.distanceMeters - race.distanceMeters
-                if (distance in -10.0..140.0) {
-                    val y = (142 - distance / 140 * 140).toInt()
-                    pixel(21 + it.lane * 22, y, 13, 5, Color(0xFFE4AB5E))
-                    pixel(23 + it.lane * 22, y + 1, 3, 3, Color(0xFF9E5544))
-                    pixel(29 + it.lane * 22, y + 1, 3, 3, Color(0xFF9E5544))
+                race.definition.obstacles.forEach {
+                    val distance = it.distanceMeters - race.distanceMeters
+                    if (distance in -10.0..140.0) {
+                        val y = (142 - distance / 140 * 140).toInt()
+                        pixel(21 + it.lane * 22, y, 13, 5, Color(0xFFE4AB5E))
+                        pixel(23 + it.lane * 22, y + 1, 3, 3, Color(0xFF9E5544))
+                        pixel(29 + it.lane * 22, y + 1, 3, 3, Color(0xFF9E5544))
+                    }
                 }
+                val x = (22 + visualLane * 22).toInt()
+                val color = carColor(race.vehicleId)
+                pixel(x - 2, 139, 3, 14, Color(0xFF12222A))
+                pixel(x + 10, 139, 3, 14, Color(0xFF12222A))
+                pixel(x, 135, 11, 23, color)
+                pixel(x + 1, 138, 9, 5, Color(0xFFACD6D1))
+                pixel(x + 2, 148, 7, 4, Color(0xFF50787B))
+                pixel(x, 156, 3, 2, Color(if (race.braking) 0xFFFF7761 else 0xFFAE5A50))
+                pixel(x + 8, 156, 3, 2, Color(if (race.braking) 0xFFFF7761 else 0xFFAE5A50))
             }
-            val x = (22 + visualLane * 22).toInt()
-            val color = carColor(race.vehicleId)
-            pixel(x - 2, 139, 3, 14, Color(0xFF12222A))
-            pixel(x + 10, 139, 3, 14, Color(0xFF12222A))
-            pixel(x, 135, 11, 23, color)
-            pixel(x + 1, 138, 9, 5, Color(0xFFACD6D1))
-            pixel(x + 2, 148, 7, 4, Color(0xFF50787B))
-            pixel(x, 156, 3, 2, Color(if (race.braking) 0xFFFF7761 else 0xFFAE5A50))
-            pixel(x + 8, 156, 3, 2, Color(if (race.braking) 0xFFFF7761 else 0xFFAE5A50))
         }
     }
 }

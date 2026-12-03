@@ -3,6 +3,7 @@ package com.lastpaycheck.presentation.game
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -13,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.lastpaycheck.domain.model.GameEffect
 import com.lastpaycheck.domain.model.GameSession
 import com.lastpaycheck.domain.model.SessionStatus
@@ -22,6 +25,7 @@ import com.lastpaycheck.presentation.ui.components.LpButton
 import com.lastpaycheck.presentation.ui.components.LpButtonStyle
 import com.lastpaycheck.presentation.ui.components.LpCaption
 import com.lastpaycheck.presentation.ui.theme.LastPaycheckTheme
+import com.lastpaycheck.presentation.ui.theme.LpSpacing
 import java.util.UUID
 
 @Composable
@@ -45,12 +49,15 @@ internal fun ShopContent(
     val active = session.status == SessionStatus.ACTIVE && !session.clock.isPaused
     val canBuy = canAfford && active && !busy
     val colors = LastPaycheckTheme.colors
+    val increase = stringResource(R.string.a11y_quantity_increase)
+    val decrease = stringResource(R.string.a11y_quantity_decrease)
     SectionPage(
         stringResource(R.string.game_grocery),
         stringResource(R.string.game_grocery_subtitle),
         session,
         onBack,
         screenTag = "screen.groceries",
+        adaptive = false,
         footer = {
             if (item == null) {
                 GameBackButton(onBack)
@@ -118,6 +125,7 @@ internal fun ShopContent(
                         LpButton(
                             "−",
                             { quantity-- },
+                            Modifier.semantics { contentDescription = decrease },
                             style = LpButtonStyle.Secondary,
                             enabled = quantity > 1 && !busy
                         )
@@ -126,11 +134,13 @@ internal fun ShopContent(
                                 R.plurals.game_quantity_portions,
                                 quantity,
                                 quantity
-                            )
+                            ),
+                            Modifier.weight(1f).padding(horizontal = LpSpacing.sm)
                         )
                         LpButton(
                             "+",
                             { quantity++ },
+                            Modifier.semantics { contentDescription = increase },
                             style = LpButtonStyle.Secondary,
                             enabled = quantity < Int.MAX_VALUE && !busy &&
                                 item.canAfford(quantity + 1, balance)

@@ -1,0 +1,115 @@
+{
+  "avd": "Practice23_Phone",
+  "api": "36",
+  "orientation": "portrait",
+  "fontScale": 1,
+  "locale": "en-US",
+  "windowClass": "Compact",
+  "theme": "dark",
+  "screenSize": "Physical size: 1080x2400",
+  "density": "Physical density: 420",
+  "screenshots": [
+    {
+      "file": "english-dark-account-keyboard.png",
+      "screen": "account-keyboard",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "english-dark-account.png",
+      "screen": "account",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "english-dark-dealership.png",
+      "screen": "dealership",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "english-dark-finances.png",
+      "screen": "finances",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "english-dark-hero.png",
+      "screen": "hero",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "english-dark-home.png",
+      "screen": "home",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "english-dark-race-preparation.png",
+      "screen": "race-preparation",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "english-dark-races.png",
+      "screen": "races",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "english-dark-settings.png",
+      "screen": "settings",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "english-dark-shop.png",
+      "screen": "shop",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "english-dark-work.png",
+      "screen": "work",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    }
+  ],
+  "files": [
+    "english-dark-accessibility.txt",
+    "english-dark-account-keyboard.png",
+    "english-dark-account.png",
+    "english-dark-dealership.png",
+    "english-dark-finances.png",
+    "english-dark-hero.png",
+    "english-dark-home.png",
+    "english-dark-race-preparation.png",
+    "english-dark-races.png",
+    "english-dark-settings.png",
+    "english-dark-shop.png",
+    "english-dark-work.png"
+  ]
+}

@@ -20,9 +20,11 @@ import com.lastpaycheck.domain.model.TransactionCategory
 import com.lastpaycheck.domain.model.WarehouseBox
 import com.lastpaycheck.domain.model.WorkShift
 import com.lastpaycheck.domain.model.checkedArithmetic
+import com.lastpaycheck.domain.model.courseExperienceRate
 import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.flatMap
 import com.lastpaycheck.domain.model.map
+import com.lastpaycheck.domain.model.sleepBonusPercent
 import com.lastpaycheck.domain.repository.RandomSource
 import com.lastpaycheck.domain.usecase.GetCourseAvailabilityUseCase
 
@@ -114,7 +116,7 @@ class GameEngine(
                 active,
                 chunk,
                 eventLoad,
-                "cozy" in current.expansion.achievements
+                current.sleepBonusPercent()
             )
             val elapsed = advanced.elapsedGameMillis
             current = current.copy(
@@ -380,7 +382,7 @@ class GameEngine(
             }
             is TimedActivity.Course -> {
                 val player = next.player
-                val rate = if ("scholar" in session.expansion.achievements) 105L else 100L
+                val rate = session.courseExperienceRate()
                 next = next.copy(
                     player = player.copy(
                         experience = Math.addExact(

@@ -15,6 +15,17 @@ import com.lastpaycheck.domain.model.TransactionCategory
 import com.lastpaycheck.domain.model.failure
 
 internal object ExpansionRules {
+    fun reconcile(session: GameSession): GameSession {
+        val rewards = QuickQuests.all.filter { it.id in session.expansion.claimedQuests }
+            .mapNotNull { it.rewardItemId }.toSet()
+        val collector = if ("collector" in session.expansion.achievements) {
+            setOf("garage_banner")
+        } else {
+            emptySet()
+        }
+        val owned = session.customization.owned + rewards + collector
+        return session.copy(customization = session.customization.copy(owned = owned))
+    }
     fun restore(session: GameSession, journal: List<FinancialTransaction>): GameSession {
         val metrics = session.expansion.metrics.toMutableMap()
         fun known(id: String, value: Long) {
@@ -86,13 +97,21 @@ internal object ExpansionRules {
                 TransactionCategory.WAGE -> add("income", it.amountMinor)
                 TransactionCategory.PURCHASE -> add("groceries", 1)
                 TransactionCategory.CAR_UPGRADE -> add("upgrades", 1)
+                TransactionCategory.FURNITURE -> add("furniture", 1)
                 else -> Unit
             }
         }
         val earned = Achievements.all.filter { (metrics[it.metric] ?: 0) >= it.target }
             .associate { it.id to next.clock.gameMillis }
         progress = progress.copy(metrics = metrics, achievements = earned + progress.achievements)
-        return transition.copy(session = next.copy(expansion = progress))
+        val style = if ("collector" in progress.achievements) {
+            next.customization.copy(owned = next.customization.owned + "garage_banner")
+        } else {
+            next.customization
+        }
+        return transition.copy(
+            session = reconcile(next.copy(expansion = progress, customization = style))
+        )
     }
 
     fun handle(
@@ -104,6 +123,11 @@ internal object ExpansionRules {
         var next = session
         var reward = 0L
         when (action) {
+            is ExpansionAction.Customize -> return CustomizationRules.handle(
+                session,
+                action.action,
+                ledger
+            )
             is ExpansionAction.ClaimQuest -> {
                 val quest = QuickQuests.all.find { it.id == action.id }
                     ?: return failure(GameError.NotFound(action.id))
@@ -113,6 +137,11 @@ internal object ExpansionRules {
                     return failure(GameError.InvalidInput("quest"))
                 }
                 reward = quest.rewardMinor
+                next = next.copy(
+                    customization = next.customization.copy(
+                        owned = next.customization.owned + listOfNotNull(quest.rewardItemId)
+                    )
+                )
                 next = next.copy(
                     expansion = progress.copy(
                         claimedQuests = progress.claimedQuests + action.id
@@ -124,7 +153,7 @@ internal object ExpansionRules {
                     return failure(GameError.InvalidInput("giftDay"))
                 }
                 val state = session.randomState * 6364136223846793005L + 1442695040888963407L
-                val kind = ((state ushr 1) % 3).toInt()
+                val kind = ((state ushr 1) % 6).toInt()
                 val label = when (kind) {
                     0 -> {
                         reward = 2_000
@@ -134,13 +163,27 @@ internal object ExpansionRules {
                         next = next.copy(inventory = next.inventory.add("meal", 1))
                         "food"
                     }
-                    else -> {
+                    2 -> {
                         next = next.copy(
                             player = next.player.copy(
                                 experience = Math.addExact(next.player.experience, 10)
                             )
                         )
                         "experience"
+                    }
+                    else -> {
+                        val item = listOf("plant", "shirt_gold", "wheels_sport")[kind - 3]
+                        if (item in next.customization.owned) {
+                            reward = 500
+                            "money_small"
+                        } else {
+                            next = next.copy(
+                                customization = next.customization.copy(
+                                    owned = next.customization.owned + item
+                                )
+                            )
+                            "item:$item"
+                        }
                     }
                 }
                 next = next.copy(

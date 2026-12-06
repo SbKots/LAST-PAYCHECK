@@ -170,15 +170,25 @@ internal fun ExpansionScreen(session: GameSession, game: MainViewModel, back: ()
                 }
                 LpBody(stringResource(R.string.exp_gift_info))
                 if (progress.lastGiftReward.isNotEmpty()) {
-                    LpBody(
-                        stringResource(
-                            when (progress.lastGiftReward) {
-                                "money" -> R.string.exp_gift_money
-                                "food" -> R.string.exp_gift_food
-                                else -> R.string.exp_gift_xp
-                            }
+                    if (progress.lastGiftReward.startsWith("item:")) {
+                        LpBody(
+                            stringResource(
+                                R.string.style_received_item,
+                                styleName(progress.lastGiftReward.removePrefix("item:"))
+                            )
                         )
-                    )
+                    } else {
+                        LpBody(
+                            stringResource(
+                                when (progress.lastGiftReward) {
+                                    "money" -> R.string.exp_gift_money
+                                    "food" -> R.string.exp_gift_food
+                                    "money_small" -> R.string.style_gift_small
+                                    else -> R.string.exp_gift_xp
+                                }
+                            )
+                        )
+                    }
                 }
                 LpButton(
                     stringResource(
@@ -195,7 +205,7 @@ internal fun ExpansionScreen(session: GameSession, game: MainViewModel, back: ()
     }
 }
 
-@Composable private fun goalName(id: String): String = stringResource(
+@Composable internal fun goalName(id: String): String = stringResource(
     when (id) {
         "boxes" -> R.string.exp_boxes
         "perfect" -> R.string.exp_perfect

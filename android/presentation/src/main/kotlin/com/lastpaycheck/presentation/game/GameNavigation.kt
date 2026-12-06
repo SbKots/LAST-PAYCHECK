@@ -56,6 +56,9 @@ import kotlinx.serialization.Serializable
  */
 internal object GameRoutes {
     @Serializable
+    data class Customization(val sessionId: String)
+
+    @Serializable
     data class Progression(val sessionId: String)
 
     @Serializable
@@ -183,7 +186,6 @@ fun GameNavigation(
         destination?.hasRoute<GameRoutes.RaceResult>() == true ||
         destination?.hasRoute<GameRoutes.Training>() == true ||
         destination?.hasRoute<GameRoutes.Hero>() == true ||
-        destination?.hasRoute<GameRoutes.Progression>() == true ||
         destination?.hasRoute<GameRoutes.Fridge>() == true ||
         destination?.hasRoute<GameRoutes.Statistics>() == true
     ) {
@@ -510,6 +512,12 @@ fun GameNavigation(
                         val route = entry.toRoute<GameRoutes.Statistics>()
                         FinanceScreen(route.sessionId, finances, game) { nav.popBackStack() }
                     }
+                    composable<GameRoutes.Customization> { entry ->
+                        val route = entry.toRoute<GameRoutes.Customization>()
+                        ProgressRoute(game, route.sessionId, { nav.popBackStack() }) { session ->
+                            CustomizationScreen(session, game) { nav.popBackStack() }
+                        }
+                    }
                     composable<GameRoutes.Progression> { entry ->
                         val route = entry.toRoute<GameRoutes.Progression>()
                         ProgressRoute(game, route.sessionId, { nav.popBackStack() }) { session ->
@@ -530,7 +538,8 @@ fun GameNavigation(
                                 { nav.navigate(GameRoutes.Settings) { launchSingleTop = true } },
                                 { nav.navigate(GameRoutes.Account) { launchSingleTop = true } },
                                 { nav.popBackStack() },
-                                { nav.navigate(GameRoutes.Progression(session.id)) }
+                                { nav.navigate(GameRoutes.Progression(session.id)) },
+                                { nav.navigate(GameRoutes.Customization(session.id)) }
                             )
                         }
                     }
@@ -592,6 +601,7 @@ fun GameNavigation(
                     destination?.hasRoute<GameRoutes.Statistics>() == true ||
                     destination?.hasRoute<GameRoutes.Hero>() == true ||
                     destination?.hasRoute<GameRoutes.Progression>() == true ||
+                    destination?.hasRoute<GameRoutes.Customization>() == true ||
                     destination?.hasRoute<GameRoutes.Training>() == true ||
                     destination?.hasRoute<GameRoutes.Fridge>() == true
                 if (gameDestination && currentSession != null) {
@@ -607,6 +617,7 @@ fun GameNavigation(
                             R.string.game_finance_section
                         destination?.hasRoute<GameRoutes.Hero>() == true ||
                             destination?.hasRoute<GameRoutes.Progression>() == true ||
+                            destination?.hasRoute<GameRoutes.Customization>() == true ||
                             destination?.hasRoute<GameRoutes.Training>() == true ->
                             R.string.game_character_section
                         else -> R.string.game_home_section

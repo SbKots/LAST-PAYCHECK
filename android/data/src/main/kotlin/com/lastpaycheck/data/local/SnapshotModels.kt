@@ -4,6 +4,7 @@ import com.lastpaycheck.domain.model.Activity
 import com.lastpaycheck.domain.model.BoxCategory
 import com.lastpaycheck.domain.model.CatalogSource
 import com.lastpaycheck.domain.model.Course
+import com.lastpaycheck.domain.model.CustomizationState
 import com.lastpaycheck.domain.model.EconomicScenario
 import com.lastpaycheck.domain.model.FinishReason
 import com.lastpaycheck.domain.model.GameClock
@@ -300,7 +301,8 @@ internal data class StoredGameSession(
     val events: List<StoredGameEvent>,
     val lastShiftResult: StoredShiftResult?,
     val vehicles: StoredVehicles = StoredVehicles(),
-    val expansion: StoredExpansion = StoredExpansion()
+    val expansion: StoredExpansion = StoredExpansion(),
+    val customization: StoredCustomization = StoredCustomization()
 )
 
 internal fun GameSession.toStored() = StoredGameSession(
@@ -321,6 +323,12 @@ internal fun GameSession.toStored() = StoredGameSession(
     events = events.map(GameEvent::toStored),
     lastShiftResult = lastShiftResult?.toStored(),
     vehicles = vehicles.toStoredVehicles(),
+    customization = StoredCustomization(
+        customization.owned,
+        customization.layout,
+        customization.character,
+        customization.cars
+    ),
     expansion = StoredExpansion(
         expansion.metrics,
         expansion.claimedQuests,
@@ -348,6 +356,12 @@ internal fun StoredGameSession.toDomain() = GameSession(
     events = events.map(StoredGameEvent::toDomain),
     lastShiftResult = lastShiftResult?.toDomain(),
     vehicles = vehicles.toVehicleProgress(),
+    customization = CustomizationState(
+        customization.owned,
+        customization.layout,
+        customization.character,
+        customization.cars
+    ),
     expansion = com.lastpaycheck.domain.model.ExpansionProgress(
         expansion.metrics,
         expansion.claimedQuests,
@@ -488,4 +502,12 @@ internal data class StoredExpansion(
     val achievements: Map<String, Long> = emptyMap(),
     val lastGiftDay: Long = -1,
     val lastGiftReward: String = ""
+)
+
+@Serializable
+internal data class StoredCustomization(
+    val owned: Set<String> = CustomizationState().owned,
+    val layout: Map<Int, String> = CustomizationState().layout,
+    val character: Map<String, String> = CustomizationState().character,
+    val cars: Map<String, Map<String, String>> = emptyMap()
 )

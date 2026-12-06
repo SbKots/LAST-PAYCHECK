@@ -18,7 +18,8 @@ data class ProgressGoal(
     val id: String,
     val metric: String,
     val target: Long,
-    val rewardMinor: Long = 0
+    val rewardMinor: Long = 0,
+    val rewardItemId: String? = null
 ) {
     fun status(progress: ExpansionProgress): QuestStatus = when {
         id in progress.claimedQuests -> QuestStatus.CLAIMED
@@ -32,8 +33,8 @@ enum class QuestStatus { AVAILABLE, IN_PROGRESS, COMPLETED, CLAIMED }
 
 object QuickQuests {
     val all = listOf(
-        ProgressGoal("boxes", "boxes", 10, 1_000),
-        ProgressGoal("perfect", "perfect", 1, 1_500),
+        ProgressGoal("boxes", "boxes", 10, 1_000, "poster"),
+        ProgressGoal("perfect", "perfect", 1, 1_500, "shirt_work"),
         ProgressGoal("groceries", "groceries", 1, 500),
         ProgressGoal("course", "courses", 1, 1_000),
         ProgressGoal("race", "races", 1, 1_000),
@@ -56,6 +57,7 @@ object Achievements {
 sealed interface ExpansionAction {
     data class ClaimQuest(val id: String) : ExpansionAction
     data class OpenGift(val utcDay: Long) : ExpansionAction
+    data class Customize(val action: CustomizationAction) : ExpansionAction
 }
 
 fun GameSession.repairCost(car: OwnedVehicle): Long = if ("driver" in expansion.achievements) {

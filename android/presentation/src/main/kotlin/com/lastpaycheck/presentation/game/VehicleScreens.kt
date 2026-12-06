@@ -87,7 +87,7 @@ internal fun DealershipScreen(
     game,
     onBack
 ) { catalog, _ ->
-    VehicleArtwork(catalog.vehicles.first().id)
+    VehicleArtwork(catalog.vehicles.first().id, customization = session.customization)
     LpCaption(stringResource(R.string.vehicle_catalog_source, catalog.version))
     catalog.vehicles.forEach { car ->
         SectionCard(vehicleName(car.id)) {
@@ -135,7 +135,11 @@ internal fun GarageScreen(
     onBack
 ) { _, _ ->
     val progress = session.vehicles
-    VehicleArtwork(progress.activeVehicleId.orEmpty(), garage = true)
+    VehicleArtwork(
+        progress.activeVehicleId.orEmpty(),
+        garage = true,
+        customization = session.customization
+    )
     if (progress.garage.isEmpty()) {
         SectionCard(stringResource(R.string.vehicle_empty)) {
             LpCaption(stringResource(R.string.vehicle_empty_hint))
@@ -210,7 +214,7 @@ internal fun VehicleDetailScreen(
     if (definition == null) {
         LpBody(stringResource(R.string.game_item_missing))
     } else {
-        VehicleArtwork(modelId, garage = owned != null)
+        VehicleArtwork(modelId, garage = owned != null, customization = session.customization)
         SectionCard(vehicleName(modelId)) {
             VehicleStats(definition, owned)
             LpBody(gameMoney(definition.priceMinor))
@@ -314,7 +318,11 @@ internal fun RaceSelectionScreen(
     game,
     onBack
 ) { catalog, busy ->
-    VehicleArtwork(session.vehicles.activeVehicleId.orEmpty(), garage = true)
+    VehicleArtwork(
+        session.vehicles.activeVehicleId.orEmpty(),
+        garage = true,
+        customization = session.customization
+    )
     if (session.vehicles.race != null) {
         LpButton(
             stringResource(R.string.race_resume),
@@ -391,7 +399,11 @@ internal fun RacePreparationScreen(
 ) { catalog, busy ->
     val race = catalog.races.find { it.id == eventId }
     val car = session.vehicles.activeVehicle
-    VehicleArtwork(car?.definition?.id.orEmpty(), garage = true)
+    VehicleArtwork(
+        car?.definition?.id.orEmpty(),
+        garage = true,
+        customization = session.customization
+    )
     if (race != null && car != null) {
         SectionCard(raceName(race.id)) {
             VehicleStats(car.definition, car)
@@ -551,7 +563,7 @@ internal fun RaceScreen(
                     Modifier.testTag("race.feedback")
                 )
             }
-            RaceArtwork(it)
+            RaceArtwork(it, session.customization)
             LpCaption(stringResource(R.string.race_controls_short))
             LpButton(
                 stringResource(
@@ -590,7 +602,7 @@ internal fun RaceResultScreen(session: GameSession, raceId: String, onGarage: ()
         screenTag = "screen.race.result"
     ) {
         result?.let {
-            VehicleArtwork(it.vehicleId, garage = true)
+            VehicleArtwork(it.vehicleId, garage = true, customization = session.customization)
             SectionCard(stringResource(outcomeLabel(it.outcome))) {
                 LpBody(gameMoney(it.rewardMinor), Modifier.testTag("race.reward"))
                 LpCaption(stringResource(R.string.race_base_reward, gameMoney(it.baseRewardMinor)))

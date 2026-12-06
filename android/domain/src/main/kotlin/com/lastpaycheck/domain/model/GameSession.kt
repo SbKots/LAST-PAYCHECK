@@ -105,7 +105,8 @@ data class GameSession(
     val events: List<GameEvent> = emptyList(),
     val lastShiftResult: ShiftResult? = null,
     val vehicles: VehicleProgress = VehicleProgress(),
-    val expansion: ExpansionProgress = ExpansionProgress()
+    val expansion: ExpansionProgress = ExpansionProgress(),
+    val customization: CustomizationState = CustomizationState()
 ) {
     val identity: SessionRevision get() = SessionRevision(id, revision)
     val speed: Int get() = if (activeActivity is TimedActivity.Sleep) 4 else 1
@@ -114,7 +115,9 @@ data class GameSession(
     fun isValid(): Boolean {
         val finished = status == SessionStatus.FINISHED
         val active = activeActivity
-        return expansion.isValid() && id.isNotBlank() && revision >= 0 &&
+        return customization.isValid() && customization.cars.keys.all { id ->
+            vehicles.garage.any { it.definition.id == id }
+        } && expansion.isValid() && id.isNotBlank() && revision >= 0 &&
             catalogVersion == scenario.version &&
             scenario.isValid() && player.isValid() && dailyRentMinor >= 0 && workMillis >= 0 &&
             clock.gameMillis >= workMillis && clock.fractionalRemainder in 0..3 &&

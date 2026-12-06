@@ -18,24 +18,24 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.lastpaycheck.domain.model.CustomizationState
 import com.lastpaycheck.domain.model.RaceState
 import com.lastpaycheck.domain.model.RaceStyle
 import com.lastpaycheck.presentation.R
 
-private fun carColor(id: String) = when (id) {
-    "sport-coupe" -> Color(0xFFCF785D)
-    "family-wagon" -> Color(0xFFD4B66F)
-    else -> Color(0xFF65BAAA)
-}
-
 @Composable
-internal fun VehicleArtwork(id: String, garage: Boolean = false) {
+internal fun VehicleArtwork(
+    id: String,
+    garage: Boolean = false,
+    customization: CustomizationState = CustomizationState()
+) {
     Canvas(Modifier.fillMaxWidth().aspectRatio(100f / 60)) {
         scale(size.width / 100, size.height / 60, pivot = Offset.Zero) {
             pixel(0, 0, 100, 60, Color(0xFF253C43))
@@ -59,25 +59,23 @@ internal fun VehicleArtwork(id: String, garage: Boolean = false) {
                 pixel(90, 25, 4, 10, Color(0xFF3C604D))
             }
             if (id.isNotEmpty()) {
-                val color = carColor(id)
-                val wagon = id == "family-wagon"
-                pixel(24, 36, 54, 11, color)
-                pixel(33, 28, if (wagon) 35 else 27, 11, color)
-                pixel(36, 30, 9, 8, Color(0xFFB9DCD3))
-                pixel(48, 30, if (wagon) 16 else 9, 8, Color(0xFFB9DCD3))
-                pixel(27, 44, 10, 8, Color(0xFF17282F))
-                pixel(65, 44, 10, 8, Color(0xFF17282F))
-                pixel(30, 46, 4, 4, Color(0xFF82989B))
-                pixel(68, 46, 4, 4, Color(0xFF82989B))
-                pixel(76, 38, 3, 4, Color(0xFFFFE29C))
-                pixel(24, 39, 3, 3, Color(0xFFDC655B))
+                translate(8f, 20f) { styledCar(id, customization) }
+            }
+            if (garage && "garage_banner" in customization.owned) {
+                pixel(76, 4, 17, 12, Color(0xFFB78845))
+                pixel(78, 6, 13, 8, Color(0xFFEAC778))
+                pixel(83, 7, 3, 6, Color(0xFF253C43))
+                pixel(80, 9, 9, 2, Color(0xFF253C43))
             }
         }
     }
 }
 
 @Composable
-internal fun RaceArtwork(race: RaceState) {
+internal fun RaceArtwork(
+    race: RaceState,
+    customization: CustomizationState = CustomizationState()
+) {
     val laneDescription = stringResource(R.string.race_lane, race.lane + 1)
     val description = stringResource(R.string.a11y_race_track)
     val available = com.lastpaycheck.presentation.ui.components.LocalContentHeight.current
@@ -145,12 +143,56 @@ internal fun RaceArtwork(race: RaceState) {
                     }
                 }
                 val x = (22 + visualLane * 22).toInt()
-                val color = carColor(race.vehicleId)
+                val color = bodyColor(race.vehicleId, customization)
                 pixel(x - 2, 139, 3, 14, Color(0xFF12222A))
                 pixel(x + 10, 139, 3, 14, Color(0xFF12222A))
-                pixel(x, 135, 11, 23, color)
+                pixel(x, 135, 11, if (race.vehicleId == "family-wagon") 25 else 23, color)
                 pixel(x + 1, 138, 9, 5, Color(0xFFACD6D1))
                 pixel(x + 2, 148, 7, 4, Color(0xFF50787B))
+                val parts = customization.cars[race.vehicleId].orEmpty()
+                if (styleVariant(parts, "WHEELS") > 0) {
+                    val rim = if (styleVariant(parts, "WHEELS") == 2) {
+                        Color(
+                            0xFFE6BE6A
+                        )
+                    } else {
+                        Color(0xFFD4D7B3)
+                    }
+                    pixel(x - 2, 140, 2, 3, rim)
+                    pixel(x + 11, 140, 2, 3, rim)
+                }
+                if (styleVariant(parts, "FRONT_BUMPER") > 0) {
+                    pixel(
+                        x - 1,
+                        134,
+                        13,
+                        2,
+                        Color(0xFFD4D7B3)
+                    )
+                }
+                if (styleVariant(parts, "REAR_BUMPER") > 0) {
+                    pixel(
+                        x - 1,
+                        158,
+                        13,
+                        2,
+                        Color(0xFFD4D7B3)
+                    )
+                }
+                if (styleVariant(parts, "SPOILER") > 0) pixel(x - 2, 154, 15, 2, color)
+                if (styleVariant(parts, "CAR_DECOR") == 1) {
+                    pixel(
+                        x + 5,
+                        135,
+                        1,
+                        23,
+                        Color(0xFFE6BE6A)
+                    )
+                }
+                if (styleVariant(parts, "CAR_DECOR") == 2) {
+                    pixel(x + 1, 133, 2, 2, Color.White)
+                    pixel(x + 8, 133, 2, 2, Color.White)
+                }
                 pixel(x, 156, 3, 2, Color(if (race.braking) 0xFFFF7761 else 0xFFAE5A50))
                 pixel(x + 8, 156, 3, 2, Color(if (race.braking) 0xFFFF7761 else 0xFFAE5A50))
             }

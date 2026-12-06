@@ -12,8 +12,10 @@ import com.lastpaycheck.domain.engine.GameEngine
 import com.lastpaycheck.domain.engine.GameSessionCoordinator
 import com.lastpaycheck.domain.model.CatalogSource
 import com.lastpaycheck.domain.model.Course
+import com.lastpaycheck.domain.model.CustomizationAction
 import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.EconomicScenario
+import com.lastpaycheck.domain.model.ExpansionAction
 import com.lastpaycheck.domain.model.FinancialTransaction
 import com.lastpaycheck.domain.model.GameCatalog
 import com.lastpaycheck.domain.model.GameError
@@ -32,6 +34,7 @@ import com.lastpaycheck.domain.usecase.AbandonRaceUseCase
 import com.lastpaycheck.domain.usecase.BuyProductUseCase
 import com.lastpaycheck.domain.usecase.BuyVehicleUseCase
 import com.lastpaycheck.domain.usecase.ContinueGameUseCase
+import com.lastpaycheck.domain.usecase.ExpansionUseCase
 import com.lastpaycheck.domain.usecase.GetVehicleCatalogUseCase
 import com.lastpaycheck.domain.usecase.RenameCharacterUseCase
 import com.lastpaycheck.domain.usecase.SaveProgressUseCase
@@ -51,6 +54,64 @@ import org.junit.Rule
 import org.junit.Test
 
 class LocalDatabaseTest {
+    @Test
+    fun furnitureAndAppearanceSurviveRoomReopenWithoutDuplicatePayment() = runBlocking {
+        withDatabase { db ->
+            val repository = RoomGameSessionRepository(db)
+            val coordinator = GameSessionCoordinator(GameEngine(), repository) { 0L }
+            val initial = StartNewGameUseCase(FixtureCatalog(), coordinator)(
+                "style-reopen",
+                "scenario",
+                "training-1"
+            ).value()
+            repository.checkpoint(
+                initial.identity,
+                initial.copy(player = initial.player.copy(moneyMinor = 100_000))
+            ).value()
+            ContinueGameUseCase(coordinator)().value()
+            val useCase = ExpansionUseCase(coordinator)
+            useCase(
+                OperationKey(initial.id, "bed"),
+                ExpansionAction.Customize(
+                    CustomizationAction.Buy("bed_comfort")
+                )
+            ).value()
+            useCase(
+                OperationKey(initial.id, "place"),
+                ExpansionAction.Customize(
+                    CustomizationAction.Equip("bed_comfort", 2)
+                )
+            ).value()
+            useCase(
+                OperationKey(initial.id, "hair"),
+                ExpansionAction.Customize(
+                    CustomizationAction.Buy("hair_long")
+                )
+            ).value()
+            useCase(
+                OperationKey(initial.id, "wear"),
+                ExpansionAction.Customize(
+                    CustomizationAction.Equip("hair_long")
+                )
+            ).value()
+        }
+        withDatabase { db ->
+            val repository = RoomGameSessionRepository(db)
+            val coordinator = GameSessionCoordinator(GameEngine(), repository) { 0L }
+            val loaded = ContinueGameUseCase(coordinator)().value()
+            assertEquals("bed_comfort", loaded.customization.layout[2])
+            assertEquals("hair_long", loaded.customization.character["HAIR"])
+            assertEquals(94_000L, loaded.player.moneyMinor)
+            ExpansionUseCase(coordinator)(
+                OperationKey(loaded.id, "bed"),
+                ExpansionAction.Customize(CustomizationAction.Buy("bed_comfort"))
+            ).value()
+            val saved = repository.load(CheckpointChoice.LATEST).value()
+            assertEquals(94_000L, saved.player.moneyMinor)
+            assertEquals(1, repository.readTransactions(saved.identity).value().size)
+        }
+    }
+
     @Test
     fun economyUpgradeRetainsJournalAndReceiptsAcrossReopen() = runBlocking {
         withDatabase { db ->

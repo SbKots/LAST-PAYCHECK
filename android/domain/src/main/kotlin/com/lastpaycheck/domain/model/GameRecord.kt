@@ -2,6 +2,9 @@ package com.lastpaycheck.domain.model
 
 enum class TransactionCategory {
     REWARD,
+    FURNITURE,
+    COSMETIC,
+    CAR_STYLE,
     PURCHASE,
     COURSE,
     WAGE,

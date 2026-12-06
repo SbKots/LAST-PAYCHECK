@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -256,6 +257,7 @@ private fun HomeContent(
             .background(Color(0xFF435D58))
     ) {
         ApartmentArtwork(aspectRatio = 1.56f)
+        ApartmentOverlay(session.customization, Modifier.matchParentSize())
         Surface(
             Modifier.padding(LpSpacing.md),
             shape = MaterialTheme.shapes.small,
@@ -580,7 +582,8 @@ internal fun GamePage(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 internal fun ApartmentArtwork(aspectRatio: Float = 16f / 9) {
     Image(
-        painterResource(R.drawable.apartment),
+        androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.apartment),
+        filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
         contentDescription = null,
         modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio)
     )

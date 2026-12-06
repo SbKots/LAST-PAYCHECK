@@ -1,0 +1,27 @@
+<resources>
+<string name="style_title">Твой стиль</string>
+<string name="style_unknown">Предмет</string>
+<string name="style_furniture">Квартира</string>
+<string name="style_character">Внешность</string>
+<string name="style_vehicle">Тюнинг</string>
+<string name="style_collection">Коллекция</string>
+<string name="style_preview">Предпросмотр</string>
+<string name="style_preview_note">Предпросмотр не меняет сохранение. Примени выбранный предмет, чтобы сохранить его.</string>
+<string name="style_bed_bonus">Размещённая кровать: восстановление энергии +10%</string>
+<string name="style_desk_bonus">Размещённый стол: опыт обучения +10%</string>
+<string name="style_position">Место %1$d</string>
+<string name="style_buy">Купить</string>
+<string name="style_get_free">Получить бесплатно</string>
+<string name="style_apply">Применить</string>
+<string name="style_store">Убрать в хранилище</string>
+<string name="style_owned">В коллекции</string>
+<string name="style_available">Можно получить</string>
+<string name="style_locked">Пока закрыто</string>
+<string name="style_unlock_hint">Открывается заданием или достижением.</string>
+<string name="style_car_required">Для установки деталей нужен автомобиль. Подаренные детали останутся в коллекции.</string>
+<string name="style_collection_progress">Предметы: %1$d / %2$d</string>
+<string name="style_owned_cars">Автомобилей в гараже: %1$d</string>
+<string name="style_gift_small">Получено: 5,00 за повторный предмет</string>
+<string name="style_received_item">Получено: %1$s</string>
+<string name="style_clock_frozen">Пока ты выбираешь стиль, потребности не расходуются.</string>
+</resources>

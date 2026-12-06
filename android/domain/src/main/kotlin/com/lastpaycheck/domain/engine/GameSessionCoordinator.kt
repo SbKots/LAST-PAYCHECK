@@ -89,6 +89,7 @@ class GameSessionCoordinator(
                 is DomainResult.Failure -> return journal
             }
         }
+        upgraded = ExpansionRules.reconcile(upgraded)
         if (upgraded == snapshot) return open(snapshot)
         return repository.checkpoint(snapshot.identity, upgraded).flatMap { saved ->
             if (saved != upgraded.copy(revision = saved.revision) ||

@@ -1,6 +1,7 @@
 package com.lastpaycheck.data.local
 
 import com.lastpaycheck.data.catalog.TrainingGameCatalogRepository
+import com.lastpaycheck.domain.model.CustomizationState
 import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.ExpansionProgress
 import com.lastpaycheck.domain.model.GameSession
@@ -38,5 +39,25 @@ class ExpansionSnapshotTest {
         assertEquals(ExpansionProgress(), restored.expansion)
         assertEquals(session.player, restored.player)
         assertEquals(session.vehicles, restored.vehicles)
+        val customized = session.copy(
+            customization = CustomizationState().let {
+                it.copy(
+                    owned = it.owned + setOf("bed_comfort", "hair_long"),
+                    layout = mapOf(2 to "bed_comfort"),
+                    character = it.character + ("HAIR" to "hair_long")
+                )
+            }
+        )
+        val styledJson = Json.encodeToString(StoredGameSession.serializer(), customized.toStored())
+        assertEquals(customized, Json.decodeFromString<StoredGameSession>(styledJson).toDomain())
+        val legacy = JsonObject(
+            (Json.parseToJsonElement(styledJson) as JsonObject).filterKeys {
+                it !in setOf("customization", "expansion")
+            }
+        )
+        assertEquals(
+            CustomizationState(),
+            Json.decodeFromString<StoredGameSession>(legacy.toString()).toDomain().customization
+        )
     }
 }

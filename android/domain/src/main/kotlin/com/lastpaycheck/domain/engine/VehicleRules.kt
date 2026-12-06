@@ -15,6 +15,7 @@ import com.lastpaycheck.domain.model.VehicleAction
 import com.lastpaycheck.domain.model.VehicleFailure
 import com.lastpaycheck.domain.model.VehicleUpgrade
 import com.lastpaycheck.domain.model.failure
+import com.lastpaycheck.domain.model.repairCost
 import kotlin.math.min
 
 /**
@@ -79,8 +80,8 @@ internal class VehicleRules {
             is VehicleAction.Repair -> {
                 val owned = car(action.modelId) ?: return vehicleFailure(VehicleFailure.NOT_OWNED)
                 if (owned.condition == 100) return failure(GameError.InvalidInput("condition"))
-                if (!charge(owned.repairPrice, TransactionCategory.CAR_REPAIR)) {
-                    return insufficient(owned.repairPrice)
+                if (!charge(session.repairCost(owned), TransactionCategory.CAR_REPAIR)) {
+                    return insufficient(session.repairCost(owned))
                 }
                 cars = cars.map { if (it == owned) it.copy(condition = 100) else it }
             }

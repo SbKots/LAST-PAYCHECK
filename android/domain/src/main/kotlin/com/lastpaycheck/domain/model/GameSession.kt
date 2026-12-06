@@ -104,7 +104,8 @@ data class GameSession(
     val randomState: Long = 0,
     val events: List<GameEvent> = emptyList(),
     val lastShiftResult: ShiftResult? = null,
-    val vehicles: VehicleProgress = VehicleProgress()
+    val vehicles: VehicleProgress = VehicleProgress(),
+    val expansion: ExpansionProgress = ExpansionProgress()
 ) {
     val identity: SessionRevision get() = SessionRevision(id, revision)
     val speed: Int get() = if (activeActivity is TimedActivity.Sleep) 4 else 1
@@ -113,7 +114,8 @@ data class GameSession(
     fun isValid(): Boolean {
         val finished = status == SessionStatus.FINISHED
         val active = activeActivity
-        return id.isNotBlank() && revision >= 0 && catalogVersion == scenario.version &&
+        return expansion.isValid() && id.isNotBlank() && revision >= 0 &&
+            catalogVersion == scenario.version &&
             scenario.isValid() && player.isValid() && dailyRentMinor >= 0 && workMillis >= 0 &&
             clock.gameMillis >= workMillis && clock.fractionalRemainder in 0..3 &&
             lastRentDay == clock.day &&

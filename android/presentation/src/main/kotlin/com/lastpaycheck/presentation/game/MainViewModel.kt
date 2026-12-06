@@ -23,6 +23,7 @@ import com.lastpaycheck.domain.repository.CatalogRepository
 import com.lastpaycheck.domain.repository.CheckpointChoice
 import com.lastpaycheck.domain.repository.GameSessionRepository
 import com.lastpaycheck.domain.usecase.ContinueGameUseCase
+import com.lastpaycheck.domain.usecase.ExpansionUseCase
 import com.lastpaycheck.domain.usecase.GetFoodPreviewUseCase
 import com.lastpaycheck.domain.usecase.GetPlayerStatusUseCase
 import com.lastpaycheck.domain.usecase.PreviewNewGameUseCase
@@ -75,7 +76,8 @@ class MainViewModel @Inject constructor(
     private val sections: SectionActions,
     private val renameCharacter: RenameCharacterUseCase,
     private val getFoodPreview: GetFoodPreviewUseCase = GetFoodPreviewUseCase(),
-    private val vehicleActions: VehicleActions? = null
+    private val vehicleActions: VehicleActions? = null,
+    private val progressionActions: ExpansionUseCase? = null
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<MainUiState>(MainUiState.Loading)
     internal val state = mutableState.asStateFlow()
@@ -119,6 +121,24 @@ class MainViewModel @Inject constructor(
                     mutableVehicleError.value = result.error
                     publish(playerStatus())
                 }
+            }
+        } finally {
+            mutableBusy.value = false
+        }
+    }
+    internal fun expansion(action: com.lastpaycheck.domain.model.ExpansionAction) = perform {
+        val current = currentSession() ?: return@perform
+        mutableBusy.value = true
+        try {
+            when (
+                val result = progressionActions?.invoke(
+                    OperationKey(current.id, UUID.randomUUID().toString()),
+                    action
+                )
+            ) {
+                is DomainResult.Success -> publish(playerStatus())
+                is DomainResult.Failure -> showError(result.error)
+                null -> showError(GameError.CatalogUnavailable)
             }
         } finally {
             mutableBusy.value = false

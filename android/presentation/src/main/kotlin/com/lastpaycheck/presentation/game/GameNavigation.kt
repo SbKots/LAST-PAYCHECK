@@ -13,7 +13,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -53,6 +55,9 @@ import kotlinx.serialization.Serializable
  * or whole mutable game objects. Restored destinations resolve state through existing ViewModels.
  */
 internal object GameRoutes {
+    @Serializable
+    data class Progression(val sessionId: String)
+
     @Serializable
     data object Start
 
@@ -178,6 +183,7 @@ fun GameNavigation(
         destination?.hasRoute<GameRoutes.RaceResult>() == true ||
         destination?.hasRoute<GameRoutes.Training>() == true ||
         destination?.hasRoute<GameRoutes.Hero>() == true ||
+        destination?.hasRoute<GameRoutes.Progression>() == true ||
         destination?.hasRoute<GameRoutes.Fridge>() == true ||
         destination?.hasRoute<GameRoutes.Statistics>() == true
     ) {
@@ -191,6 +197,18 @@ fun GameNavigation(
     }
 
     val currentSession = (state as? MainUiState.Content)?.session
+    var observedAchievements by remember(currentSession?.id) { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(currentSession?.expansion?.achievements) {
+        val current = currentSession?.expansion?.achievements?.keys ?: return@LaunchedEffect
+        if (observedAchievements?.let { (current - it).isNotEmpty() } == true) {
+            android.widget.Toast.makeText(
+                localizedContext,
+                localizedContext.getString(R.string.exp_achievement_notice),
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+        observedAchievements = current
+    }
     LaunchedEffect(currentSession?.vehicles?.race?.id, destination) {
         if (currentSession?.vehicles?.race != null &&
             destination?.hasRoute<GameRoutes.Apartment>() == true
@@ -492,6 +510,12 @@ fun GameNavigation(
                         val route = entry.toRoute<GameRoutes.Statistics>()
                         FinanceScreen(route.sessionId, finances, game) { nav.popBackStack() }
                     }
+                    composable<GameRoutes.Progression> { entry ->
+                        val route = entry.toRoute<GameRoutes.Progression>()
+                        ProgressRoute(game, route.sessionId, { nav.popBackStack() }) { session ->
+                            ExpansionScreen(session, game) { nav.popBackStack() }
+                        }
+                    }
                     composable<GameRoutes.Hero> { entry ->
                         val route = entry.toRoute<GameRoutes.Hero>()
                         ProgressRoute(game, route.sessionId, { nav.popBackStack() }) { session ->
@@ -505,7 +529,8 @@ fun GameNavigation(
                                 },
                                 { nav.navigate(GameRoutes.Settings) { launchSingleTop = true } },
                                 { nav.navigate(GameRoutes.Account) { launchSingleTop = true } },
-                                { nav.popBackStack() }
+                                { nav.popBackStack() },
+                                { nav.navigate(GameRoutes.Progression(session.id)) }
                             )
                         }
                     }
@@ -566,6 +591,7 @@ fun GameNavigation(
                     destination?.hasRoute<GameRoutes.Garage>() == true ||
                     destination?.hasRoute<GameRoutes.Statistics>() == true ||
                     destination?.hasRoute<GameRoutes.Hero>() == true ||
+                    destination?.hasRoute<GameRoutes.Progression>() == true ||
                     destination?.hasRoute<GameRoutes.Training>() == true ||
                     destination?.hasRoute<GameRoutes.Fridge>() == true
                 if (gameDestination && currentSession != null) {
@@ -580,6 +606,7 @@ fun GameNavigation(
                         destination?.hasRoute<GameRoutes.Statistics>() == true ->
                             R.string.game_finance_section
                         destination?.hasRoute<GameRoutes.Hero>() == true ||
+                            destination?.hasRoute<GameRoutes.Progression>() == true ||
                             destination?.hasRoute<GameRoutes.Training>() == true ->
                             R.string.game_character_section
                         else -> R.string.game_home_section

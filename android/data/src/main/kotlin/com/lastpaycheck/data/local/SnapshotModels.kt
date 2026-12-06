@@ -299,7 +299,8 @@ internal data class StoredGameSession(
     val randomState: Long,
     val events: List<StoredGameEvent>,
     val lastShiftResult: StoredShiftResult?,
-    val vehicles: StoredVehicles = StoredVehicles()
+    val vehicles: StoredVehicles = StoredVehicles(),
+    val expansion: StoredExpansion = StoredExpansion()
 )
 
 internal fun GameSession.toStored() = StoredGameSession(
@@ -319,7 +320,14 @@ internal fun GameSession.toStored() = StoredGameSession(
     randomState = randomState,
     events = events.map(GameEvent::toStored),
     lastShiftResult = lastShiftResult?.toStored(),
-    vehicles = vehicles.toStoredVehicles()
+    vehicles = vehicles.toStoredVehicles(),
+    expansion = StoredExpansion(
+        expansion.metrics,
+        expansion.claimedQuests,
+        expansion.achievements,
+        expansion.lastGiftDay,
+        expansion.lastGiftReward
+    )
 )
 
 internal fun StoredGameSession.toDomain() = GameSession(
@@ -339,7 +347,14 @@ internal fun StoredGameSession.toDomain() = GameSession(
     randomState = randomState,
     events = events.map(StoredGameEvent::toDomain),
     lastShiftResult = lastShiftResult?.toDomain(),
-    vehicles = vehicles.toVehicleProgress()
+    vehicles = vehicles.toVehicleProgress(),
+    expansion = com.lastpaycheck.domain.model.ExpansionProgress(
+        expansion.metrics,
+        expansion.claimedQuests,
+        expansion.achievements,
+        expansion.lastGiftDay,
+        expansion.lastGiftReward
+    )
 )
 
 @Serializable
@@ -465,3 +480,12 @@ internal fun StoredEffect.toDomain(): GameEffect = when (this) {
     is StoredEffect.Placement -> GameEffect.Placement(correct, expected, actual)
     is StoredEffect.Shift -> GameEffect.ShiftFinished(result.toDomain())
 }
+
+@Serializable
+internal data class StoredExpansion(
+    val metrics: Map<String, Long> = emptyMap(),
+    val claimedQuests: Set<String> = emptySet(),
+    val achievements: Map<String, Long> = emptyMap(),
+    val lastGiftDay: Long = -1,
+    val lastGiftReward: String = ""
+)

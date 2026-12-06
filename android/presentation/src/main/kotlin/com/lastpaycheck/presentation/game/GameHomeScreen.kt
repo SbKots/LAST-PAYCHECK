@@ -243,6 +243,13 @@ private fun HomeContent(
 ) {
     var confirmation by rememberSaveable { mutableStateOf(false) }
     var sleeping by rememberSaveable { mutableStateOf(false) }
+    LpCaption(
+        stringResource(
+            R.string.exp_home,
+            session.expansion.count("boxes"),
+            session.expansion.claimedQuests.size
+        )
+    )
     NeedsPanel(session.player.needs, compact = true)
     Box(
         Modifier.padding(top = LpSpacing.base, bottom = LpSpacing.md)

@@ -27,6 +27,7 @@ import com.lastpaycheck.domain.model.VehicleCatalog
 import com.lastpaycheck.domain.model.VehicleDefinition
 import com.lastpaycheck.domain.model.VehicleFailure
 import com.lastpaycheck.domain.model.VehicleUpgrade
+import com.lastpaycheck.domain.model.repairCost
 import com.lastpaycheck.presentation.R
 import com.lastpaycheck.presentation.ui.components.LpBody
 import com.lastpaycheck.presentation.ui.components.LpButton
@@ -251,11 +252,12 @@ internal fun VehicleDetailScreen(
                         session.vehicles.activeVehicleId != modelId
                 )
                 LpButton(
-                    stringResource(R.string.vehicle_repair, gameMoney(owned.repairPrice)),
-                    { confirm(VehicleAction.Repair(modelId), owned.repairPrice) },
+                    stringResource(R.string.vehicle_repair, gameMoney(session.repairCost(owned))),
+                    { confirm(VehicleAction.Repair(modelId), session.repairCost(owned)) },
                     Modifier.fillMaxWidth(),
                     enabled = !busy && !session.clock.isPaused &&
-                        owned.condition < 100 && session.player.moneyMinor >= owned.repairPrice
+                        owned.condition < 100 &&
+                        session.player.moneyMinor >= session.repairCost(owned)
                 )
             }
         }

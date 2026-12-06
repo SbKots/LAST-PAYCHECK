@@ -77,7 +77,18 @@ class GameSessionCoordinator(
         }
 
     private suspend fun upgradeAndOpen(snapshot: GameSession): DomainResult<GameSession> {
-        val upgraded = ProgressionEconomy.upgrade(snapshot)
+        var upgraded = ProgressionEconomy.upgrade(snapshot)
+        if (upgraded.scenario.id == "training-rus" &&
+            upgraded.scenario.source == com.lastpaycheck.domain.model.CatalogSource.TRAINING &&
+            upgraded.expansion.metrics["history-restored"] != 1L
+        ) {
+            when (val journal = repository.readTransactions(snapshot.identity)) {
+                is DomainResult.Success -> {
+                    upgraded = ExpansionRules.restore(upgraded, journal.value)
+                }
+                is DomainResult.Failure -> return journal
+            }
+        }
         if (upgraded == snapshot) return open(snapshot)
         return repository.checkpoint(snapshot.identity, upgraded).flatMap { saved ->
             if (saved != upgraded.copy(revision = saved.revision) ||

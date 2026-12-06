@@ -1,6 +1,7 @@
 package com.lastpaycheck.domain.model
 
 enum class TransactionCategory {
+    REWARD,
     PURCHASE,
     COURSE,
     WAGE,

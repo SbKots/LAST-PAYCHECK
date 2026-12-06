@@ -22,6 +22,7 @@ import com.lastpaycheck.domain.model.WorkShift
 import com.lastpaycheck.domain.model.checkedArithmetic
 import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.flatMap
+import com.lastpaycheck.domain.model.map
 import com.lastpaycheck.domain.repository.RandomSource
 import com.lastpaycheck.domain.usecase.GetCourseAvailabilityUseCase
 
@@ -51,6 +52,7 @@ class GameEngine(
             return failure(GameError.Busy)
         }
         when (command) {
+            is GameCommand.Expansion -> ExpansionRules.handle(session, command.action, ledger)
             is GameCommand.Vehicle -> vehicles.handle(session, key, command, ledger)
             is GameCommand.Buy -> buy(session, command, ledger)
             is GameCommand.SelectJob -> selectJob(session, command.jobId, command.catalog.jobs)
@@ -67,7 +69,7 @@ class GameEngine(
             }
             is GameCommand.StartActivity -> startActivity(session, key.id, command, ledger)
         }
-    }
+    }.map { ExpansionRules.track(session, it) }
 
     internal fun advance(
         session: GameSession,
@@ -107,7 +109,13 @@ class GameEngine(
             } else {
                 0
             }
-            val advanced = needs.advance(current.player.needs, active, chunk, eventLoad)
+            val advanced = needs.advance(
+                current.player.needs,
+                active,
+                chunk,
+                eventLoad,
+                "cozy" in current.expansion.achievements
+            )
             val elapsed = advanced.elapsedGameMillis
             current = current.copy(
                 clock = current.clock.copy(
@@ -157,7 +165,7 @@ class GameEngine(
                 effect
             )
         )
-    }
+    }.map { ExpansionRules.track(session, it) }
 
     private fun buy(
         session: GameSession,
@@ -289,7 +297,21 @@ class GameEngine(
         shift: WorkShift,
         ledger: Ledger
     ): GameTransition {
-        val (player, result) = wages.settle(shift, session.player)
+        val (basePlayer, baseResult) = wages.settle(shift, session.player)
+        val extra = if ("veteran" in session.expansion.achievements) {
+            baseResult.wageMinor / 10
+        } else {
+            0
+        }
+        val debt = minOf(extra, basePlayer.rentDebtMinor)
+        val player = basePlayer.copy(
+            moneyMinor = Math.addExact(basePlayer.moneyMinor, extra - debt),
+            rentDebtMinor = basePlayer.rentDebtMinor - debt
+        )
+        val result = baseResult.copy(
+            wageMinor = Math.addExact(baseResult.wageMinor, extra),
+            debtPaidMinor = baseResult.debtPaidMinor + debt
+        )
         ledger.record(session, TransactionCategory.WAGE, result.wageMinor)
         ledger.record(session, TransactionCategory.DEBT_PAYMENT, -result.debtPaidMinor)
         return GameTransition(
@@ -358,11 +380,14 @@ class GameEngine(
             }
             is TimedActivity.Course -> {
                 val player = next.player
+                val rate = if ("scholar" in session.expansion.achievements) 105L else 100L
                 next = next.copy(
                     player = player.copy(
                         experience = Math.addExact(
                             player.experience,
-                            activity.course.experienceGain
+                            Math.toIntExact(
+                                activity.course.experienceGain * rate / 100
+                            )
                         )
                     )
                 )

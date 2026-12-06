@@ -150,6 +150,7 @@ private fun MoneyValue(amount: Long, modifier: Modifier = Modifier) {
 }
 
 private fun transactionLabel(category: TransactionCategory): Int = when (category) {
+    TransactionCategory.REWARD -> R.string.exp_reward
     TransactionCategory.PURCHASE -> R.string.progress_purchase
     TransactionCategory.COURSE -> R.string.progress_course
     TransactionCategory.WAGE -> R.string.progress_wage
@@ -170,7 +171,8 @@ internal fun HeroScreen(
     onTraining: () -> Unit,
     onSettings: () -> Unit,
     onAccount: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onProgression: () -> Unit = {}
 ) {
     var name by rememberSaveable(session.id) { mutableStateOf(session.player.name) }
     val error by game.nameError.collectAsStateWithLifecycle()
@@ -203,6 +205,7 @@ internal fun HeroScreen(
             )
             LpCaption(stringResource(R.string.game_job, gameJob(session.player.selectedJobId)))
         }
+        LpButton(stringResource(R.string.exp_title), onProgression, Modifier.fillMaxWidth())
         NeedsPanel(session.player.needs, compact = true)
         SectionCard(stringResource(R.string.progress_character_name)) {
             LpTextField(

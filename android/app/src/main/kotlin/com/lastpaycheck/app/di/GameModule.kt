@@ -68,6 +68,10 @@ object GameModule {
     fun foodPreview() = GetFoodPreviewUseCase()
 
     @Provides
+    fun expansion(coordinator: GameSessionCoordinator) =
+        com.lastpaycheck.domain.usecase.ExpansionUseCase(coordinator)
+
+    @Provides
     fun rename(coordinator: GameSessionCoordinator) = RenameCharacterUseCase(coordinator)
 
     @Provides

@@ -25,6 +25,10 @@ import com.lastpaycheck.domain.model.flatMap
 import com.lastpaycheck.domain.repository.RandomSource
 import com.lastpaycheck.domain.usecase.GetCourseAvailabilityUseCase
 
+/**
+ * Pure transition calculator. It validates commands and returns a snapshot, effects and ledger entries
+ * without performing I/O. Checked arithmetic reports LimitExceeded rather than wrapping money values.
+ */
 class GameEngine(
     private val random: RandomSource = SeededRandomSource,
     private val events: EventPolicy = NoEventsPolicy

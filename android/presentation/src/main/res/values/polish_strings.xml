@@ -20,8 +20,8 @@
     <string name="race_city">City circuit · Intermediate</string>
     <string name="race_industrial">Industrial run · Expert</string>
     <string name="race_intro">Night delivery · Beginner</string>
-    <string name="race_locked">Requires %1$d wins. Your wins: %2$d.</string>
-    <string name="race_track_rules">%1$d m · up to %2$d km/h · %3$d collisions end the race</string>
+    <string name="race_locked">Wins needed: %1$d. Your wins: %2$d.</string>
+    <string name="race_track_rules">%1$d m · up to %2$d km/h · Collision limit: %3$d</string>
     <string name="race_estimate">Typical time: %1$s</string>
     <string name="race_time_intro">45–75 seconds</string>
     <string name="race_time_city">2–3 minutes</string>

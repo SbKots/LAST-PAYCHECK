@@ -18,6 +18,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.ResponseBody
 import retrofit2.Response
 
+/**
+ * Maps HTTP/network/serialization failures to sanitized domain errors. Limits error-body parsing and
+ * propagates cancellation. Does not expose response bodies, passwords or authorization headers to UI.
+ */
 internal class RemoteCalls(
     private val json: Json,
     private val hasConnection: () -> Boolean

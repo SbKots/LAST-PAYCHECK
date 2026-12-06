@@ -14,6 +14,10 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
+/**
+ * Creates the shared Retrofit/OkHttp transport with validated configuration and safe request headers.
+ * Only publishable credentials belong here; privileged service-role keys must never ship in the APK.
+ */
 class SupabaseNetwork(
     baseUrl: String,
     publishableKey: String?,

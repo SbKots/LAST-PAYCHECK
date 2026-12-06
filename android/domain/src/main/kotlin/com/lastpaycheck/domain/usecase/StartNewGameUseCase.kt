@@ -9,6 +9,10 @@ import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.flatMap
 import com.lastpaycheck.domain.repository.CatalogRepository
 
+/**
+ * Creates a validated session through the coordinator. Replacing an existing game requires its
+ * explicit identity; callers must obtain user confirmation instead of silently resetting a save.
+ */
 class StartNewGameUseCase(
     catalog: CatalogRepository,
     private val coordinator: GameSessionCoordinator

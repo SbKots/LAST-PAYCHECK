@@ -21,6 +21,10 @@ private const val LATEST = 0
 private const val PREVIOUS = 1
 private const val FORMAT = 1
 
+/**
+ * Room implementation of optimistic revision checks and durable operation receipts. Snapshot, receipt
+ * and journal writes share one transaction. Decode/checksum failures retain the original stored payload.
+ */
 internal class RoomGameSessionRepository(private val db: LocalDatabase) : GameSessionRepository {
     private val dao = db.sessions()
 

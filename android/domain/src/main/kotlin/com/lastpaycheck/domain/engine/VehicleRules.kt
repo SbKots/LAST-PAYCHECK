@@ -17,6 +17,10 @@ import com.lastpaycheck.domain.model.VehicleUpgrade
 import com.lastpaycheck.domain.model.failure
 import kotlin.math.min
 
+/**
+ * Applies vehicle commands and deterministic race steps to domain snapshots. Resolving a race clears
+ * the active race and emits one prize journal entry through the transition ledger; rendering never pays.
+ */
 internal class VehicleRules {
     fun handle(
         session: GameSession,

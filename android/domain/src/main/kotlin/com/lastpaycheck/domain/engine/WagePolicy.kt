@@ -6,6 +6,10 @@ import com.lastpaycheck.domain.model.ShiftResult
 import com.lastpaycheck.domain.model.WorkShift
 import java.math.BigInteger
 
+/**
+ * Settles a shift using completed work, accuracy and mood. Integer arithmetic avoids fractional money;
+ * wages pay outstanding rent debt first. This policy calculates values but does not persist them.
+ */
 internal class WagePolicy {
     fun settle(shift: WorkShift, player: PlayerState): Pair<PlayerState, ShiftResult> {
         val job = shift.job

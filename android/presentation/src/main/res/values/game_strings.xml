@@ -57,7 +57,7 @@
     <string name="game_grocery">Neighborhood grocery</string>
     <string name="game_find_shift">Find a shift</string>
     <string name="game_base_pay">Base pay %1$s · Bonus up to %2$s</string>
-    <string name="game_shift_conditions">%1$d h · Target %2$d boxes · Extra energy use %3$d/h</string>
+    <string name="game_shift_conditions">%1$d h · Box target: %2$d · Extra energy use %3$d/h</string>
     <string name="game_level_required">Required level: %1$d</string>
     <string name="game_start_shift">Start shift</string>
     <string name="game_shift_tally">Sorted %1$d/%2$d · Errors %3$d</string>
@@ -122,6 +122,6 @@
     <string name="game_pay_and_bonus">Base pay / bonus</string>
     <string name="game_job_rates">%1$s / +%2$s units</string>
     <string name="game_job_duration">Shift: %1$d h</string>
-    <string name="game_job_plan">Target: %1$d boxes</string>
+    <string name="game_job_plan">Box target: %1$d</string>
     <string name="game_job_energy">Extra energy use: %1$d/h</string>
 </resources>

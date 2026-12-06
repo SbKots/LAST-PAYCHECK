@@ -18,6 +18,10 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Provider
 import javax.inject.Singleton
 
+/**
+ * Provides notification scheduling and the worker factory. Workers resolve repository dependencies
+ * without retaining an Activity; permission and delivery availability remain explicit repository state.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object ReminderModule {

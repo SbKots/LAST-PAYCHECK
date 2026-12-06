@@ -60,6 +60,7 @@ import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -75,6 +76,21 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
+    @Test
+    fun vehicleCommandWaitsForClockCheckpointInsteadOfBeingDropped() = verify { model, store ->
+        createSession(model)
+        model.setHomeVisible(true)
+        store.checkpointDelayMillis = 500
+        advanceTimeBy(10_000)
+        runCurrent()
+        model.vehicleAction(VehicleAction.Buy("city-hatch"), "during-checkpoint")
+        advanceTimeBy(501)
+        runCurrent()
+        assertEquals(1, checkNotNull(store.latest).vehicles.garage.size)
+        assertEquals(400L, checkNotNull(store.latest).player.moneyMinor)
+        assertNull(model.vehicleError.value)
+    }
+
     @Test
     fun vehiclePurchaseAndDuplicateReceiptUseSharedSession() = verify { model, store ->
         createSession(model)
@@ -465,6 +481,7 @@ class MainViewModelTest {
         var readError = false
         var writeError = false
         var catalogError = false
+        var checkpointDelayMillis = 0L
         private val receipts = mutableMapOf<OperationKey, OperationReceipt>()
 
         override suspend fun load(choice: CheckpointChoice): DomainResult<GameSession> = when {
@@ -506,6 +523,7 @@ class MainViewModelTest {
             expected: SessionRevision,
             session: GameSession
         ): DomainResult<GameSession> {
+            delay(checkpointDelayMillis)
             if (writeError) return DomainResult.Failure(GameError.StorageFailure)
             val saved = session.copy(revision = expected.revision + 1)
             latest = saved

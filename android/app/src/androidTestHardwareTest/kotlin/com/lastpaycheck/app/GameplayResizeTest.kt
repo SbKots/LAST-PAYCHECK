@@ -4,13 +4,13 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.filter
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.accessibility.disableAccessibilityChecks
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -35,6 +35,11 @@ import org.junit.Test
 class GameplayResizeTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private fun text(id: Int) = compose.onNodeWithText(compose.activity.getString(id))
+    private fun awaitEnabled(tag: String) {
+        compose.waitUntil(20_000) {
+            SemanticsProperties.Disabled !in compose.onNodeWithTag(tag).fetchSemanticsNode().config
+        }
+    }
     private fun turn(orientation: Int) {
         compose.activityRule.scenario.onActivity { it.requestedOrientation = orientation }
         val expected = if (orientation == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE) {
@@ -48,8 +53,10 @@ class GameplayResizeTest {
         compose.waitForIdle()
     }
     private fun confirm(id: Int) {
-        compose.onAllNodesWithText(compose.activity.getString(id))
-            .filter(hasClickAction()).onLast().performClick()
+        compose.onNode(
+            hasText(compose.activity.getString(id)) and hasClickAction() and
+                hasAnyAncestor(isDialog())
+        ).performClick()
     }
 
     private fun shell(command: String): String {
@@ -150,6 +157,7 @@ class GameplayResizeTest {
         }
         ui.waitFor("work.box")
         val category = (ui.saved().activeActivity as WorkShift).selectedBox.category
+        awaitEnabled("work.zone.${category.name}")
         ui.click("work.zone.${category.name}")
         val boxId = (ui.saved().activeActivity as WorkShift).selectedBox.id
         compose.waitUntil(20_000) {
@@ -187,6 +195,7 @@ class GameplayResizeTest {
         ui.screenshot("tilt-portrait")
         ui.click("work.mode.TOUCH")
         text(PresentationR.string.game_unpause).performScrollTo().performClick()
+        ui.await { !ui.saved().clock.isPaused }
         text(PresentationR.string.game_finish_shift).performScrollTo().performClick()
         confirm(PresentationR.string.game_finish_shift)
         ui.await { ui.saved().activeActivity == null }
@@ -201,6 +210,20 @@ class GameplayResizeTest {
         ui.waitFor("screen.city")
         ui.click("city.${PresentationR.string.city_garage}")
         ui.waitFor("garage.races")
+        val car = checkNotNull(ui.saved().vehicles.activeVehicle)
+        if (car.condition < 100) {
+            ui.click("garage.car.${car.definition.id}")
+            if (ui.exists("pause.resume")) ui.click("pause.resume")
+            ui.await { !ui.saved().clock.isPaused }
+            compose.onNodeWithText(
+                compose.activity.getString(PresentationR.string.vehicle_repair, "").trim(),
+                substring = true
+            ).performScrollTo().performClick()
+            confirm(PresentationR.string.vehicle_confirm)
+            ui.await { ui.saved().vehicles.activeVehicle?.condition == 100 }
+            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            ui.waitFor("garage.races")
+        }
         ui.click("garage.races")
         ui.waitFor("race.prepare.night-standard")
         ui.click("race.prepare.night-standard")
@@ -212,6 +235,7 @@ class GameplayResizeTest {
         }
         ui.click("race.start")
         ui.waitFor("race.pause")
+        awaitEnabled("race.right")
         ui.click("race.right")
         compose.waitUntil(25_000) {
             ui.saved().vehicles.race?.collectedPickupIds?.isNotEmpty() == true

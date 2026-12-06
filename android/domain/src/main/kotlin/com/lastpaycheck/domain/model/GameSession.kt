@@ -83,6 +83,10 @@ enum class FinishReason { HEALTH_DEPLETED }
 
 data class SessionRevision(val sessionId: String, val revision: Long)
 
+/**
+ * Immutable aggregate persisted as a versioned snapshot. Money uses minor units; needs use fixed-point
+ * units. A revision identifies a confirmed write, not a UI frame. Mutations go through the coordinator.
+ */
 data class GameSession(
     val id: String,
     val catalogVersion: String,

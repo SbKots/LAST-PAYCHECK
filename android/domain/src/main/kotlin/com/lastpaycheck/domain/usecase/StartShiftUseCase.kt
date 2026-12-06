@@ -10,6 +10,10 @@ import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.map
 import com.lastpaycheck.domain.repository.CatalogRepository
 
+/**
+ * Starts a catalog-validated job through the shared coordinator. Eligibility and energy are checked
+ * by domain rules. Reuse the OperationKey on retry so recreation cannot create a second shift.
+ */
 class StartShiftUseCase(
     private val catalog: CatalogRepository,
     private val coordinator: GameSessionCoordinator

@@ -10,6 +10,10 @@ import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.flatMap
 import com.lastpaycheck.domain.repository.CatalogRepository
 
+/**
+ * Returns a validated product quotation for the pinned session catalog without spending money.
+ * The later purchase must submit the quoted minor-unit price and handle PriceChanged explicitly.
+ */
 class QuoteProductUseCase(
     private val catalog: CatalogRepository,
     private val coordinator: GameSessionCoordinator

@@ -44,6 +44,10 @@ data class WorkTiltState(
         motion != MotionStatus.UNAVAILABLE && motion != MotionStatus.ERROR
 }
 
+/**
+ * Coordinates motion collection and warehouse tilt control within ViewModel lifecycle. Collection
+ * and calibration follow control mode; input events do not bypass domain box/idempotency validation.
+ */
 @HiltViewModel
 class WorkTiltViewModel @Inject constructor(
     private val source: MotionSensorSource,

@@ -13,6 +13,10 @@ enum class VehicleFailure {
 }
 enum class RaceOutcome { WON, CRASHED, TIMEOUT, ABANDONED, HEALTH, TOKENS_MISSED }
 
+/**
+ * Catalog vehicle specification. Prices and repair costs are minor currency units; speed is km/h.
+ * Validation bounds protect simulation and checked financial arithmetic from invalid catalog values.
+ */
 data class VehicleDefinition(
     val id: String,
     val priceMinor: Long,
@@ -28,6 +32,10 @@ data class VehicleDefinition(
         tankLiters in 1..300 && consumption in 0.0..100.0 && repairPerPointMinor in 0..100_000
 }
 
+/**
+ * Persisted ownership, condition (0..100) and upgrade levels (0..3). Derived repair/upgrade prices
+ * are quotations; actual purchases must be validated and committed through vehicle use cases.
+ */
 data class OwnedVehicle(
     val definition: VehicleDefinition,
     val condition: Int = 100,
@@ -53,6 +61,10 @@ data class RaceObstacle(val distanceMeters: Int, val lane: Int)
 data class RacePickup(val id: String, val distanceMeters: Int, val lane: Int)
 enum class RaceStyle { NIGHT, CITY, INDUSTRIAL }
 
+/**
+ * Validated race contract: distances in metres, duration in seconds and money in minor units.
+ * Ordered obstacles and pickups use lanes 0..2; eligibility and prizes are enforced by domain rules.
+ */
 data class RaceDefinition(
     val id: String,
     val lengthMeters: Int,
@@ -97,6 +109,11 @@ data class VehicleCatalog(
         races.map { it.id }.distinct().size == races.size
 }
 
+/**
+ * Persisted simulation state, independent of screen pixels. Tracks unique collected pickup IDs and
+ * the current uninterrupted streak. pendingBonusMinor is a prospective bonus, paid only on a win;
+ * its multiplier uses integer percentages and is not an immediate balance mutation.
+ */
 data class RaceState(
     val id: String,
     val definition: RaceDefinition,

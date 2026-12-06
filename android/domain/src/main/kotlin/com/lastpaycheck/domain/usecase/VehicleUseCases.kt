@@ -18,6 +18,10 @@ class GetVehicleCatalogUseCase(private val repository: VehicleCatalogRepository)
     }
 }
 
+/**
+ * Purchases a catalog model through the durable operation-key boundary. Ownership, funds and current
+ * activity are domain preconditions; replay returns a receipt instead of buying the model twice.
+ */
 class BuyVehicleUseCase(
     private val catalog: GetVehicleCatalogUseCase,
     private val coordinator: GameSessionCoordinator
@@ -41,6 +45,10 @@ class SelectActiveVehicleUseCase(private val coordinator: GameSessionCoordinator
     }
 }
 
+/**
+ * Requests an upgrade of an owned model and part. Domain rules derive the minor-unit price and
+ * enforce the level cap; UI must not pre-subtract money or change the upgrade map.
+ */
 class UpgradeVehicleUseCase(private val coordinator: GameSessionCoordinator) {
     suspend operator fun invoke(key: OperationKey, modelId: String, part: VehicleUpgrade) =
         coordinator.submit(key) {
@@ -52,6 +60,10 @@ class UpgradeVehicleUseCase(private val coordinator: GameSessionCoordinator) {
         }
 }
 
+/**
+ * Repairs an owned vehicle using its domain-derived price. Cost, condition and journal changes
+ * commit together; retry must reuse the operation key to avoid another charge.
+ */
 class RepairVehicleUseCase(private val coordinator: GameSessionCoordinator) {
     suspend operator fun invoke(key: OperationKey, modelId: String) = coordinator.submit(key) {
         if (modelId.isBlank()) {
@@ -62,6 +74,10 @@ class RepairVehicleUseCase(private val coordinator: GameSessionCoordinator) {
     }
 }
 
+/**
+ * Starts an eligible catalog event and commits its entry fee with the active race. Reuse the key
+ * when retrying; recreating a preparation screen must not submit another start command.
+ */
 class StartRaceUseCase(
     private val catalog: GetVehicleCatalogUseCase,
     private val coordinator: GameSessionCoordinator
@@ -75,6 +91,10 @@ class StartRaceUseCase(
     }
 }
 
+/**
+ * Submits steering (-1..1 lane delta) and braking for a specific active race identity. The engine
+ * enforces steering cooldown and bounds independently of Canvas dimensions; stale races are failures.
+ */
 class DriveRaceUseCase(private val coordinator: GameSessionCoordinator) {
     suspend operator fun invoke(
         key: OperationKey,
@@ -92,6 +112,10 @@ class DriveRaceUseCase(private val coordinator: GameSessionCoordinator) {
     }
 }
 
+/**
+ * Finalizes the identified active race without a prize or entry-fee refund. Persisted damage remains;
+ * reopening the resulting receipt must not finalize or charge the race again.
+ */
 class AbandonRaceUseCase(private val coordinator: GameSessionCoordinator) {
     suspend operator fun invoke(key: OperationKey, raceId: String) = coordinator.submit(key) {
         if (raceId.isBlank()) {

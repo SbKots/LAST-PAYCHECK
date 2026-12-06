@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -39,7 +40,7 @@ internal fun FridgeScreen(
     val busy by game.sectionBusy.collectAsStateWithLifecycle()
     var selectedId by rememberSaveable(session.id) { mutableStateOf("meal") }
     var observedFood by rememberSaveable(session.id) { mutableStateOf(false) }
-    var quantityBefore by rememberSaveable(session.id) { mutableStateOf(0) }
+    var quantityBefore by rememberSaveable(session.id) { mutableIntStateOf(0) }
     LaunchedEffect(
         session.id,
         session.clock.day

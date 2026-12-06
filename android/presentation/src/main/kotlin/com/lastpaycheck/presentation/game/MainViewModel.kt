@@ -42,6 +42,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/**
+ * Presentation snapshot of loading, empty, current game or recoverable failure. Error may retain
+ * the last game snapshot so a transient failure does not replace the game with an empty screen.
+ */
 internal sealed interface MainUiState {
     data object Loading : MainUiState
     data object Empty : MainUiState
@@ -49,6 +53,12 @@ internal sealed interface MainUiState {
     data class Error(val reason: GameError, val session: GameSession? = null) : MainUiState
 }
 
+/**
+ * Owns gameplay flows for the navigation lifetime and delegates mutations to domain use cases.
+ * UI recomposition must observe state rather than repeat monetary commands; lifecycle controls the clock.
+ * Clock writes run outside the user-command slot, serialized by the coordinator. Stopping the ticker
+ * does not cancel an in-flight write; its job remains owned by this ViewModel until completion/clear.
+ */
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val sessions: GameSessionRepository,
@@ -400,11 +410,13 @@ class MainViewModel @Inject constructor(
                     val compactShift = (current?.activeActivity as? WorkShift)?.compact == true
                     delay(if (current?.vehicles?.race != null || compactShift) 100 else 1000)
                     val content = state.value as? MainUiState.Content ?: continue
-                    if (content.session.status == SessionStatus.ACTIVE) {
-                        perform {
+                    if (content.session.status == SessionStatus.ACTIVE &&
+                        operation?.isActive != true
+                    ) {
+                        viewModelScope.launch {
                             retryAction = ::save
                             publish(updateTime())
-                        }
+                        }.join()
                     }
                 }
             }

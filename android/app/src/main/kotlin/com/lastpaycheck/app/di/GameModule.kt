@@ -40,6 +40,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ViewModelComponent
 import dagger.hilt.android.scopes.ViewModelScoped
 
+/**
+ * ViewModel-scoped wiring for the pure engine, session coordinator and gameplay use cases.
+ * The gameplay owner shares one coordinator across its commands instead of creating engines per screen.
+ */
 @Module
 @InstallIn(ViewModelComponent::class)
 object GameModule {

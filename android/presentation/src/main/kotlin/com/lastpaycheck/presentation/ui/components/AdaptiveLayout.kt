@@ -34,6 +34,11 @@ fun gameWindow(): GameWindow = when (
 fun contentColumns(window: GameWindow, availableDp: Float, fontScale: Float): Int =
     if (window == GameWindow.Expanded && availableDp >= 680 * fontScale.coerceIn(1f, 1.4f)) 2 else 1
 
+/**
+ * Places the same composed children in one or two measured columns for the current window.
+ * [twoPane] disables splitting for forms; [maxContentWidth] bounds long text on wide displays.
+ * Large text may select one column, but the system font scale itself is never reduced.
+ */
 @Composable
 fun AdaptiveColumn(
     modifier: Modifier = Modifier,
@@ -88,6 +93,10 @@ fun AdaptiveColumn(
     }
 }
 
+/**
+ * Measures one stable navigation host followed by its navigation controls.
+ * Compact uses bottom controls; wider windows reserve a side rail without duplicating ViewModels.
+ */
 @Composable
 fun AdaptiveNavigation(content: @Composable ColumnScope.() -> Unit) {
     val rail = gameWindow() != GameWindow.Compact

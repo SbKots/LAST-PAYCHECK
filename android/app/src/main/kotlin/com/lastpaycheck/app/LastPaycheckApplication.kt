@@ -11,6 +11,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
+/**
+ * Initializes application-wide services and supplies WorkManager configuration. The default Startup
+ * initializer is removed in the manifest so the custom worker factory is used.
+ */
 @HiltAndroidApp
 class LastPaycheckApplication : Application(), Configuration.Provider {
     @Inject lateinit var factory: WorkerFactory

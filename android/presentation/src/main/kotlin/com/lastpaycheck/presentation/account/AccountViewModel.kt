@@ -32,6 +32,10 @@ data class AccountUiState(
     val canRetry: Boolean = true
 )
 
+/**
+ * Exposes account state and validated form actions. Credentials remain input to the repository,
+ * not navigation arguments or log output; cancellation follows the ViewModel lifetime.
+ */
 @HiltViewModel
 class AccountViewModel @Inject constructor(
     private val getAccount: GetAccountUseCase,

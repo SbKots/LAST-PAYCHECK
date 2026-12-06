@@ -35,6 +35,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
+/**
+ * Serializes authentication and refresh against protected local session storage. Network failures are
+ * typed outcomes; credentials and server response bodies are not suitable for user-facing messages.
+ */
 class SupabaseAccountRepository internal constructor(
     baseUrl: String,
     private val publicKey: String,

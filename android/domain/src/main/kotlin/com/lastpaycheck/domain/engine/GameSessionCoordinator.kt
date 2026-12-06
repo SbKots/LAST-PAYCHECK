@@ -22,6 +22,11 @@ import kotlinx.coroutines.sync.withLock
 private const val CHECKPOINT_INTERVAL_MILLIS = 10_000L
 private const val CLOCK_OPERATION_PREFIX = "@clock:"
 
+/**
+ * Serializes commands, clock advancement and checkpoints with a mutex. Operation keys are durable
+ * idempotency identifiers: retries must reuse the same key. Publishes confirmed writes; storage failures
+ * restore the last confirmed state and pause the clock. Requires a monotonic millisecond time source.
+ */
 class GameSessionCoordinator(
     private val engine: GameEngine,
     private val repository: GameSessionRepository,

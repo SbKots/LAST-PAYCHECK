@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -196,7 +198,7 @@ internal fun VehicleDetailScreen(
     val car = catalog.vehicles.find { it.id == modelId }
     val owned = session.vehicles.garage.find { it.definition.id == modelId }
     var pending by remember(modelId) { mutableStateOf<VehicleAction?>(null) }
-    var price by remember(modelId) { mutableStateOf(0L) }
+    var price by remember(modelId) { mutableLongStateOf(0L) }
     var operationId by remember(modelId) { mutableStateOf("") }
     fun confirm(action: VehicleAction, amount: Long) {
         pending = action
@@ -442,8 +444,10 @@ internal fun RaceScreen(
     val busy by game.sectionBusy.collectAsStateWithLifecycle()
     val error by game.vehicleError.collectAsStateWithLifecycle()
     var abandoning by remember { mutableStateOf(false) }
-    var lastCollected by remember(race?.id) { mutableStateOf(race?.collectedPickupIds?.size ?: 0) }
-    var lastCollisions by remember(race?.id) { mutableStateOf(race?.collisions ?: 0) }
+    var lastCollected by remember(race?.id) {
+        mutableIntStateOf(race?.collectedPickupIds?.size ?: 0)
+    }
+    var lastCollisions by remember(race?.id) { mutableIntStateOf(race?.collisions ?: 0) }
     var notice by remember(race?.id) { mutableStateOf<Int?>(null) }
     LaunchedEffect(race?.collectedPickupIds?.size, race?.collisions) {
         race?.let {

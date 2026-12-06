@@ -277,6 +277,10 @@ private fun StoredWarehouseBox.toDomain() = WarehouseBox(
     category = category
 )
 
+/**
+ * Serialization schema separate from domain models. Defaults preserve older valid snapshots; decoding
+ * and validation must complete before a snapshot can be used or promoted to the latest slot.
+ */
 @Serializable
 internal data class StoredGameSession(
     val id: String,

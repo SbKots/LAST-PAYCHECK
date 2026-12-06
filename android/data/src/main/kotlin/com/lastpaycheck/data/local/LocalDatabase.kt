@@ -11,6 +11,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [CatalogRow::class, SnapshotRow::class, TransactionRow::class, ReceiptRow::class],
     version = 2
 )
+/**
+ * Versioned local schema. Migration 1 to 2 adds catalog refresh metadata without deleting sessions.
+ * Unknown upgrade paths fail instead of using destructive fallback.
+ */
 internal abstract class LocalDatabase : RoomDatabase() {
     abstract fun catalog(): CatalogDao
     abstract fun sessions(): SessionDao

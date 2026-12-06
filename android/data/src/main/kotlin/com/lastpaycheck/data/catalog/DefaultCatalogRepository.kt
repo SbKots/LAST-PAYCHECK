@@ -14,6 +14,10 @@ import java.time.Instant
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/**
+ * Coordinates remote catalog loading and local cache fallback. Cached data remains available offline;
+ * fetch failures must not erase the existing game or fabricate a successful remote refresh.
+ */
 internal class DefaultCatalogRepository(
     private val api: CatalogApi,
     private val calls: RemoteCalls,

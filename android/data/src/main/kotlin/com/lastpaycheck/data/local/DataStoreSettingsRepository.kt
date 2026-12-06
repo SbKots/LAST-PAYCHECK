@@ -19,6 +19,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
+/**
+ * Maps preferences into validated game settings. Flow failures are represented explicitly and updates
+ * are serialized by DataStore; defaults are for absent fields, not for overwriting a failed save.
+ */
 internal class DataStoreSettingsRepository(
     private val store: DataStore<Preferences>
 ) : SettingsRepository {

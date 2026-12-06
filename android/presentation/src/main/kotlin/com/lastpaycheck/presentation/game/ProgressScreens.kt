@@ -12,6 +12,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -53,7 +54,7 @@ internal fun FinanceScreen(
     LaunchedEffect(sessionId, live?.player?.moneyMinor, live?.clock?.day) {
         viewModel.load(sessionId)
     }
-    var filter by rememberSaveable { mutableStateOf(0) }
+    var filter by rememberSaveable { mutableIntStateOf(0) }
     val overview = (result as? DomainResult.Success)?.value?.takeIf { it.session.id == sessionId }
     SectionPage(
         stringResource(R.string.progress_finances),
@@ -265,7 +266,7 @@ internal fun TrainingScreen(session: GameSession, game: MainViewModel, onBack: (
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var observedCourse by rememberSaveable(session.id) { mutableStateOf(false) }
     var previousExperience by rememberSaveable(session.id) {
-        mutableStateOf(session.player.experience)
+        mutableIntStateOf(session.player.experience)
     }
     LaunchedEffect(
         session.id,

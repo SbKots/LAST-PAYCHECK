@@ -48,6 +48,10 @@ import com.lastpaycheck.presentation.ui.theme.LastPaycheckTheme
 import java.util.Locale
 import kotlinx.serialization.Serializable
 
+/**
+ * Typed internal navigation payloads. Routes carry session/entity identifiers, never passwords, tokens
+ * or whole mutable game objects. Restored destinations resolve state through existing ViewModels.
+ */
 internal object GameRoutes {
     @Serializable
     data object Start

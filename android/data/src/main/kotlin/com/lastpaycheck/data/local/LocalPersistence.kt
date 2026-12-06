@@ -11,6 +11,10 @@ val Context.reminderStore by preferencesDataStore(name = "last_paycheck_reminder
 
 private val Context.settingsStore by preferencesDataStore(name = "last_paycheck_settings")
 
+/**
+ * Application-context entry point for Room sessions, catalog cache and DataStore preferences. Opening
+ * this facade does not create a replacement GameSession or clear existing Auth data.
+ */
 class LocalPersistence(context: Context) {
     private val appContext = context.applicationContext
     private val database by lazy { LocalDatabase.open(appContext, "last_paycheck.db") }

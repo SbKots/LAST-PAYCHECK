@@ -9,6 +9,10 @@ import com.lastpaycheck.domain.model.OperationKey
 import com.lastpaycheck.domain.model.OperationReceipt
 import com.lastpaycheck.domain.model.failure
 
+/**
+ * Submits placement for a specific session and box identity. A retry must reuse its operation key;
+ * the engine rejects already processed boxes so rotation cannot credit the same box twice.
+ */
 class PlaceBoxUseCase(private val coordinator: GameSessionCoordinator) {
     suspend operator fun invoke(
         key: OperationKey,

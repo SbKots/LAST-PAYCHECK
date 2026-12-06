@@ -7,6 +7,7 @@ import com.lastpaycheck.domain.model.GameTransition
 import com.lastpaycheck.domain.model.OperationKey
 import com.lastpaycheck.domain.model.OperationReceipt
 import com.lastpaycheck.domain.model.PauseReason
+import com.lastpaycheck.domain.model.ProgressionEconomy
 import com.lastpaycheck.domain.model.SessionStatus
 import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.flatMap
@@ -68,12 +69,26 @@ class GameSessionCoordinator(
             loaded.flatMap { snapshot ->
                 if (!snapshot.isValid()) return@flatMap invalidSnapshot()
                 if (choice == CheckpointChoice.PREVIOUS) {
-                    repository.restorePrevious(snapshot.identity).flatMap(::open)
+                    repository.restorePrevious(snapshot.identity).flatMap { upgradeAndOpen(it) }
                 } else {
-                    open(snapshot)
+                    upgradeAndOpen(snapshot)
                 }
             }
         }
+
+    private suspend fun upgradeAndOpen(snapshot: GameSession): DomainResult<GameSession> {
+        val upgraded = ProgressionEconomy.upgrade(snapshot)
+        if (upgraded == snapshot) return open(snapshot)
+        return repository.checkpoint(snapshot.identity, upgraded).flatMap { saved ->
+            if (saved != upgraded.copy(revision = saved.revision) ||
+                saved.revision <= snapshot.revision
+            ) {
+                invalidSnapshot()
+            } else {
+                open(saved)
+            }
+        }
+    }
 
     internal suspend fun submit(
         key: OperationKey,

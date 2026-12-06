@@ -10,14 +10,17 @@ import com.lastpaycheck.domain.model.InitialConditions
 import com.lastpaycheck.domain.model.Job
 import com.lastpaycheck.domain.model.Needs
 import com.lastpaycheck.domain.model.Product
+import com.lastpaycheck.domain.model.ProgressionEconomy
 import com.lastpaycheck.domain.repository.CatalogRepository
 import java.math.BigDecimal
 
 class TrainingGameCatalogRepository : CatalogRepository {
-    override suspend fun getVersion(): String = catalog.version
+    override suspend fun getVersion(): String = current.version
 
     override suspend fun get(version: String?): DomainResult<GameCatalog> =
-        if (version == null || version == catalog.version) {
+        if (version == null || version == current.version) {
+            DomainResult.Success(current)
+        } else if (version == catalog.version) {
             DomainResult.Success(catalog)
         } else {
             DomainResult.Failure(GameError.CatalogUnavailable)
@@ -55,5 +58,6 @@ class TrainingGameCatalogRepository : CatalogRepository {
                 )
             )
         )
+        val current = ProgressionEconomy.catalog(catalog)
     }
 }

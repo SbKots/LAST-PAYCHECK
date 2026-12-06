@@ -12,16 +12,16 @@ import com.lastpaycheck.domain.repository.VehicleCatalogRepository
 class DemoVehicleCatalogRepository : VehicleCatalogRepository {
     override suspend fun get() = DomainResult.Success(
         VehicleCatalog(
-            "demo-1+tracks-2",
+            "demo-1+tracks-2+economy-2",
             listOf(
-                VehicleDefinition("city-hatch", 6000, 140, 3.0, 0.7, 40, 6.0, 5),
-                VehicleDefinition("family-wagon", 9500, 160, 3.0, 0.7, 50, 7.5, 5),
-                VehicleDefinition("sport-coupe", 14000, 200, 3.0, 0.7, 60, 10.0, 5)
+                VehicleDefinition("city-hatch", 150000, 140, 3.0, 0.7, 40, 6.0, 10),
+                VehicleDefinition("family-wagon", 320000, 160, 3.0, 0.7, 50, 7.5, 10),
+                VehicleDefinition("sport-coupe", 700000, 200, 3.0, 0.7, 60, 10.0, 10)
             ),
             listOf(
-                track("night-standard", 1200, 120, 90, 0, 400, 2, 0, RaceStyle.NIGHT),
-                track("city-circuit", 3600, 240, 100, 100, 1000, 4, 1, RaceStyle.CITY),
-                track("industrial-run", 6000, 300, 125, 300, 2200, 6, 2, RaceStyle.INDUSTRIAL)
+                track("night-standard", 1200, 120, 90, 0, 1500, 20, 0, RaceStyle.NIGHT),
+                track("city-circuit", 3600, 240, 100, 500, 4000, 40, 1, RaceStyle.CITY),
+                track("industrial-run", 6000, 300, 125, 2000, 9000, 60, 2, RaceStyle.INDUSTRIAL)
             )
         )
     )

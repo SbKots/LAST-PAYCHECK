@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lastpaycheck.data.catalog.CachedManifest
 import com.lastpaycheck.data.catalog.DemoVehicleCatalogRepository
+import com.lastpaycheck.data.catalog.TrainingGameCatalogRepository
 import com.lastpaycheck.data.remote.dto.CatalogManifestDto
 import com.lastpaycheck.data.remote.dto.SourceMetadataDto
 import com.lastpaycheck.domain.engine.GameEngine
@@ -51,6 +52,52 @@ import org.junit.Test
 
 class LocalDatabaseTest {
     @Test
+    fun economyUpgradeRetainsJournalAndReceiptsAcrossReopen() = runBlocking {
+        withDatabase { db ->
+            val repository = RoomGameSessionRepository(db)
+            val coordinator = GameSessionCoordinator(GameEngine(), repository) { 0L }
+            val session = StartNewGameUseCase(TrainingGameCatalogRepository(), coordinator)(
+                "economy-migration",
+                "training-rus",
+                "training-1"
+            ).value()
+            val key = OperationKey(session.id, "legacy-purchase")
+            val record = FinancialTransaction(
+                "purchase",
+                key.id,
+                session.id,
+                0,
+                TransactionCategory.PURCHASE,
+                -100
+            )
+            repository.commit(
+                session.identity,
+                key,
+                GameTransition(
+                    session.copy(player = session.player.copy(moneyMinor = 99_900)),
+                    listOf(record)
+                )
+            ).value()
+        }
+        withDatabase { db ->
+            val repository = RoomGameSessionRepository(db)
+            val coordinator = GameSessionCoordinator(GameEngine(), repository) { 0L }
+            val upgraded = ContinueGameUseCase(coordinator)().value()
+            assertEquals("training-2", upgraded.catalogVersion)
+            assertEquals(99_900L, upgraded.player.moneyMinor)
+            assertEquals(1, repository.readTransactions(upgraded.identity).value().size)
+            assertNotEquals(
+                null,
+                repository.findReceipt(
+                    OperationKey(upgraded.id, "legacy-purchase")
+                ).value()
+            )
+            val revision = upgraded.revision
+            assertEquals(revision, ContinueGameUseCase(coordinator)().value().revision)
+        }
+    }
+
+    @Test
     fun vehicleOwnershipUpgradesAndRacePersistAcrossDatabaseReopen() = runBlocking {
         withDatabase { db ->
             val repository = RoomGameSessionRepository(db)
@@ -64,7 +111,7 @@ class LocalDatabaseTest {
             org.junit.Assert.assertFalse(payload.contains("\"vehicles\""))
             repository.checkpoint(
                 original.identity,
-                original.copy(player = original.player.copy(moneyMinor = 100_000))
+                original.copy(player = original.player.copy(moneyMinor = 300_000))
             ).value()
             ContinueGameUseCase(coordinator)().value()
             val catalog = GetVehicleCatalogUseCase(
@@ -101,7 +148,7 @@ class LocalDatabaseTest {
                 RaceOutcome.ABANDONED,
                 saved.vehicles.history.single().outcome
             )
-            assertEquals(93_400L, saved.player.moneyMinor)
+            assertEquals(135_000L, saved.player.moneyMinor)
             assertEquals(2, repository.readTransactions(saved.identity).value().size)
         }
     }

@@ -24,6 +24,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VehicleUseCasesTest {
+    @Test fun analogSteeringMovesContinuouslyAndPersistsAcrossReload() = runBlocking {
+        val f = Fixture(owned = OwnedVehicle(catalog().vehicles.first()))
+        f.open()
+        f.start(f.key(), "night-standard").vehicleValue()
+        val id = f.state.vehicles.race!!.id
+        assertTrue(f.drive.steer(f.key(), id, Double.NaN) is DomainResult.Failure)
+        assertTrue(f.drive.steer(f.key(), "stale", 0.5) is DomainResult.Failure)
+        f.drive.steer(f.key(), id, 1.0).vehicleValue()
+        assertEquals(1.0, f.state.vehicles.race!!.position, 0.0)
+        f.advance(100)
+        val moved = f.state.vehicles.race!!
+        assertTrue(moved.position > 1.0 && moved.position < 2.0)
+        assertEquals(2.0, moved.targetPosition, 0.0)
+        SaveProgressUseCase(f.coordinator)().vehicleValue()
+        val restored = ContinueGameUseCase(
+            GameSessionCoordinator(GameEngine(), f.store, f.clock)
+        )().vehicleValue()
+        assertEquals(moved, restored.vehicles.race)
+        f.advance(500)
+        assertEquals(2.0, f.state.vehicles.race!!.position, 0.0)
+        assertEquals(1, f.state.vehicles.race!!.steers)
+    }
+
     private class Fixture(money: Long = 100_000, owned: OwnedVehicle? = null) {
         val clock = FakeClock()
         val initial = sampleSession().let {
@@ -224,6 +247,12 @@ class VehicleUseCasesTest {
         )().vehicleValue()
         assertEquals(result, restored.vehicles.history.single())
         assertEquals(1L, restored.vehicles.wins)
+        assertEquals(1L, restored.vehicles.records.getValue("night-standard").attempts)
+        assertEquals(
+            result.elapsedMillis,
+            restored.vehicles.records.getValue("night-standard").bestWinMillis
+        )
+        assertEquals(1L, restored.expansion.count("races"))
     }
 
     @Test fun ignoringObstaclesLosesAndReliabilityReducesPersistentDamage() = runBlocking {

@@ -96,6 +96,15 @@ class StartRaceUseCase(
  * enforces steering cooldown and bounds independently of Canvas dimensions; stale races are failures.
  */
 class DriveRaceUseCase(private val coordinator: GameSessionCoordinator) {
+    suspend fun steer(key: OperationKey, raceId: String, normalized: Double) =
+        coordinator.submit(key) {
+            if (raceId.isBlank() || normalized !in -1.0..1.0) {
+                failure(GameError.InvalidInput("steering"))
+            } else {
+                DomainResult.Success(GameCommand.Vehicle(VehicleAction.Steer(raceId, normalized)))
+            }
+        }
+
     suspend operator fun invoke(
         key: OperationKey,
         raceId: String,

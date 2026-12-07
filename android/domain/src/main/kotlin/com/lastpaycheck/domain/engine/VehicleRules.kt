@@ -7,6 +7,7 @@ import com.lastpaycheck.domain.model.GameTransition
 import com.lastpaycheck.domain.model.OperationKey
 import com.lastpaycheck.domain.model.OwnedVehicle
 import com.lastpaycheck.domain.model.RaceOutcome
+import com.lastpaycheck.domain.model.RaceRecord
 import com.lastpaycheck.domain.model.RaceResult
 import com.lastpaycheck.domain.model.RaceState
 import com.lastpaycheck.domain.model.SessionStatus
@@ -16,6 +17,7 @@ import com.lastpaycheck.domain.model.VehicleFailure
 import com.lastpaycheck.domain.model.VehicleUpgrade
 import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.repairCost
+import kotlin.math.abs
 import kotlin.math.min
 
 /**
@@ -33,7 +35,7 @@ internal class VehicleRules {
         val action = command.action
         if (session.activeActivity != null) return failure(GameError.Busy)
         if (progress.race != null && action !is VehicleAction.Drive &&
-            action !is VehicleAction.Abandon
+            action !is VehicleAction.Abandon && action !is VehicleAction.Steer
         ) {
             return failure(GameError.Busy)
         }
@@ -116,6 +118,11 @@ internal class VehicleRules {
                 next = next.copy(
                     race = race.copy(
                         lane = (race.lane + action.laneDelta).coerceIn(0, 2),
+                        targetPosition = if (action.laneDelta == 0) {
+                            race.targetPosition
+                        } else {
+                            (race.lane + action.laneDelta).coerceIn(0, 2).toDouble()
+                        },
                         previousLane = if (action.laneDelta != 0) race.lane else race.previousLane,
                         braking = action.braking,
                         lastSteerMillis = if (action.laneDelta != 0) {
@@ -123,6 +130,20 @@ internal class VehicleRules {
                         } else {
                             race.lastSteerMillis
                         }
+                    )
+                )
+            }
+            is VehicleAction.Steer -> {
+                val race = progress.race?.takeIf { it.id == action.raceId }
+                    ?: return vehicleFailure(VehicleFailure.NO_RACE)
+                if (action.normalized !in -1.0..1.0) {
+                    return failure(GameError.InvalidInput("steering"))
+                }
+                val target = action.normalized + 1.0
+                next = next.copy(
+                    race = race.copy(
+                        targetPosition = target,
+                        lane = kotlin.math.round(target).toInt().coerceIn(0, 2)
                     )
                 )
             }
@@ -155,6 +176,11 @@ internal class VehicleRules {
         while (remaining > 0) {
             val millis = min(100L, remaining)
             val seconds = millis / 1000.0
+            val delta = race.targetPosition - race.position
+            val step = min(abs(delta), 800.0 / owned.steeringCooldownMillis * seconds)
+            val position = (race.position + kotlin.math.sign(delta) * step).coerceIn(0.0, 2.0)
+            val crossed = abs(kotlin.math.round(position).toInt() - race.collisionLane)
+            val collisionLane = kotlin.math.round((position + race.position) * 0.5).toInt()
             var speed = if (race.braking) {
                 (race.speedMps - owned.braking * seconds).coerceAtLeast(0.0)
             } else {
@@ -168,7 +194,7 @@ internal class VehicleRules {
             )
             val hits = race.definition.obstacles.count {
                 it.distanceMeters > race.distanceMeters &&
-                    it.distanceMeters <= distance && it.lane == race.collisionLane
+                    it.distanceMeters <= distance && it.lane == collisionLane
             }
             if (hits > 0) {
                 val damage = (
@@ -180,14 +206,20 @@ internal class VehicleRules {
             }
             val collected = race.definition.pickups.filter {
                 it.id !in race.collectedPickupIds && it.distanceMeters > race.distanceMeters &&
-                    it.distanceMeters <= distance && it.lane == race.collisionLane
+                    it.distanceMeters <= distance && it.lane == collisionLane
             }.map { it.id }
             race = race.copy(
                 elapsedMillis = race.elapsedMillis + millis, distanceMeters = distance,
                 speedMps = speed,
                 collisions = (race.collisions + hits).coerceAtMost(race.definition.collisionLimit),
                 collectedPickupIds = race.collectedPickupIds + collected,
-                streak = (if (hits > 0) 0 else race.streak) + collected.size
+                streak = (if (hits > 0) 0 else race.streak) + collected.size,
+                peakStreak = maxOf(
+                    race.peakStreak,
+                    (if (hits > 0) 0 else race.streak) + collected.size
+                ),
+                position = position,
+                steers = (race.steers + crossed).coerceAtMost(100_000)
             )
             current = current.copy(
                 vehicles = current.vehicles.copy(
@@ -201,10 +233,14 @@ internal class VehicleRules {
                 race.collisions >= race.definition.collisionLimit ||
                     owned.condition == 0 -> RaceOutcome.CRASHED
                 distance >= race.definition.lengthMeters -> {
-                    if (race.collectedPickupIds.size >= race.definition.requiredPickups) {
-                        RaceOutcome.WON
-                    } else {
-                        RaceOutcome.TOKENS_MISSED
+                    when {
+                        race.collectedPickupIds.size < race.definition.requiredPickups ->
+                            RaceOutcome.TOKENS_MISSED
+                        race.definition.requiredClean && race.collisions > 0 ||
+                            race.peakStreak < race.definition.requiredStreak ||
+                            race.steers < race.definition.requiredSteers ->
+                            RaceOutcome.CHALLENGE_MISSED
+                        else -> RaceOutcome.WON
                     }
                 }
                 race.elapsedMillis >= race.definition.limitSeconds * 1000L -> RaceOutcome.TIMEOUT
@@ -240,6 +276,19 @@ internal class VehicleRules {
             race.streak
         )
         val progress = session.vehicles
+        val old = progress.records[race.definition.id] ?: RaceRecord()
+        val record = old.copy(
+            attempts = Math.addExact(old.attempts, 1),
+            bestWinMillis = if (outcome == RaceOutcome.WON) {
+                minOf(old.bestWinMillis ?: Long.MAX_VALUE, race.elapsedMillis.coerceAtLeast(1))
+            } else {
+                old.bestWinMillis
+            },
+            mostTokens = maxOf(old.mostTokens, race.collectedPickupIds.size),
+            bestStreak = maxOf(old.bestStreak, race.peakStreak),
+            mostSteers = maxOf(old.mostSteers, race.steers),
+            farthestMeters = maxOf(old.farthestMeters, race.distanceMeters.toInt())
+        )
         return GameTransition(
             session.copy(
                 player = session.player.copy(
@@ -249,7 +298,8 @@ internal class VehicleRules {
                     race = null,
                     history = (progress.history + result).takeLast(100),
                     completed = Math.addExact(progress.completed, 1),
-                    wins = Math.addExact(progress.wins, if (outcome == RaceOutcome.WON) 1 else 0)
+                    wins = Math.addExact(progress.wins, if (outcome == RaceOutcome.WON) 1 else 0),
+                    records = progress.records + (race.definition.id to record)
                 )
             ),
             ledger.transactions

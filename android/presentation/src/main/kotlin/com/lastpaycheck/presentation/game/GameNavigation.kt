@@ -41,6 +41,7 @@ import com.lastpaycheck.presentation.account.AccountScreen
 import com.lastpaycheck.presentation.account.AccountViewModel
 import com.lastpaycheck.presentation.hardware.HardwareScreen
 import com.lastpaycheck.presentation.hardware.HardwareViewModel
+import com.lastpaycheck.presentation.hardware.RaceTiltViewModel
 import com.lastpaycheck.presentation.hardware.WorkTiltViewModel
 import com.lastpaycheck.presentation.reminders.ReminderViewModel
 import com.lastpaycheck.presentation.startup.StartupViewModel
@@ -137,7 +138,8 @@ fun GameNavigation(
     hardware: HardwareViewModel,
     tilt: WorkTiltViewModel,
     reminders: ReminderViewModel,
-    onThemeChanged: (Boolean) -> Unit
+    onThemeChanged: (Boolean) -> Unit,
+    raceTilt: RaceTiltViewModel? = null
 ) {
     val nav = rememberNavController()
     val state by game.state.collectAsStateWithLifecycle()
@@ -493,7 +495,7 @@ fun GameNavigation(
                                     popUpTo<GameRoutes.Race> { inclusive = true }
                                     launchSingleTop = true
                                 }
-                            }, garage)
+                            }, garage, raceTilt)
                         }
                     }
                     composable<GameRoutes.RaceResult> { entry ->

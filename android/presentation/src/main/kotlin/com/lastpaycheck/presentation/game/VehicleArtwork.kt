@@ -79,7 +79,7 @@ internal fun RaceArtwork(
     val laneDescription = stringResource(R.string.race_lane, race.lane + 1)
     val description = stringResource(R.string.a11y_race_track)
     val available = com.lastpaycheck.presentation.ui.components.LocalContentHeight.current
-    val visualLane by animateFloatAsState(race.lane.toFloat(), tween(180), label = "lane")
+    val visualLane by animateFloatAsState(race.position.toFloat(), tween(100), label = "position")
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Canvas(
             Modifier.heightIn(max = (available - 32.dp).coerceIn(100.dp, 420.dp))

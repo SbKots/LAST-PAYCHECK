@@ -205,13 +205,25 @@ class GameplayResizeTest {
     @Test fun activeRaceKeepsTokensComboVehicleAndPhysicsStateAcrossRotation() {
         val ui = HardwareScenarioUi(compose)
         check(ui.saved().id.startsWith("adaptive-qa-"))
-        ui.openExistingOrFirstGame()
-        ui.click("home.city")
-        ui.waitFor("screen.city")
-        ui.click("city.${PresentationR.string.city_garage}")
+        if (ui.saved().vehicles.race != null) {
+            ui.waitFor("start.continue")
+            ui.click("start.continue")
+            ui.waitFor("race.pause")
+            if (ui.saved().clock.isPaused) ui.click("race.pause")
+            ui.await { !ui.saved().clock.isPaused }
+            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            confirm(PresentationR.string.race_abandon)
+            ui.await { ui.saved().vehicles.race == null }
+            text(PresentationR.string.city_garage).performScrollTo().performClick()
+        } else {
+            ui.openExistingOrFirstGame()
+            ui.click("home.city")
+            ui.waitFor("screen.city")
+            ui.click("city.${PresentationR.string.city_garage}")
+        }
         ui.waitFor("garage.races")
         val car = checkNotNull(ui.saved().vehicles.activeVehicle)
-        if (car.condition < 100) {
+        if (car.condition < 100 && ui.saved().vehicles.race == null) {
             ui.click("garage.car.${car.definition.id}")
             if (ui.exists("pause.resume")) ui.click("pause.resume")
             ui.await { !ui.saved().clock.isPaused }
@@ -225,6 +237,17 @@ class GameplayResizeTest {
             ui.waitFor("garage.races")
         }
         ui.click("garage.races")
+        if (ui.saved().vehicles.race != null) {
+            text(PresentationR.string.race_resume).performScrollTo().performClick()
+            ui.waitFor("race.pause")
+            if (ui.saved().clock.isPaused) ui.click("race.pause")
+            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            confirm(PresentationR.string.race_abandon)
+            ui.await { ui.saved().vehicles.race == null }
+            text(PresentationR.string.city_garage).performScrollTo().performClick()
+            ui.waitFor("garage.races")
+            ui.click("garage.races")
+        }
         ui.waitFor("race.prepare.night-standard")
         ui.click("race.prepare.night-standard")
         if (ui.exists("pause.resume")) ui.click("pause.resume")
@@ -250,6 +273,7 @@ class GameplayResizeTest {
         ui.waitFor("race.track")
         assertEquals(before.vehicles, ui.saved().vehicles)
         assertEquals(before.player, ui.saved().player)
+        compose.onNodeWithTag("race.track").performScrollTo()
         val bounds = compose.onNodeWithTag("race.track").fetchSemanticsNode().boundsInRoot
         assertTrue(kotlin.math.abs(bounds.width / bounds.height - 100f / 170) < 0.02f)
         ui.screenshot("race-landscape")

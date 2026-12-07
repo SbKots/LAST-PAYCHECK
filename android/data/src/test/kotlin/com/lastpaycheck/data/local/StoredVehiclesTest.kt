@@ -8,6 +8,7 @@ import com.lastpaycheck.domain.model.Needs
 import com.lastpaycheck.domain.model.OwnedVehicle
 import com.lastpaycheck.domain.model.PlayerState
 import com.lastpaycheck.domain.model.RaceOutcome
+import com.lastpaycheck.domain.model.RaceRecord
 import com.lastpaycheck.domain.model.RaceResult
 import com.lastpaycheck.domain.model.RaceState
 import com.lastpaycheck.domain.model.VehicleProgress
@@ -86,7 +87,10 @@ class StoredVehiclesTest {
             elapsedMillis = 1234,
             distanceMeters = 3.0,
             speedMps = 4.0,
-            lane = 2
+            lane = 2,
+            position = 1.3,
+            targetPosition = 1.8,
+            steers = 2
         )
         val expected = session().copy(
             vehicles = VehicleProgress(listOf(car), car.definition.id, race)
@@ -110,7 +114,8 @@ class StoredVehiclesTest {
                 car.definition.id,
                 history = listOf(result),
                 completed = 1,
-                wins = 1
+                wins = 1,
+                records = mapOf("night-standard" to RaceRecord(1, 34000, 0, 0, 4, 1200))
             )
         )
         assertEquals(

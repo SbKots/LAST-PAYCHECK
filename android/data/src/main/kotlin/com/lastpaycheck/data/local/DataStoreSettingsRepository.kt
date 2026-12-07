@@ -48,6 +48,7 @@ internal class DataStoreSettingsRepository(
                 settings.calibrationRotation?.let { value -> it[rotation] = value }
                     ?: it.remove(rotation)
                 it[cameraRequested] = settings.cameraPermissionRequested
+                it[raceTilt] = settings.raceTilt
             }
             DomainResult.Success(settings)
         }
@@ -68,7 +69,8 @@ internal class DataStoreSettingsRepository(
                 theme = prefs[theme]?.let(ThemePreference::valueOf) ?: ThemePreference.SYSTEM,
                 language = prefs[language]?.let(AppLanguage::valueOf) ?: AppLanguage.SYSTEM,
                 calibrationRotation = prefs[rotation],
-                cameraPermissionRequested = prefs[cameraRequested] ?: false
+                cameraPermissionRequested = prefs[cameraRequested] ?: false,
+                raceTilt = prefs[raceTilt] ?: false
             )
         )
     } catch (_: IllegalArgumentException) {
@@ -84,5 +86,6 @@ internal class DataStoreSettingsRepository(
         val language = stringPreferencesKey("language")
         val rotation = intPreferencesKey("calibration_rotation")
         val cameraRequested = booleanPreferencesKey("camera_permission_requested")
+        val raceTilt = booleanPreferencesKey("race_tilt")
     }
 }

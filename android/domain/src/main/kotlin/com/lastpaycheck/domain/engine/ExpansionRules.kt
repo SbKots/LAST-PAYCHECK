@@ -4,6 +4,7 @@ import com.lastpaycheck.domain.model.Achievements
 import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.ExpansionAction
 import com.lastpaycheck.domain.model.FinancialTransaction
+import com.lastpaycheck.domain.model.GAME_HOUR_MILLIS
 import com.lastpaycheck.domain.model.GameEffect
 import com.lastpaycheck.domain.model.GameError
 import com.lastpaycheck.domain.model.GameSession
@@ -12,6 +13,7 @@ import com.lastpaycheck.domain.model.QuickQuests
 import com.lastpaycheck.domain.model.RaceOutcome
 import com.lastpaycheck.domain.model.TimedActivity
 import com.lastpaycheck.domain.model.TransactionCategory
+import com.lastpaycheck.domain.model.WorkShift
 import com.lastpaycheck.domain.model.failure
 
 internal object ExpansionRules {
@@ -53,7 +55,6 @@ internal object ExpansionRules {
             }
         }
         known("income", income)
-        known("shifts", wages.map { it.operationId }.toSet().size.toLong())
         metrics["history-restored"] = 1
         val restored = session.copy(expansion = session.expansion.copy(metrics = metrics))
         return track(session, GameTransition(restored)).session
@@ -71,8 +72,15 @@ internal object ExpansionRules {
         val effect = transition.effect
         if (effect is GameEffect.Placement && effect.correct) add("boxes", 1)
         if (effect is GameEffect.ShiftFinished) {
-            add("shifts", 1)
-            if (effect.result.errors == 0 && effect.result.correct > 0) add("perfect", 1)
+            val shift = before.activeActivity as? WorkShift
+            val full = shift != null && (
+                effect.result.correct + effect.result.errors >= shift.targetBoxes ||
+                    effect.result.workedGameMillis >= shift.job.durationHours * GAME_HOUR_MILLIS
+                )
+            if (full) {
+                add("shifts", 1)
+                if (effect.result.errors == 0 && effect.result.correct > 0) add("perfect", 1)
+            }
         }
         if (before.activeActivity is TimedActivity.Course && next.activeActivity == null) {
             add("courses", 1)
@@ -82,6 +90,13 @@ internal object ExpansionRules {
         val newResults = next.vehicles.history.filter { result ->
             before.vehicles.history.none { it.raceId == result.raceId }
         }
+        add(
+            "races",
+            newResults.count {
+                it.outcome == RaceOutcome.WON || it.outcome == RaceOutcome.TOKENS_MISSED ||
+                    it.outcome == RaceOutcome.CHALLENGE_MISSED
+            }.toLong()
+        )
         add(
             "cleanRaces",
             newResults.count {

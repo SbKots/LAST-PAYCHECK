@@ -11,7 +11,7 @@ enum class VehicleFailure {
     STEERING_WAIT,
     RACE_LOCKED
 }
-enum class RaceOutcome { WON, CRASHED, TIMEOUT, ABANDONED, HEALTH, TOKENS_MISSED }
+enum class RaceOutcome { WON, CRASHED, TIMEOUT, ABANDONED, HEALTH, TOKENS_MISSED, CHALLENGE_MISSED }
 
 /**
  * Catalog vehicle specification. Prices and repair costs are minor currency units; speed is km/h.
@@ -79,7 +79,10 @@ data class RaceDefinition(
     val collisionLimit: Int = 3,
     val requiredWins: Long = 0,
     val style: RaceStyle = RaceStyle.NIGHT,
-    val requiredPickups: Int = 0
+    val requiredPickups: Int = 0,
+    val requiredClean: Boolean = false,
+    val requiredStreak: Int = 0,
+    val requiredSteers: Int = 0
 ) {
     fun isValid() = id.isNotBlank() && lengthMeters in 100..100_000 && limitSeconds in 10..600 &&
         entryFeeMinor in 0..1_000_000 && rewardMinor in 0..1_000_000 &&
@@ -95,7 +98,8 @@ data class RaceDefinition(
         pickups.map { it.id }.distinct().size == pickups.size &&
         pickups.zipWithNext().all { (a, b) -> a.distanceMeters < b.distanceMeters } &&
         pickups.none { pickup -> obstacles.any { it.distanceMeters == pickup.distanceMeters } } &&
-        requiredPickups in 0..pickups.size
+        requiredPickups in 0..pickups.size && requiredStreak in 0..pickups.size &&
+        requiredSteers in 0..100
 }
 
 data class VehicleCatalog(
@@ -127,7 +131,11 @@ data class RaceState(
     val lastSteerMillis: Long = -1000,
     val previousLane: Int = lane,
     val collectedPickupIds: Set<String> = emptySet(),
-    val streak: Int = 0
+    val streak: Int = 0,
+    val position: Double = lane.toDouble(),
+    val targetPosition: Double = lane.toDouble(),
+    val peakStreak: Int = streak,
+    val steers: Int = 0
 ) {
     val multiplierPercent get() = when (streak) {
         0 -> 100
@@ -138,12 +146,14 @@ data class RaceState(
         else -> 300
     }
     val pendingBonusMinor get() = streak * definition.bonusValueMinor * multiplierPercent / 100
-    val collisionLane get() = if (elapsedMillis - lastSteerMillis < 90) previousLane else lane
+    val collisionLane get() = kotlin.math.round(position).toInt().coerceIn(0, 2)
     fun isValid() = id.isNotBlank() && definition.isValid() && vehicleId.isNotBlank() &&
         elapsedMillis in 0..definition.limitSeconds * 1000L &&
         distanceMeters in 0.0..definition.lengthMeters.toDouble() && speedMps in 0.0..200.0 &&
         lane in 0..2 && previousLane in 0..2 && collisions in 0..definition.collisionLimit &&
         lastSteerMillis in -1000..elapsedMillis && streak in 0..collectedPickupIds.size &&
+        position in 0.0..2.0 && targetPosition in 0.0..2.0 &&
+        peakStreak in streak..collectedPickupIds.size && steers in 0..100_000 &&
         collectedPickupIds.all { id ->
             definition.pickups.any {
                 it.id == id &&
@@ -166,13 +176,27 @@ data class RaceResult(
     val finalStreak: Int = 0
 )
 
+data class RaceRecord(
+    val attempts: Long = 0,
+    val bestWinMillis: Long? = null,
+    val mostTokens: Int = 0,
+    val bestStreak: Int = 0,
+    val mostSteers: Int = 0,
+    val farthestMeters: Int = 0
+) {
+    fun isValid() = attempts > 0 && (bestWinMillis == null || bestWinMillis in 1..600_000) &&
+        mostTokens in 0..1000 && bestStreak in 0..mostTokens &&
+        mostSteers in 0..100_000 && farthestMeters in 0..100_000
+}
+
 data class VehicleProgress(
     val garage: List<OwnedVehicle> = emptyList(),
     val activeVehicleId: String? = null,
     val race: RaceState? = null,
     val history: List<RaceResult> = emptyList(),
     val completed: Long = 0,
-    val wins: Long = 0
+    val wins: Long = 0,
+    val records: Map<String, RaceRecord> = emptyMap()
 ) {
     val activeVehicle get() = garage.find { it.definition.id == activeVehicleId }
     fun isValid() =
@@ -189,7 +213,10 @@ data class VehicleProgress(
                     it.rewardMinor == it.baseRewardMinor + it.bonusRewardMinor &&
                     it.collected in 0..1000 && it.finalStreak in 0..it.collected &&
                     (it.outcome == RaceOutcome.WON || it.rewardMinor == 0L)
-            } && completed >= history.size && wins in 0..completed
+            } && completed >= history.size && wins in 0..completed &&
+            records.all {
+                it.key.isNotBlank() && it.value.isValid() && it.value.attempts <= completed
+            }
 }
 
 sealed interface VehicleAction {
@@ -199,5 +226,6 @@ sealed interface VehicleAction {
     data class Repair(val modelId: String) : VehicleAction
     data class StartRace(val eventId: String) : VehicleAction
     data class Drive(val raceId: String, val laneDelta: Int, val braking: Boolean) : VehicleAction
+    data class Steer(val raceId: String, val normalized: Double) : VehicleAction
     data class Abandon(val raceId: String) : VehicleAction
 }

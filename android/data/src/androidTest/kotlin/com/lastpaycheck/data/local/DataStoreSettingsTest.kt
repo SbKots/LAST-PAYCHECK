@@ -39,7 +39,8 @@ class DataStoreSettingsTest {
                 ThemePreference.DARK,
                 AppLanguage.RUSSIAN,
                 calibrationRotation = 90,
-                cameraPermissionRequested = true
+                cameraPermissionRequested = true,
+                raceTilt = true
             )
         try {
             withStore(file) {

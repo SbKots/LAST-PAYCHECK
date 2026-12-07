@@ -88,7 +88,8 @@ data class GameSettings(
     val theme: ThemePreference = ThemePreference.SYSTEM,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val calibrationRotation: Int? = null,
-    val cameraPermissionRequested: Boolean = false
+    val cameraPermissionRequested: Boolean = false,
+    val raceTilt: Boolean = false
 )
 
 data class OperationKey(val sessionId: String, val id: String)

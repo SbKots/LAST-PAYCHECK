@@ -28,6 +28,7 @@ class VehicleActions(
         is VehicleAction.Repair -> repair(key, action.modelId)
         is VehicleAction.StartRace -> start(key, action.eventId)
         is VehicleAction.Drive -> drive(key, action.raceId, action.laneDelta, action.braking)
+        is VehicleAction.Steer -> drive.steer(key, action.raceId, action.normalized)
         is VehicleAction.Abandon -> abandon(key, action.raceId)
     }
 }

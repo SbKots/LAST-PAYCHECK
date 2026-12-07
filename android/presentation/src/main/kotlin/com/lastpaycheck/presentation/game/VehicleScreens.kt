@@ -21,6 +21,7 @@ import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.GameError
 import com.lastpaycheck.domain.model.GameSession
 import com.lastpaycheck.domain.model.OwnedVehicle
+import com.lastpaycheck.domain.model.RaceDefinition
 import com.lastpaycheck.domain.model.RaceOutcome
 import com.lastpaycheck.domain.model.VehicleAction
 import com.lastpaycheck.domain.model.VehicleCatalog
@@ -29,6 +30,8 @@ import com.lastpaycheck.domain.model.VehicleFailure
 import com.lastpaycheck.domain.model.VehicleUpgrade
 import com.lastpaycheck.domain.model.repairCost
 import com.lastpaycheck.presentation.R
+import com.lastpaycheck.presentation.hardware.RaceTiltControls
+import com.lastpaycheck.presentation.hardware.RaceTiltViewModel
 import com.lastpaycheck.presentation.ui.components.LpBody
 import com.lastpaycheck.presentation.ui.components.LpButton
 import com.lastpaycheck.presentation.ui.components.LpButtonStyle
@@ -332,6 +335,20 @@ internal fun RaceSelectionScreen(
     }
     catalog.races.forEach { race ->
         SectionCard(raceName(race.id)) {
+            RaceChallenge(race)
+            session.vehicles.records[race.id]?.let { record ->
+                LpCaption(
+                    stringResource(
+                        R.string.race_record,
+                        record.bestWinMillis?.let { "%.1f".format(it / 1000.0) }
+                            ?: stringResource(R.string.race_record_none),
+                        record.mostTokens,
+                        record.bestStreak,
+                        record.mostSteers,
+                        record.attempts
+                    )
+                )
+            }
             LpCaption(
                 stringResource(
                     R.string.race_track_rules,
@@ -406,6 +423,7 @@ internal fun RacePreparationScreen(
     )
     if (race != null && car != null) {
         SectionCard(raceName(race.id)) {
+            RaceChallenge(race)
             VehicleStats(car.definition, car)
             LpCaption(stringResource(R.string.vehicle_condition, car.condition))
             LpCaption(
@@ -452,7 +470,8 @@ internal fun RaceScreen(
     session: GameSession,
     game: MainViewModel,
     onResult: (String) -> Unit,
-    onGarage: () -> Unit
+    onGarage: () -> Unit,
+    tilt: RaceTiltViewModel? = null
 ) {
     val race = session.vehicles.race
     val busy by game.sectionBusy.collectAsStateWithLifecycle()
@@ -564,6 +583,14 @@ internal fun RaceScreen(
                 )
             }
             RaceArtwork(it, session.customization)
+            if (tilt != null) {
+                RaceTiltControls(tilt, race.id, !session.clock.isPaused) { target ->
+                    game.vehicleAction(
+                        VehicleAction.Steer(race.id, target),
+                        UUID.randomUUID().toString()
+                    )
+                }
+            }
             LpCaption(stringResource(R.string.race_controls_short))
             LpButton(
                 stringResource(
@@ -670,6 +697,20 @@ private fun outcomeLabel(outcome: RaceOutcome) = when (outcome) {
     RaceOutcome.ABANDONED -> R.string.race_abandoned
     RaceOutcome.HEALTH -> R.string.race_health
     RaceOutcome.TOKENS_MISSED -> R.string.race_tokens_missed
+    RaceOutcome.CHALLENGE_MISSED -> R.string.race_challenge_missed
+}
+
+@Composable
+private fun RaceChallenge(race: RaceDefinition) {
+    if (race.requiredClean || race.requiredStreak > 0 || race.requiredSteers > 0) {
+        LpCaption(
+            stringResource(
+                R.string.race_precision_rules,
+                race.requiredStreak,
+                race.requiredSteers
+            )
+        )
+    }
 }
 
 @Composable
@@ -697,6 +738,8 @@ private fun raceName(id: String) = stringResource(
     when (id) {
         "city-circuit" -> R.string.race_city
         "industrial-run" -> R.string.race_industrial
+        "courier-dash" -> R.string.race_courier
+        "precision-run" -> R.string.race_precision
         else -> R.string.race_intro
     }
 )
@@ -706,6 +749,8 @@ private fun raceEstimate(id: String) = stringResource(
     when (id) {
         "city-circuit" -> R.string.race_time_city
         "industrial-run" -> R.string.race_time_expert
+        "courier-dash" -> R.string.race_time_short
+        "precision-run" -> R.string.race_time_short
         else -> R.string.race_time_intro
     }
 )

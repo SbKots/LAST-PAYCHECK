@@ -35,7 +35,7 @@ class RaceBalanceTest {
         val catalog = DemoVehicleCatalogRepository()
         val vehicles = catalog.get().value()
         val training = TrainingGameCatalogRepository().get().value()
-        assertEquals(3, vehicles.races.size)
+        assertEquals(5, vehicles.races.size)
         vehicles.races.forEachIndexed { difficulty, definition ->
             assertTrue(definition.isValid())
             assertTrue(definition.pickups.isNotEmpty())
@@ -121,7 +121,9 @@ class RaceBalanceTest {
                         result.elapsedMillis in when (difficulty) {
                             0 -> 45_000L..90_000L
                             1 -> 120_000L..190_000L
-                            else -> 120_000L..240_000L
+                            2 -> 120_000L..240_000L
+                            3 -> 25_000L..40_000L
+                            else -> 40_000L..90_000L
                         }
                     )
                 }

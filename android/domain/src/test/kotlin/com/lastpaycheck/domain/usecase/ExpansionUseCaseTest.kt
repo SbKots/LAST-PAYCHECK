@@ -15,6 +15,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExpansionUseCaseTest {
+    @Test fun partialShiftsCannotFarmVeteranOrPerfectQuest() {
+        val before = sampleSession().copy(activeActivity = sampleShift(correct = 1))
+        val transition = (
+            GameEngine().handle(
+                before,
+                OperationKey("game", "partial"),
+                GameCommand.FinishShift
+            ) as DomainResult.Success
+            ).value
+        assertEquals(0L, transition.session.expansion.count("shifts"))
+        assertEquals(0L, transition.session.expansion.count("perfect"))
+        assertTrue(transition.session.expansion.count("income") > 0)
+    }
+
     @Test fun questPaysOnceAcrossReceiptReplayAndReload() = runTest {
         val original = sampleSession().copy(
             expansion = ExpansionProgress(metrics = mapOf("boxes" to 10))
@@ -103,7 +117,9 @@ class ExpansionUseCaseTest {
 
     @Test fun veteranBonusAffectsWagesAndOnlyRealPlacementProgressesQuests() {
         val engine = GameEngine()
-        val before = sampleSession().copy(activeActivity = sampleShift(correct = 10))
+        val before = sampleSession().copy(
+            activeActivity = sampleShift(correct = 10, workedHours = 10)
+        )
         val veteran = before.copy(
             expansion = ExpansionProgress(achievements = mapOf("veteran" to 0))
         )
@@ -130,7 +146,7 @@ class ExpansionUseCaseTest {
         val active = before.activeActivity as com.lastpaycheck.domain.model.WorkShift
         val placed = (
             engine.handle(
-                before,
+                sampleSession().copy(activeActivity = sampleShift()),
                 OperationKey("game", "box"),
                 GameCommand.PlaceBox(active.selectedBox.id, active.selectedBox.category)
             ) as DomainResult.Success

@@ -258,8 +258,16 @@ class GameplayResizeTest {
         }
         ui.click("race.start")
         ui.waitFor("race.pause")
-        awaitEnabled("race.right")
-        ui.click("race.right")
+        ui.click("race.mode.true")
+        ui.motion()
+        awaitEnabled("race.tilt.calibrate")
+        ui.click("race.tilt.calibrate")
+        ui.motion()
+        android.os.SystemClock.sleep(900)
+        ui.motion(-4.0)
+        ui.await { (ui.saved().vehicles.race?.targetPosition ?: 0.0) > 1.5 }
+        ui.click("race.mode.false")
+        ui.screenshot("race-tilt-steered")
         compose.waitUntil(25_000) {
             ui.saved().vehicles.race?.collectedPickupIds?.isNotEmpty() == true
         }

@@ -8,6 +8,39 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class FinancialOverviewRegressionTest {
+    @Test fun expansionRewardsAndCosmeticPurchasesRemainReadableWithoutRepaying() = runTest {
+        val game = Fixture().open()
+        val original = game.session
+        game.store.seedTransactions(
+            listOf(
+                FinancialTransaction(
+                    "gift",
+                    "open",
+                    original.id,
+                    0,
+                    TransactionCategory.REWARD,
+                    2000
+                ),
+                FinancialTransaction(
+                    "bed",
+                    "buy",
+                    original.id,
+                    0,
+                    TransactionCategory.FURNITURE,
+                    -6000
+                )
+            )
+        )
+        val overview = GetFinancialOverviewUseCase(game.store)
+        repeat(2) {
+            val result = overview(original.id).ok()
+            assertEquals(2000L, result.statistics.incomeMinor)
+            assertEquals(6000L, result.statistics.expenseMinor)
+            assertEquals(2, result.transactions.size)
+            assertEquals(original, game.session)
+        }
+    }
+
     @Test fun racePrizeIsIncomeAndVehicleExpensesRemainExpenses() = runTest {
         val game = Fixture().open()
         val amounts = listOf(

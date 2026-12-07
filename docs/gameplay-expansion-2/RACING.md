@@ -23,3 +23,16 @@ historical record times are invented, and existing cars and financial entries su
 
 Integration also fixes quest tracking for new race finishes and prevents partial shifts
 from farming full-shift/perfect-shift achievements. Existing earned achievements remain.
+
+Final verification: 227 unit tests (134 domain, 34 data, 59 presentation), Debug APK,
+ktlint and Android Lint pass. Lint reports 0 errors and 37 dependency/SDK/configuration
+warnings. Twelve isolated Room/DataStore/Auth instrumentation tests pass. Emulator UI
+checks pass for race tilt via the virtual Android accelerometer, rotation, resizing,
+background/recreation, offline progression/customization/finances, and tablet RU/light
+and EN/dark configurations. Physical phone behavior is not claimed. A transient tablet
+System UI ANR during parallel emulator startup was dismissed; the repeated run and
+clean screenshots passed. Original AVD data-file metadata remained unchanged.
+
+Integration found and fixed REWARD journal entries being rejected as expenses by
+financial statistics. Rewards now count as income; reopening finance remains read-only.
+Existing reward receipts and balances are preserved rather than rewritten.

@@ -1,5 +1,6 @@
 package com.lastpaycheck.presentation.ui.components
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -7,10 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
@@ -23,12 +26,16 @@ enum class GameWindow { Compact, Medium, Expanded }
 val LocalContentHeight = staticCompositionLocalOf { 420.dp }
 
 @Composable
-fun gameWindow(): GameWindow = when (
-    currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
-) {
-    WindowWidthSizeClass.EXPANDED -> GameWindow.Expanded
-    WindowWidthSizeClass.MEDIUM -> GameWindow.Medium
-    else -> GameWindow.Compact
+fun gameWindow(): GameWindow {
+    val windowContext = LocalActivity.current ?: LocalContext.current
+    val widthClass = CompositionLocalProvider(LocalContext provides windowContext) {
+        currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
+    }
+    return when (widthClass) {
+        WindowWidthSizeClass.EXPANDED -> GameWindow.Expanded
+        WindowWidthSizeClass.MEDIUM -> GameWindow.Medium
+        else -> GameWindow.Compact
+    }
 }
 
 fun contentColumns(window: GameWindow, availableDp: Float, fontScale: Float): Int =

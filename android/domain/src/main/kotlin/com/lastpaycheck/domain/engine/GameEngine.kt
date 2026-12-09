@@ -271,7 +271,7 @@ class GameEngine(
                 processedBoxIds = processed,
                 boxPosition = 0.0,
                 boxReadyAtGameMillis = if (shift.compact) {
-                    session.clock.gameMillis + shift.job.durationHours * GAME_HOUR_MILLIS / 36
+                    session.clock.gameMillis + shift.job.durationHours * GAME_HOUR_MILLIS / 45
                 } else {
                     0
                 }

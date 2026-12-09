@@ -3,7 +3,6 @@ package com.lastpaycheck.app
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -158,13 +157,8 @@ class GameplayResizeTest {
         ui.waitFor("work.box")
         val category = (ui.saved().activeActivity as WorkShift).selectedBox.category
         awaitEnabled("work.zone.${category.name}")
-        ui.click("work.zone.${category.name}")
         val boxId = (ui.saved().activeActivity as WorkShift).selectedBox.id
-        compose.waitUntil(20_000) {
-            SemanticsProperties.Disabled !in compose.onNodeWithTag("work.place")
-                .fetchSemanticsNode().config
-        }
-        ui.click("work.place")
+        ui.click("work.zone.${category.name}")
         ui.await { (ui.saved().activeActivity as WorkShift).selectedBox.id != boxId }
         val nextCategory = (ui.saved().activeActivity as WorkShift).selectedBox.category
         compose.waitUntil(20_000) {
@@ -177,7 +171,6 @@ class GameplayResizeTest {
         val shift = ui.saved().activeActivity as WorkShift
         turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
         ui.waitFor("work.box")
-        compose.onNodeWithTag("work.zone.${nextCategory.name}").assertIsSelected()
         assertEquals(shift, ui.saved().activeActivity)
         ui.screenshot("sorting-landscape")
         val backBounds = compose.onNodeWithContentDescription(

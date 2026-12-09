@@ -20,12 +20,12 @@ class CompactShiftTest {
         assertEquals(36_000_144L, game.session.clock.gameMillis)
     }
 
-    @Test fun twentyFourMatchingBoxesCompleteInAMinuteAndPayOnlyOnce() = runTest {
+    @Test fun quickMatchingBoxesCompleteBeforeTimeoutAndPayOnlyOnce() = runTest {
         val game = Fixture().open()
         game.startShift(game.key("shift"), helperJob.id).ok()
         val place = PlaceBoxUseCase(game.coordinator)
         repeat(24) { index ->
-            if (index > 0) game.clock.now += 2500
+            if (index > 0) game.clock.now += 2000
             val box = (game.session.activeActivity as WorkShift).selectedBox
             val receipt = place(game.key("box-$index"), box.id, box.category).ok()
             if (index == 23) {
@@ -33,7 +33,7 @@ class CompactShiftTest {
                 assertEquals(receipt, place(game.key("box-$index"), box.id, box.category).ok())
             }
         }
-        assertEquals(57_500L, game.clock.now)
+        assertEquals(46_000L, game.clock.now)
         assertNull(game.session.activeActivity)
         assertEquals(650L, game.session.player.moneyMinor)
         assertEquals(1, game.store.transactions.count { it.category == TransactionCategory.WAGE })

@@ -69,7 +69,6 @@ class TiltWarehouseScenarioTest {
         ui.await { model().state.value.motion == MotionStatus.STOPPED }
         assertEquals(held.selectedBox.id, (ui.saved().activeActivity as WorkShift).selectedBox.id)
         ui.click("work.zone.${held.selectedBox.category.name}")
-        ui.click("work.place")
         ui.await {
             val current = ui.saved().activeActivity as? WorkShift
             current?.processedBoxIds?.size == held.processedBoxIds.size + 1

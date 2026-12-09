@@ -22,8 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastpaycheck.domain.model.BoxCategory
 import com.lastpaycheck.domain.model.GAME_MINUTE_MILLIS
@@ -260,7 +258,6 @@ private fun ActiveShift(
 ) {
     var finishing by rememberSaveable(shift.id) { mutableStateOf(false) }
     val boxId = shift.selectedBox.id
-    var selectedZone by rememberSaveable(boxId) { mutableStateOf<BoxCategory?>(null) }
     val enabled = !busy && !session.clock.isPaused
     val ready = session.clock.gameMillis >= shift.boxReadyAtGameMillis
     val tiltState by tilt.state.collectAsStateWithLifecycle()
@@ -285,26 +282,14 @@ private fun ActiveShift(
                     BoxCategory.entries.forEach { zone ->
                         LpButton(
                             stringResource(sortLabel(zone)),
-                            { selectedZone = zone },
-                            Modifier.weight(1f).testTag("work.zone.${zone.name}")
-                                .semantics { selected = zone == selectedZone },
-                            style = if (zone == selectedZone) {
-                                LpButtonStyle.Primary
-                            } else {
-                                LpButtonStyle.Secondary
-                            },
-                            enabled = enabled
+                            { game.placeBox(session.id, boxId, zone) },
+                            Modifier.weight(1f).testTag("work.zone.${zone.name}"),
+                            style = LpButtonStyle.Primary,
+                            enabled = enabled && ready
                         )
                     }
                 }
-                LpButton(
-                    stringResource(
-                        if (ready) R.string.game_place_box else R.string.sorting_transit
-                    ),
-                    { selectedZone?.let { game.placeBox(session.id, boxId, it) } },
-                    Modifier.fillMaxWidth().testTag("work.place"),
-                    enabled = enabled && ready && selectedZone != null
-                )
+                if (!ready) LpCaption(stringResource(R.string.sorting_transit))
             }
         }
     ) {

@@ -48,7 +48,8 @@ internal class WagePolicy {
         val base = job.basePayMinor.toBigInteger() * accuracyDenominator
         val bonus = job.bonusCapMinor.toBigInteger() * shift.correct.toBigInteger()
         val denominator = shift.targetBoxes.toBigInteger() * accuracyDenominator
-        return ((base + bonus) * planCredit / denominator)
-            .longValueExact()
+        val result = (base + bonus) * planCredit / denominator
+        if (result.bitLength() > 63) throw ArithmeticException("Wage exceeds Long range")
+        return result.toLong()
     }
 }

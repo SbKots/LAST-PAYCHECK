@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.GameSettings
 import com.lastpaycheck.domain.model.MotionEvent
+import com.lastpaycheck.domain.model.TiltDirection
 import com.lastpaycheck.domain.repository.MotionSensorSource
 import com.lastpaycheck.domain.repository.SettingsRepository
 import com.lastpaycheck.domain.usecase.RaceSteeringReading
@@ -44,6 +45,8 @@ class RaceTiltViewModel @Inject constructor(
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
     val commands = events.asSharedFlow()
+    val diagnostics = MotionDiagnostics()
+    fun debug(enabled: Boolean) = diagnostics.enable(enabled, source.available)
     private val steering = SmoothRaceSteering()
     private var preferences: GameSettings? = null
     private var collecting: Job? = null
@@ -96,8 +99,12 @@ class RaceTiltViewModel @Inject constructor(
         }
     }
 
-    fun accept(command: RaceTiltCommand) = active && state.value.enabled &&
-        !state.value.saving && command.raceId == race && command.lease == lease
+    fun accept(command: RaceTiltCommand): Boolean {
+        val accepted = active && state.value.enabled && !state.value.saving &&
+            command.raceId == race && command.lease == lease
+        if (accepted) diagnostics.command("steer:${command.target}")
+        return accepted
+    }
 
     private fun save(value: GameSettings) {
         if (saving?.isActive == true) return
@@ -145,6 +152,14 @@ class RaceTiltViewModel @Inject constructor(
                         MotionEvent.Failure -> fail(MotionStatus.ERROR)
                         is MotionEvent.Sample -> {
                             val reading = steering.sample(event.value)
+                            diagnostics.sample(
+                                event.value, prefs.calibration, prefs.calibrationRotation,
+                                when {
+                                    (reading.target ?: 0.0) < 0 -> TiltDirection.LEFT
+                                    (reading.target ?: 0.0) > 0 -> TiltDirection.RIGHT
+                                    else -> TiltDirection.NEUTRAL
+                                }
+                            )
                             mutable.value = state.value.copy(reading = reading)
                             val target = reading.target
                             val now = event.value.timestampNanos
@@ -154,7 +169,7 @@ class RaceTiltViewModel @Inject constructor(
                                         abs(target - checkNotNull(lastTarget)) >= 0.04 ||
                                         now - lastEmit >= 500_000_000
                                     ) &&
-                                (lastEmit < 0 || now - lastEmit >= 150_000_000)
+                                (lastEmit < 0 || now - lastEmit >= 50_000_000)
                             ) {
                                 lastTarget = target
                                 lastEmit = now

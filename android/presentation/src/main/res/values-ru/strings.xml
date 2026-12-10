@@ -14,4 +14,6 @@
     <string name="catalog_error">Не удалось загрузить каталог.</string>
     <string name="catalog_retry">Повторить</string>
     <string name="demo_catalog_version">Версия демокаталога %1$s</string>
+    <string name="motion_debug_show">Показать Debug датчика</string>
+    <string name="motion_debug_hide">Скрыть Debug датчика</string>
 </resources>

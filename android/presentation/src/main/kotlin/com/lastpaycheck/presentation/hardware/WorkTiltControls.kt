@@ -62,6 +62,15 @@ internal fun WorkTiltControls(
         }
     }
     SectionCard(stringResource(R.string.tilt_control_title)) {
+        MotionDiagnosticPanel(
+            model.diagnostics,
+            state.motion,
+            "work calibrated=${state.calibrated} canCalibrate=${state.canCalibrate} " +
+                "armed=${state.armed} direction=${state.direction} ready=$ready",
+            "processed=${shift.processedBoxIds.size} " +
+                "correct=${shift.correct} errors=${shift.errors}",
+            model::debug
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(LpSpacing.sm)) {
             ControlMode.entries.forEach { mode ->
                 LpButton(

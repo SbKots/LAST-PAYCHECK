@@ -68,7 +68,7 @@ class TiltSortingGesture {
             window.removeFirst()
         }
         val horizontal = window.map(InterpretTilt::horizontal)
-        val stable = window.size >= 6 &&
+        val stable = window.size >= 3 &&
             sample.timestampNanos - window.first().timestampNanos >= 500_000_000 &&
             horizontal.max() - horizontal.min() <= 0.05 &&
             window.all { it.x * it.x + it.y * it.y + it.z * it.z in 49.0..169.0 }

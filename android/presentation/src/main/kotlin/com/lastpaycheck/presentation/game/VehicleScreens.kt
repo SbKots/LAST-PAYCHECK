@@ -620,7 +620,13 @@ internal fun RaceScreen(
             }
             RaceArtwork(it, session.customization)
             if (tilt != null) {
-                RaceTiltControls(tilt, race.id, !session.clock.isPaused) { target ->
+                RaceTiltControls(
+                    tilt,
+                    race.id,
+                    !session.clock.isPaused,
+                    it.position,
+                    it.targetPosition
+                ) { target ->
                     game.vehicleAction(
                         VehicleAction.Steer(race.id, target),
                         UUID.randomUUID().toString()

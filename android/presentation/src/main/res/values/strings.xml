@@ -14,4 +14,6 @@
     <string name="catalog_error">Could not load the catalog.</string>
     <string name="catalog_retry">Retry</string>
     <string name="demo_catalog_version">Demo catalog version %1$s</string>
+    <string name="motion_debug_show">Show sensor Debug</string>
+    <string name="motion_debug_hide">Hide sensor Debug</string>
 </resources>

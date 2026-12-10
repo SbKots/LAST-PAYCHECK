@@ -28,6 +28,8 @@ internal fun RaceTiltControls(
     model: RaceTiltViewModel,
     raceId: String,
     enabled: Boolean,
+    position: Double,
+    targetPosition: Double,
     onSteer: (Double) -> Unit
 ) {
     val owner = LocalLifecycleOwner.current
@@ -53,6 +55,14 @@ internal fun RaceTiltControls(
             model.commands.collect { if (model.accept(it)) latestSteer(it.target) }
         }
     }
+    MotionDiagnosticPanel(
+        model.diagnostics,
+        state.motion,
+        "race calibrated=${state.reading.calibrated} canCalibrate=${state.reading.canCalibrate} " +
+            "armed=${state.reading.armed} target=${state.reading.target}",
+        "position=$position targetPosition=$targetPosition",
+        model::debug
+    )
     Row(horizontalArrangement = Arrangement.spacedBy(LpSpacing.sm)) {
         listOf(false, true).forEach { tilt ->
             LpButton(

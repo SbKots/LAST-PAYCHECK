@@ -167,10 +167,18 @@ internal fun SectionArtwork(@DrawableRes image: Int) {
 
 @Composable
 internal fun SectionScene(@DrawableRes image: Int, content: @Composable ColumnScope.() -> Unit) {
+    SectionScene({ SectionArtwork(image) }, content)
+}
+
+@Composable
+internal fun SectionScene(
+    artwork: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth >= 600.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(LpSpacing.base)) {
-                Box(Modifier.weight(1.15f)) { SectionArtwork(image) }
+                Box(Modifier.weight(1.15f)) { artwork() }
                 Column(
                     Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(LpSpacing.base),
@@ -179,7 +187,7 @@ internal fun SectionScene(@DrawableRes image: Int, content: @Composable ColumnSc
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(LpSpacing.base)) {
-                SectionArtwork(image)
+                artwork()
                 content()
             }
         }

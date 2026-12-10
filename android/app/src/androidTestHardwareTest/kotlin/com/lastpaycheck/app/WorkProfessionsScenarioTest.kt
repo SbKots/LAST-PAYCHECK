@@ -39,7 +39,7 @@ class WorkProfessionsScenarioTest {
         val avd = ParcelFileDescriptor.AutoCloseInputStream(
             ui.automation.executeShellCommand("getprop ro.boot.qemu.avd_name")
         ).bufferedReader().use { it.readText().trim() }
-        check(avd in setOf("Practice23_Phone", "Practice21_Phone"))
+        check(avd in setOf("Practice23_Phone", "Practice21_Phone", "LP22_Tablet"))
         check(ui.context.packageName.endsWith(".hardwaretest"))
         check(ui.saved().id.startsWith("adaptive-qa-"))
         ui.openExistingOrFirstGame()

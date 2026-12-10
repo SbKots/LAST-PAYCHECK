@@ -258,7 +258,15 @@ private fun HomeContent(
             .background(Color(0xFF435D58))
     ) {
         androidx.compose.foundation.layout.Spacer(Modifier.fillMaxWidth().aspectRatio(354f / 202))
-        ApartmentOverlay(session.customization, Modifier.matchParentSize())
+        ApartmentOverlay(
+            session.customization,
+            Modifier.matchParentSize(),
+            when (session.activeActivity) {
+                is TimedActivity.Sleep -> ApartmentMode.SLEEP
+                is TimedActivity.Rest -> ApartmentMode.REST
+                else -> ApartmentMode.HOME
+            }
+        )
         Surface(
             Modifier.padding(LpSpacing.md),
             shape = MaterialTheme.shapes.small,

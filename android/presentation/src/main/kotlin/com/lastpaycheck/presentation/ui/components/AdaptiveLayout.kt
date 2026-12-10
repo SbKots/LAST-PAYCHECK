@@ -122,12 +122,12 @@ fun AdaptiveNavigation(content: @Composable ColumnScope.() -> Unit) {
             )
             val bodyWidth = constraints.maxWidth - if (rail) navigation?.width ?: 0 else 0
             val bodyHeight = constraints.maxHeight - if (rail) 0 else navigation?.height ?: 0
-            val body = children.first().measure(
+            val body = children.firstOrNull()?.measure(
                 Constraints.fixed(bodyWidth, bodyHeight.coerceAtLeast(0))
             )
             layout(constraints.maxWidth, constraints.maxHeight) {
-                body.placeRelative(if (rail) navigation?.width ?: 0 else 0, 0)
-                navigation?.placeRelative(0, if (rail) 0 else body.height)
+                body?.placeRelative(if (rail) navigation?.width ?: 0 else 0, 0)
+                navigation?.placeRelative(0, if (rail) 0 else body?.height ?: 0)
             }
         }
     }

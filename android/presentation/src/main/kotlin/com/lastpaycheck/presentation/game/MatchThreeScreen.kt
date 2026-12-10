@@ -71,8 +71,8 @@ internal fun MatchThreeScreen(session: GameSession, game: MainViewModel, back: (
     val window = gameWindow()
     val controls: @Composable () -> Unit = {
         LpBody(stringResource(R.string.puzzle_title))
-        LpCaption(stringResource(R.string.puzzle_rules))
-        GamePauseNotice(session, game::togglePause, busy)
+        if (puzzle == null) LpCaption(stringResource(R.string.puzzle_rules))
+        if (session.clock.isPaused) LpCaption(stringResource(R.string.progress_unpause_hint))
         if (puzzle != null) {
             LpBody(
                 stringResource(
@@ -189,7 +189,7 @@ private fun PuzzleBoard(id: String, board: MatchBoard, enabled: Boolean, swap: (
         pulse = 1f
     }
     val names = stringArrayResource(R.array.puzzle_tiles)
-    val glyphs = listOf("●", "◆", "★", "■", "♥", "✿")
+    val glyphs = listOf("●", "◆", "★", "■", "♥︎", "✿")
     val palette = listOf(
         Color(0xFF226EAA),
         Color(0xFFB66013),

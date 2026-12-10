@@ -105,6 +105,7 @@ class TiltWarehouseScenarioTest {
             ui.context.getString(PresentationR.string.game_pause)
         ).performScrollTo().performClick()
         var rotated = ui.saved().activeActivity as WorkShift
+        val originalRotation = compose.activity.display?.rotation ?: error("Display absent")
         compose.activityRule.scenario.onActivity {
             it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         }
@@ -116,14 +117,20 @@ class TiltWarehouseScenarioTest {
         )
         if (ui.exists("pause.resume")) ui.click("pause.resume")
         ui.motion()
-        ui.await { !workModel.state.value.calibrated }
+        val rotation = compose.activity.display?.rotation ?: error("Display absent")
+        if (rotation != originalRotation) ui.await { !model().state.value.calibrated }
         ui.calibrate()
         assertEquals(
             rotated.processedBoxIds,
             (ui.saved().activeActivity as WorkShift).processedBoxIds
         )
-        val rotation = compose.activity.display?.rotation ?: error("Display absent")
-        ui.motion(y = if (rotation == 1) -4.0 else 4.0)
+        when (rotation) {
+            0 -> ui.motion(x = 4.0)
+            1 -> ui.motion(y = -4.0)
+            2 -> ui.motion(x = -4.0)
+            3 -> ui.motion(y = 4.0)
+            else -> error("Unexpected rotation $rotation")
+        }
         ui.await {
             (ui.saved().activeActivity as? WorkShift)?.processedBoxIds?.size ==
                 rotated.processedBoxIds.size + 1

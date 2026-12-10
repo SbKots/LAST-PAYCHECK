@@ -66,7 +66,9 @@ internal class HardwareScenarioUi(
         } catch (error: AssertionError) {
             if (error.message?.contains("no parent layout with a Scroll") != true) throw error
         }
+        compose.waitForIdle()
         node.performClick()
+        compose.waitForIdle()
     }
 
     fun openExistingOrFirstGame() {
@@ -102,7 +104,10 @@ internal class HardwareScenarioUi(
     }
 
     fun saved(): GameSession = runBlocking {
-        (persistence.sessions.load(CheckpointChoice.LATEST) as DomainResult.Success).value
+        when (val loaded = persistence.sessions.load(CheckpointChoice.LATEST)) {
+            is DomainResult.Success -> loaded.value
+            is DomainResult.Failure -> error("Cannot read isolated QA save: ${loaded.error}")
+        }
     }
 
     fun transactions(): List<FinancialTransaction> = runBlocking {

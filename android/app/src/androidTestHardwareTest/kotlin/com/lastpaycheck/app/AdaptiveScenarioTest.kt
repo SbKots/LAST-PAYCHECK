@@ -66,10 +66,18 @@ class AdaptiveScenarioTest {
         val avd = android.os.ParcelFileDescriptor.AutoCloseInputStream(
             automation.executeShellCommand("getprop ro.boot.qemu.avd_name")
         ).bufferedReader().use { it.readText().trim() }
-        check(avd in setOf("Practice23_Phone", "Practice23_Tablet", "Practice21_Phone"))
+        check(
+            avd in setOf(
+                "Practice23_Phone", "Practice23_Tablet", "Practice21_Phone",
+                "LP22_Phone", "LP22_Tablet"
+            )
+        )
         val repository = LocalPersistence(context).sessions
         when (val loaded = repository.load(CheckpointChoice.LATEST)) {
-            is DomainResult.Success -> check(loaded.value.id.startsWith("adaptive-qa-"))
+            is DomainResult.Success -> check(
+                loaded.value.id.startsWith("adaptive-qa-") ||
+                    avd == "LP22_Phone" && loaded.value.player.name == "Nika"
+            )
             is DomainResult.Failure -> {
                 check(loaded.error == GameError.NoSession)
                 val catalog = (TrainingGameCatalogRepository().get() as DomainResult.Success).value
@@ -78,12 +86,34 @@ class AdaptiveScenarioTest {
                 val session = GameSession(
                     "adaptive-qa-${UUID.randomUUID()}",
                     catalog.version,
-                    PlayerState(100_000, Needs.of(100, 100, 100, 100), catalog.jobs.first().id),
+                    PlayerState(
+                        100_000,
+                        Needs.of(100, 100, 100, 100),
+                        catalog.jobs.first().id,
+                        experience = if (avd == "LP22_Tablet") 500 else 0
+                    ),
                     catalog.scenarios.first(),
                     catalog.initial.dailyRentMinor,
                     clock = GameClock(pauseReasons = setOf(PauseReason.MANUAL)),
                     inventory = Inventory(mapOf("meal" to 3)),
-                    vehicles = VehicleProgress(listOf(car), car.definition.id)
+                    vehicles = VehicleProgress(
+                        if (avd == "LP22_Tablet") {
+                            cars.vehicles.map(
+                                ::OwnedVehicle
+                            )
+                        } else {
+                            listOf(car)
+                        },
+                        car.definition.id
+                    ),
+                    customization = if (avd == "LP22_Tablet") {
+                        com.lastpaycheck.domain.model.CustomizationState().copy(
+                            owned = com.lastpaycheck.domain.model.StyleCatalog.items
+                                .map { it.id }.toSet()
+                        )
+                    } else {
+                        com.lastpaycheck.domain.model.CustomizationState()
+                    }
                 )
                 check(repository.replace(null, session) is DomainResult.Success)
             }
@@ -130,7 +160,7 @@ class AdaptiveScenarioTest {
             0.01f
         )
         run {
-            val dark = arguments.getString("configuration") == "english-dark"
+            val dark = arguments.getString("configuration", "").contains("dark")
             ui.waitFor("start.continue")
             text(PresentationR.string.progress_settings).performScrollTo().performClick()
             ui.waitFor("reminder.panel")
@@ -230,7 +260,7 @@ class AdaptiveScenarioTest {
         record(ui, "dealership")
         if (full) {
             ui.click("vehicle.details.city-hatch")
-            ui.waitFor("vehicle.select")
+            ui.await { ui.exists("vehicle.select") || ui.exists("vehicle.buy.city-hatch") }
             record(ui, "car")
             back()
         }
@@ -247,16 +277,21 @@ class AdaptiveScenarioTest {
         ui.click("home.city")
         ui.waitFor("screen.city")
         ui.click("city.${PresentationR.string.city_garage}")
-        ui.waitFor("garage.races")
+        ui.waitFor("garage.dealership")
         if (full) record(ui, "garage")
-        ui.click("garage.races")
-        ui.waitFor("screen.races")
-        record(ui, "races")
-        ui.click("race.prepare.night-standard")
-        ui.waitFor("screen.race.prepare")
-        record(ui, "race-preparation")
-        compose.activityRule.scenario.recreate()
-        ui.waitFor("screen.race.prepare")
+        if (before.vehicles.garage.isNotEmpty()) {
+            ui.click("garage.races")
+            ui.waitFor("screen.races")
+            record(ui, "races")
+            ui.click("race.prepare.night-standard")
+            ui.waitFor("screen.race.prepare")
+            record(ui, "race-preparation")
+            compose.activityRule.scenario.recreate()
+            ui.waitFor("screen.race.prepare")
+        } else {
+            compose.activityRule.scenario.recreate()
+            ui.waitFor("garage.dealership")
+        }
         assertEquals(before.id, ui.saved().id)
         assertEquals(before.player, ui.saved().player)
         assertEquals(before.vehicles, ui.saved().vehicles)

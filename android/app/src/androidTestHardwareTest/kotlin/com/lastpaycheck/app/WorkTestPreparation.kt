@@ -73,7 +73,10 @@ internal class WorkTestPreparation(private val ui: HardwareScenarioUi) {
 
     fun prepare() {
         check(ui.context.packageName.endsWith(".hardwaretest"))
-        check(ui.saved().id.startsWith("adaptive-qa-"))
+        check(
+            ui.saved().id.startsWith("adaptive-qa-") ||
+                ui.saved().id.startsWith("physical-tilt-qa-")
+        )
         check(ui.saved().status == SessionStatus.ACTIVE)
         home(ui)
         compose.waitUntil(110_000) { ui.saved().activeActivity == null }

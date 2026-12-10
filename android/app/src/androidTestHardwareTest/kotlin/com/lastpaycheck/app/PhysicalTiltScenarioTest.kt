@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -33,6 +34,7 @@ import com.lastpaycheck.presentation.R as PresentationR
 import com.lastpaycheck.presentation.hardware.MotionStatus
 import com.lastpaycheck.presentation.hardware.RaceTiltViewModel
 import com.lastpaycheck.presentation.hardware.WorkTiltViewModel
+import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -90,6 +92,25 @@ class PhysicalTiltScenarioTest {
     private fun request(text: String) {
         Log.i("LP_MOTION_SCENARIO", "REQUEST $text")
         compose.activityRule.scenario.onActivity {
+            it.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            val root = it.findViewById<android.widget.FrameLayout>(android.R.id.content)
+            val banner = root.findViewWithTag<android.widget.TextView>("tilt-test-instruction")
+                ?: android.widget.TextView(it).apply {
+                    tag = "tilt-test-instruction"
+                    textSize = 20f
+                    setTextColor(android.graphics.Color.BLACK)
+                    setBackgroundColor(android.graphics.Color.rgb(255, 220, 100))
+                    setPadding(12, 12, 12, 12)
+                    root.addView(
+                        this,
+                        android.widget.FrameLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                            android.view.Gravity.TOP
+                        )
+                    )
+                }
+            banner.text = text
             Toast.makeText(it, text, Toast.LENGTH_LONG).show()
         }
     }
@@ -107,6 +128,23 @@ class PhysicalTiltScenarioTest {
     @Test fun warehouseUsesRealGesturesWithoutRepeatingAHeldTilt() {
         val ui = HardwareScenarioUi(compose)
         ui.openExistingOrFirstGame()
+        WorkTestPreparation(ui).prepare()
+        if (InstrumentationRegistry.getArguments().getString("waitForUser") == "true") {
+            compose.onNodeWithContentDescription(
+                context.getString(PresentationR.string.game_apartment_actions)
+            ).performClick()
+            compose.onNodeWithText(
+                context.getString(PresentationR.string.game_pause)
+            ).performClick()
+            ui.await { ui.saved().clock.isPaused }
+            val token = UUID.randomUUID().toString()
+            val ready = File(context.filesDir, "physical-tilt-ready.txt")
+            request("Проверка готова и стоит на паузе. Ждите команды в чате.")
+            File(context.filesDir, "physical-tilt-request.txt").writeText(token)
+            compose.waitUntil(300_000) { ready.exists() && ready.readText().trim() == token }
+            ui.click("pause.resume")
+            ui.await { !ui.saved().clock.isPaused }
+        }
         ui.click("tab.${PresentationR.string.game_work_section}")
         ui.waitFor("screen.work")
         if (ui.exists("pause.resume")) ui.click("pause.resume")
@@ -149,6 +187,9 @@ class PhysicalTiltScenarioTest {
         ui.click("work.tilt.center")
         await { (ui.saved().activeActivity as WorkShift).processedBoxIds.size > before + 2 }
         assertEquals("sort:FRAGILE", model.diagnostics.state.value.command)
+        File(context.getExternalFilesDir(null), "v22-physical-work-check.txt").writeText(
+            "PASS real left/right; held tilt once; neutral confirmed B; processed=${before + 3}"
+        )
         Log.i("LP_MOTION_SCENARIO", "PASS warehouse A/C/B processed=${before + 3}")
         compose.onNodeWithText(context.getString(PresentationR.string.game_finish_shift))
             .performScrollTo().performClick()

@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.res.stringResource
@@ -20,8 +20,19 @@ import com.lastpaycheck.domain.model.StyleCatalog
 import com.lastpaycheck.domain.model.StyleItem
 import com.lastpaycheck.presentation.R
 
-internal fun DrawScope.px(x: Int, y: Int, w: Int, h: Int, color: Color) =
-    drawRect(color, Offset(x.toFloat(), y.toFloat()), Size(w.toFloat(), h.toFloat()))
+private val pixelPaint = ThreadLocal.withInitial {
+    androidx.compose.ui.graphics.Paint().apply { isAntiAlias = false }
+}
+internal fun DrawScope.px(x: Int, y: Int, w: Int, h: Int, color: Color) {
+    val paint = checkNotNull(pixelPaint.get()).also { it.color = color }
+    drawContext.canvas.drawRect(
+        x.toFloat(),
+        y.toFloat(),
+        (x + w).toFloat(),
+        (y + h).toFloat(),
+        paint
+    )
+}
 private val ink = Color(0xFF243B42)
 private val wood = Color(0xFFA47B50)
 private val gold = Color(0xFFE6BE6A)
@@ -33,10 +44,7 @@ internal fun ApartmentScene(
     style: CustomizationState,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
-    androidx.compose.foundation.layout.Column {
-        ApartmentPreview(style)
-        content()
-    }
+    SectionScene({ ApartmentPreview(style, ApartmentMode.FRIDGE) }, content)
 }
 
 internal fun styleVariant(style: Map<String, String>, slot: String) =
@@ -61,18 +69,22 @@ internal fun bodyColor(id: String, style: CustomizationState): Color {
 internal fun CharacterArtwork(style: CustomizationState, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.style_character)
     Canvas(modifier.fillMaxWidth().height(170.dp).semantics { contentDescription = description }) {
-        val unit = kotlin.math.floor(size.height / 64).coerceAtLeast(1f)
+        val unit = (size.height / 64).coerceAtLeast(0.1f)
         translate(center.x - 16 * unit, 4 * unit) {
             scale(unit, unit, Offset.Zero) { characterPixels(style) }
         }
     }
 }
 
-@Composable internal fun ApartmentOverlay(style: CustomizationState, modifier: Modifier) {
+@Composable internal fun ApartmentOverlay(
+    style: CustomizationState,
+    modifier: Modifier,
+    mode: ApartmentMode = ApartmentMode.HOME
+) {
     val description = stringResource(R.string.style_furniture)
     Canvas(modifier.semantics { contentDescription = description }) {
         drawRect(Color(0xFF435D58))
-        val unit = kotlin.math.floor(minOf(size.width / 354, size.height / 202)).coerceAtLeast(1f)
+        val unit = minOf(size.width / 354, size.height / 202).coerceAtLeast(0.1f)
         translate((size.width - 354 * unit) / 2, (size.height - 202 * unit) / 2) {
             scale(unit, unit, Offset.Zero) {
                 px(0, 0, 354, 124, Color(0xFF8AABA0))
@@ -90,6 +102,18 @@ internal fun CharacterArtwork(style: CustomizationState, modifier: Modifier = Mo
                 px(293, 32, 43, 92, wood)
                 px(297, 36, 35, 85, Color(0xFFC3AD78))
                 px(301, 77, 3, 3, gold)
+                px(264, 50, 26, 71, ink)
+                px(266, 52, 22, 67, pale)
+                px(266, 75, 22, 2, ink)
+                px(269, 62, 2, 8, ink)
+                px(269, 83, 2, 10, ink)
+                px(185, 92, 67, 29, wood)
+                px(183, 89, 71, 5, pale)
+                px(189, 98, 26, 19, Color(0xFFC3AD78))
+                px(221, 98, 27, 19, Color(0xFFC3AD78))
+                px(192, 84, 19, 5, ink)
+                px(195, 83, 13, 4, mint)
+                px(201, 77, 2, 7, ink)
                 val positions =
                     listOf(25 to 128, 127 to 77, 80 to 132, 263 to 134, 310 to 139, 185 to 18)
                 style.layout.toSortedMap().forEach { (slot, id) ->
@@ -100,10 +124,20 @@ internal fun CharacterArtwork(style: CustomizationState, modifier: Modifier = Mo
                     }
                 }
                 px(231, 173, 25, 2, Color(0xFF8C9876))
-                translate(
-                    231f,
-                    136f
-                ) { scale(0.75f, 0.75f, Offset.Zero) { characterPixels(style) } }
+                if (mode == ApartmentMode.SLEEP) {
+                    val slot = style.layout.entries
+                        .firstOrNull { it.value.startsWith("bed_") }?.key ?: 0
+                    val (x, y) = positions[slot]
+                    translate(x + 5f, y + 44f) {
+                        rotate(-90f, Offset.Zero) {
+                            scale(0.45f, 0.45f, Offset.Zero) { characterPixels(style, true) }
+                        }
+                    }
+                } else {
+                    translate(if (mode == ApartmentMode.FRIDGE) 246f else 231f, 136f) {
+                        scale(0.75f, 0.75f, Offset.Zero) { characterPixels(style) }
+                    }
+                }
             }
         }
     }

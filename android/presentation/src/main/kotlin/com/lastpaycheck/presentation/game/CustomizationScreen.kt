@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -37,9 +40,10 @@ import com.lastpaycheck.presentation.ui.components.LpButton
 import com.lastpaycheck.presentation.ui.components.LpButtonStyle
 import com.lastpaycheck.presentation.ui.components.LpCaption
 
-@Composable internal fun ApartmentPreview(style: CustomizationState) {
+@Composable
+internal fun ApartmentPreview(style: CustomizationState, mode: ApartmentMode = ApartmentMode.HOME) {
     Box(Modifier.fillMaxWidth().aspectRatio(354f / 202)) {
-        ApartmentOverlay(style, Modifier.matchParentSize())
+        ApartmentOverlay(style, Modifier.matchParentSize(), mode)
     }
 }
 
@@ -68,6 +72,10 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
     val items = allItems.filter { itemCategory(it) == activeCategory }
     var selected by rememberSaveable(section, activeCategory) { mutableStateOf(items.first().id) }
     val item = items.find { it.id == selected } ?: items.first()
+    val listState = rememberLazyListState()
+    LaunchedEffect(section, activeCategory, selected) {
+        listState.animateScrollToItem(items.indexOfFirst { it.id == selected }.coerceAtLeast(0))
+    }
     var position by rememberSaveable(selected) {
         mutableIntStateOf(
             session.customization.layout.entries.find { it.value == selected }?.key
@@ -102,6 +110,17 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
                     StyleCatalog.items.size
                 )
             )
+            SectionCard(stringResource(R.string.style_vehicle)) {
+                LpBody(stringResource(R.string.style_owned_cars, session.vehicles.garage.size))
+                session.vehicles.garage.forEach { car ->
+                    LpBody(vehicleName(car.definition.id))
+                    VehicleArtwork(
+                        car.definition.id,
+                        garage = true,
+                        customization = session.customization
+                    )
+                }
+            }
             allItems.forEach { candidate ->
                 SectionCard(styleName(candidate.id)) {
                     LpCaption(
@@ -123,17 +142,12 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
         stringResource(R.string.style_title),
         "screen.customization",
         preview = {
-            SectionCard(
-                stringResource(R.string.style_preview),
-                Modifier.testTag("style.preview.panel")
-            ) {
+            Box(Modifier.fillMaxWidth().testTag("style.preview.panel")) {
                 when (section) {
-                    0 -> ApartmentPreview(preview)
+                    0 -> ApartmentPreview(preview, ApartmentMode.EDIT)
                     1 -> CharacterArtwork(preview)
                     else -> VehicleArtwork(carId.orEmpty(), garage = true, customization = preview)
                 }
-                LpCaption(styleName(item.id))
-                LpCaption(stringResource(R.string.style_preview_note))
             }
         },
         footer = {
@@ -178,7 +192,25 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
         }
     ) {
         GamePauseNotice(session, game::togglePause, busy)
+        LpCaption(styleName(item.id))
+        LpCaption(stringResource(R.string.style_preview_note))
         LpCaption(stringResource(R.string.style_clock_frozen))
+        if (section == 0) {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                StyleCatalog.positions(item.id).sorted().forEach { slot ->
+                    LpButton(
+                        stringResource(R.string.style_position, slot + 1),
+                        { position = slot },
+                        Modifier.testTag("style.slot.$slot")
+                            .semantics { this.selected = slot == position },
+                        if (slot == position) LpButtonStyle.Primary else LpButtonStyle.Secondary
+                    )
+                }
+            }
+        }
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -209,12 +241,19 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
                         vehicleName(car.definition.id),
                         { carId = car.definition.id },
                         Modifier.testTag("style.car.${car.definition.id}")
+                            .semantics { this.selected = carId == car.definition.id },
+                        if (carId == car.definition.id) {
+                            LpButtonStyle.Primary
+                        } else {
+                            LpButtonStyle.Secondary
+                        }
                     )
                 }
             }
         }
         LazyRow(
             Modifier.testTag("style.items"),
+            state = listState,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(items.size, key = { items[it].id }) { index ->
@@ -231,7 +270,8 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
                         1 -> CharacterArtwork(thumbnail, Modifier.height(100.dp))
                         else -> VehicleArtwork(carId.orEmpty(), customization = thumbnail)
                     }
-                    LpCaption(styleName(candidate.id))
+                    val description = styleName(candidate.id)
+                    LpCaption(description)
                     LpCaption(gameMoney(candidate.priceMinor))
                     LpCaption(
                         stringResource(
@@ -252,28 +292,16 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
                         ),
                         { selected = candidate.id },
                         Modifier.testTag("style.item.${candidate.id}")
-                            .semantics { this.selected = selected == candidate.id },
+                            .semantics {
+                                this.selected = selected == candidate.id
+                                contentDescription = description
+                            },
                         LpButtonStyle.Secondary
                     )
                 }
             }
         }
         if (section == 0) {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                StyleCatalog.positions(item.id).sorted().forEach { slot ->
-                    LpButton(
-                        stringResource(R.string.style_position, slot + 1),
-                        { position = slot },
-                        Modifier.testTag(
-                            "style.slot.$slot"
-                        ).semantics { this.selected = slot == position },
-                        if (slot == position) LpButtonStyle.Primary else LpButtonStyle.Secondary
-                    )
-                }
-            }
             if (owned && item.id in session.customization.layout.values) {
                 LpButton(
                     stringResource(R.string.style_store),

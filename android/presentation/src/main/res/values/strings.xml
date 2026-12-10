@@ -60,4 +60,5 @@
     <string name="puzzle_invalid">No match — the swap was cancelled.</string>
     <string name="puzzle_cell">Row %1$d, column %2$d: %3$s</string>
     <string-array name="puzzle_tiles"><item>Circle</item><item>Diamond</item><item>Star</item><item>Square</item><item>Heart</item><item>Flower</item></string-array>
+    <string name="character_selected">Selected ✓</string>
 </resources>

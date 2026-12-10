@@ -60,4 +60,5 @@
     <string name="puzzle_invalid">Совпадения нет — перестановка отменена.</string>
     <string name="puzzle_cell">Строка %1$d, столбец %2$d: %3$s</string>
     <string-array name="puzzle_tiles"><item>Круг</item><item>Ромб</item><item>Звезда</item><item>Квадрат</item><item>Сердце</item><item>Цветок</item></string-array>
+    <string name="character_selected">Выбрано ✓</string>
 </resources>

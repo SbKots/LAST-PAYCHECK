@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.lastpaycheck.domain.model.CustomizationState
 
-internal fun DrawScope.characterPixels(style: CustomizationState) {
+internal fun DrawScope.characterPixels(style: CustomizationState, sleeping: Boolean = false) {
     val ink = Color(0xFF24343F)
     val skin = when (styleVariant(style.character, "SKIN")) {
         1 -> Color(0xFFF0C9AA)
@@ -60,8 +60,8 @@ internal fun DrawScope.characterPixels(style: CustomizationState) {
     }
     px(11, 9, 3, 1, shade(hair, 0.7f))
     px(19, 9, 3, 1, shade(hair, 0.7f))
-    px(12, 11, 2, 2, ink)
-    px(19, 11, 2, 2, ink)
+    px(12, 11, 2, if (sleeping) 1 else 2, ink)
+    px(19, 11, 2, if (sleeping) 1 else 2, ink)
     px(16, 12, 1, 2, shade(skin, 0.78f))
     when (styleVariant(style.character, "FACE")) {
         1 -> {

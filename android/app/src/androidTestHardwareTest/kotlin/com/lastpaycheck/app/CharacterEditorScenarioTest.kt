@@ -109,6 +109,7 @@ class CharacterEditorScenarioTest {
             assertEquals(money - 1500, ui.saved().player.moneyMinor)
         }
         ui.click("style.slot.3")
+        ui.screenshot("v22-slot-selection-check")
         compose.onNodeWithTag("style.slot.3").assertIsSelected()
         compose.waitForIdle()
         ui.click("style.equip.plant")

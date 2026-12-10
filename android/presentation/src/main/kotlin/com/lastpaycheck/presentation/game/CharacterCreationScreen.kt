@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -45,6 +48,15 @@ internal fun CharacterCreationScreen(
     var category by rememberSaveable { mutableStateOf(StyleKind.HAIR.name) }
     val character = CharacterCreation(name, age.toIntOrNull() ?: 0, appearance)
     val preview = character.customization()
+    val options = StyleCatalog.items.filter { it.kind.name == category && it.priceMinor == 0L }
+    val listState = rememberLazyListState()
+    LaunchedEffect(category, appearance[category]) {
+        listState.animateScrollToItem(
+            options.indexOfFirst {
+                it.id == appearance[category]
+            }.coerceAtLeast(0)
+        )
+    }
     EditorLayout(
         stringResource(R.string.character_create),
         "screen.character_creation",
@@ -98,6 +110,7 @@ internal fun CharacterCreationScreen(
         }
         LazyRow(
             Modifier.testTag("character.items"),
+            state = listState,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(
@@ -113,14 +126,18 @@ internal fun CharacterCreationScreen(
                     )
                     LpCaption(styleName(item.id))
                     val chosen = appearance[category] == item.id
+                    val description = styleName(item.id)
                     LpButton(
                         stringResource(
-                            if (chosen) R.string.style_equipped else R.string.style_preview
+                            if (chosen) R.string.character_selected else R.string.style_preview
                         ),
                         { appearance = HashMap(appearance + (category to item.id)) },
                         Modifier.testTag(
                             "character.item.${item.id}"
-                        ).semantics { selected = chosen },
+                        ).semantics {
+                            selected = chosen
+                            contentDescription = description
+                        },
                         if (chosen) LpButtonStyle.Primary else LpButtonStyle.Secondary
                     )
                 }

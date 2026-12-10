@@ -217,7 +217,7 @@ private fun ShiftPreparation(
             LpCaption(stringResource(R.string.sorting_round))
             BoxCategory.entries.forEach { LpCaption(stringResource(sortLabel(it))) }
         }
-        SectionScene(R.drawable.warehouse) {
+        SectionScene({ WarehouseArtwork(session.customization) }) {
             SectionCard(stringResource(R.string.game_shift_requirements)) {
                 JobDetails(job)
                 Need(

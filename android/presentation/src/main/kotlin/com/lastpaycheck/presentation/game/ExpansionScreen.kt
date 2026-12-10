@@ -108,6 +108,9 @@ internal fun ExpansionScreen(session: GameSession, game: MainViewModel, back: ()
                         )
                     )
                     val claimed = quest.id in progress.claimedQuests
+                    if (quest.rewardExperience > 0) {
+                        LpCaption(stringResource(R.string.work_contract_xp, quest.rewardExperience))
+                    }
                     LpButton(
                         stringResource(if (claimed) R.string.exp_claimed else R.string.exp_claim),
                         {
@@ -207,6 +210,11 @@ internal fun ExpansionScreen(session: GameSession, game: MainViewModel, back: ()
 
 @Composable internal fun goalName(id: String): String = stringResource(
     when (id) {
+        "work-streak" -> R.string.work_contract_streak
+        "work-orders" -> R.string.work_contract_orders
+        "work-double" -> R.string.work_contract_double
+        "work-speed" -> R.string.work_contract_speed
+        "work-promotion" -> R.string.work_contract_promotion
         "boxes" -> R.string.exp_boxes
         "perfect" -> R.string.exp_perfect
         "groceries" -> R.string.exp_groceries
@@ -225,6 +233,11 @@ internal fun ExpansionScreen(session: GameSession, game: MainViewModel, back: ()
 
 @Composable private fun metricName(id: String): String = stringResource(
     when (id) {
+        "workStreak" -> R.string.work_contract_streak
+        "workOrders" -> R.string.work_contract_orders
+        "workDouble" -> R.string.work_contract_double
+        "workSpeed" -> R.string.work_contract_speed
+        "workPromotion" -> R.string.work_contract_promotion
         "boxes" -> R.string.exp_metric_boxes
         "perfect" -> R.string.exp_metric_perfect
         "groceries" -> R.string.exp_metric_groceries

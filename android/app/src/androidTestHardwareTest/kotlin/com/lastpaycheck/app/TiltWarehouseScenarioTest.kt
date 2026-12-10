@@ -36,14 +36,15 @@ class TiltWarehouseScenarioTest {
     @Test fun aTiltHoldModesBackgroundAndRotationPreserveTheActiveShift() {
         val ui = HardwareScenarioUi(compose)
         ui.openExistingOrFirstGame()
+        WorkTestPreparation(ui).prepare()
         ui.motion()
         ui.click("tab.${PresentationR.string.game_work_section}")
         ui.waitFor("screen.work")
         if (ui.exists("pause.resume")) ui.click("pause.resume")
         if (ui.saved().activeActivity !is WorkShift) {
             compose.onNodeWithText(
-                ui.context.getString(PresentationR.string.game_shift_requirements)
-            ).performClick()
+                ui.context.getString(PresentationR.string.game_warehouse_helper)
+            ).performScrollTo().performClick()
             compose.onNodeWithText(
                 ui.context.getString(PresentationR.string.game_start_shift)
             ).performClick()
@@ -156,7 +157,7 @@ class TiltWarehouseScenarioTest {
             listOf(
                 snapshot.id,
                 (snapshot.activeActivity as WorkShift).id,
-                snapshot.player.moneyMinor,
+                snapshot.bank.totalFunds(snapshot.player.moneyMinor),
                 ui.wageCount(),
                 ui.transactions().size
             ).joinToString("|")
@@ -195,7 +196,8 @@ class TiltWarehouseScenarioTest {
         ui.motion()
         ui.readyForTilt()
         var gestures = 0
-        while (ui.saved().activeActivity is WorkShift && gestures < 24) {
+        val deadline = SystemClock.uptimeMillis() + 120_000
+        while (ui.saved().activeActivity is WorkShift && SystemClock.uptimeMillis() < deadline) {
             ui.motion()
             ui.readyForTilt(allowFinished = true)
             val shift = ui.saved().activeActivity as? WorkShift ?: break
@@ -219,7 +221,7 @@ class TiltWarehouseScenarioTest {
         val changes = ui.transactions().drop(checkpoint[4].toInt())
         assertEquals(
             checkpoint[2].toLong() + changes.sumOf { it.amountMinor },
-            final.player.moneyMinor
+            final.bank.totalFunds(final.player.moneyMinor)
         )
         assertEquals(
             result.wageMinor,

@@ -77,7 +77,9 @@ class GameSessionCoordinator(
         }
 
     private suspend fun upgradeAndOpen(snapshot: GameSession): DomainResult<GameSession> {
-        var upgraded = ProgressionEconomy.upgrade(snapshot)
+        var upgraded = com.lastpaycheck.domain.model.WorkBankEconomy.upgrade(
+            ProgressionEconomy.upgrade(snapshot)
+        )
         if (upgraded.scenario.id == "training-rus" &&
             upgraded.scenario.source == com.lastpaycheck.domain.model.CatalogSource.TRAINING &&
             upgraded.expansion.metrics["history-restored"] != 1L
@@ -212,6 +214,7 @@ class GameSessionCoordinator(
             timeMark = now
             val next = transition.session
             val durableEffect = transition.transactions.isNotEmpty() ||
+                snapshot.bank != next.bank ||
                 snapshot.activeActivity?.id != next.activeActivity?.id ||
                 snapshot.lastRentDay != next.lastRentDay || snapshot.status != next.status ||
                 (snapshot.vehicles.race != null && next.vehicles.race == null)

@@ -57,6 +57,9 @@ import kotlinx.serialization.Serializable
  */
 internal object GameRoutes {
     @Serializable
+    data class Bank(val sessionId: String)
+
+    @Serializable
     data class Customization(val sessionId: String)
 
     @Serializable
@@ -189,7 +192,10 @@ fun GameNavigation(
         destination?.hasRoute<GameRoutes.Training>() == true ||
         destination?.hasRoute<GameRoutes.Hero>() == true ||
         destination?.hasRoute<GameRoutes.Fridge>() == true ||
-        destination?.hasRoute<GameRoutes.Statistics>() == true
+        (
+            destination?.hasRoute<GameRoutes.Statistics>() == true ||
+                destination?.hasRoute<GameRoutes.Bank>() == true
+            )
     ) {
         GameLifecycle(game)
     }
@@ -201,6 +207,7 @@ fun GameNavigation(
     }
 
     val currentSession = (state as? MainUiState.Content)?.session
+    GameNotices(currentSession, localizedContext)
     var observedAchievements by remember(currentSession?.id) { mutableStateOf<Set<String>?>(null) }
     LaunchedEffect(currentSession?.expansion?.achievements) {
         val current = currentSession?.expansion?.achievements?.keys ?: return@LaunchedEffect
@@ -512,7 +519,19 @@ fun GameNavigation(
                     }
                     composable<GameRoutes.Statistics> { entry ->
                         val route = entry.toRoute<GameRoutes.Statistics>()
-                        FinanceScreen(route.sessionId, finances, game) { nav.popBackStack() }
+                        FinanceScreen(
+                            route.sessionId,
+                            finances,
+                            game,
+                            { nav.navigate(GameRoutes.Bank(route.sessionId)) },
+                            { nav.popBackStack() }
+                        )
+                    }
+                    composable<GameRoutes.Bank> { entry ->
+                        val route = entry.toRoute<GameRoutes.Bank>()
+                        ProgressRoute(game, route.sessionId, { nav.popBackStack() }) { session ->
+                            BankScreen(session, game) { nav.popBackStack() }
+                        }
                     }
                     composable<GameRoutes.Customization> { entry ->
                         val route = entry.toRoute<GameRoutes.Customization>()
@@ -600,7 +619,10 @@ fun GameNavigation(
                     destination?.hasRoute<GameRoutes.StoreSelection>() == true ||
                     destination?.hasRoute<GameRoutes.Dealership>() == true ||
                     destination?.hasRoute<GameRoutes.Garage>() == true ||
-                    destination?.hasRoute<GameRoutes.Statistics>() == true ||
+                    (
+                        destination?.hasRoute<GameRoutes.Statistics>() == true ||
+                            destination?.hasRoute<GameRoutes.Bank>() == true
+                        ) ||
                     destination?.hasRoute<GameRoutes.Hero>() == true ||
                     destination?.hasRoute<GameRoutes.Progression>() == true ||
                     destination?.hasRoute<GameRoutes.Customization>() == true ||
@@ -615,7 +637,10 @@ fun GameNavigation(
                             destination?.hasRoute<GameRoutes.StoreSelection>() == true ||
                             destination?.hasRoute<GameRoutes.Dealership>() == true ->
                             R.string.game_shop_section
-                        destination?.hasRoute<GameRoutes.Statistics>() == true ->
+                        (
+                            destination?.hasRoute<GameRoutes.Statistics>() == true ||
+                                destination?.hasRoute<GameRoutes.Bank>() == true
+                            ) ->
                             R.string.game_finance_section
                         destination?.hasRoute<GameRoutes.Hero>() == true ||
                             destination?.hasRoute<GameRoutes.Progression>() == true ||

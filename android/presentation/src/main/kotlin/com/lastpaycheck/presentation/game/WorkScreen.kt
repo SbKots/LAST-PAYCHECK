@@ -1,6 +1,8 @@
 package com.lastpaycheck.presentation.game
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,7 +33,10 @@ import com.lastpaycheck.domain.model.Job
 import com.lastpaycheck.domain.model.SessionStatus
 import com.lastpaycheck.domain.model.ShiftResult
 import com.lastpaycheck.domain.model.TiltDirection
+import com.lastpaycheck.domain.model.WorkKind
+import com.lastpaycheck.domain.model.WorkPay
 import com.lastpaycheck.domain.model.WorkShift
+import com.lastpaycheck.domain.model.kind
 import com.lastpaycheck.presentation.R
 import com.lastpaycheck.presentation.hardware.WorkTiltControls
 import com.lastpaycheck.presentation.hardware.WorkTiltViewModel
@@ -92,6 +97,18 @@ internal fun WorkContent(
             }
             if (jobs.isEmpty()) LpBody(stringResource(R.string.game_no_jobs))
             if (effect is GameEffect.ShiftFinished) ShiftSummary(effect.result)
+            SectionCard(stringResource(R.string.work_records)) {
+                LpCaption(
+                    stringResource(
+                        R.string.work_record_values,
+                        session.workRecords.shifts,
+                        session.workRecords.mostCorrect,
+                        gameMoney(session.workRecords.highestWageMinor),
+                        session.workRecords.bestStreak,
+                        session.workRecords.fewestErrors?.toString().orEmpty()
+                    )
+                )
+            }
             jobs.forEach { entry ->
                 JobListCard(entry, session.player.level) {
                     selectedId = entry.id
@@ -152,19 +169,19 @@ private fun JobListCard(job: Job, playerLevel: Int, onClick: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(LpSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                LpCaption(stringResource(R.string.game_pay_and_bonus), Modifier.weight(1f))
+                LpCaption(stringResource(R.string.work_rates_label), Modifier.weight(1f))
                 Text(
                     text = stringResource(
-                        R.string.game_job_rates,
+                        R.string.work_rates,
                         gameAmount(job.basePayMinor),
-                        gameAmount(job.bonusCapMinor)
+                        gameAmount(WorkPay.basePremium(job))
                     ),
                     color = colors.accent,
                     style = MaterialTheme.typography.labelLarge
                 )
             }
             LpCaption(stringResource(R.string.game_job_duration, job.durationHours))
-            LpCaption(stringResource(R.string.game_job_plan, minOf(24, job.plan)))
+            LpCaption(stringResource(R.string.sorting_round))
             LpCaption(stringResource(R.string.game_job_energy, job.extraEnergyPerHour))
         }
     }
@@ -229,20 +246,15 @@ private fun blockedJob(session: GameSession, job: Job): Int? = when {
 private fun JobDetails(job: Job) {
     LpCaption(
         stringResource(
-            R.string.game_base_pay,
+            R.string.work_base_pay,
             gameMoney(job.basePayMinor),
-            gameMoney(job.bonusCapMinor)
+            gameMoney(WorkPay.basePremium(job))
         ),
         color = LastPaycheckTheme.colors.accent
     )
-    LpCaption(
-        stringResource(
-            R.string.game_shift_conditions,
-            job.durationHours,
-            minOf(24, job.plan),
-            job.extraEnergyPerHour
-        )
-    )
+    LpCaption(stringResource(R.string.sorting_round))
+    LpCaption(stringResource(R.string.game_job_duration, job.durationHours))
+    LpCaption(stringResource(R.string.game_job_energy, job.extraEnergyPerHour))
     LpCaption(stringResource(R.string.game_level_required, job.requiredLevel))
 }
 
@@ -297,10 +309,52 @@ private fun ActiveShift(
         WorkTiltControls(tilt, shift, !session.clock.isPaused, enabled && ready) {
             game.placeTilt(session.id, it.boxId, it.zone, it.operationId)
         }
+        if (shift.work.version > 0) {
+            LpBody(
+                stringResource(
+                    R.string.work_combo,
+                    shift.work.streak,
+                    gameAmount(shift.work.multiplierPercent.toLong()),
+                    gameMoney(WorkPay.preview(shift, "veteran" in session.expansion.achievements))
+                ),
+                Modifier.testTag("work.combo")
+            )
+            when (shift.kind) {
+                WorkKind.ORDERS -> SectionCard(stringResource(R.string.work_orders)) {
+                    LpCaption(stringResource(R.string.work_order_hint, shift.work.completedOrders))
+                    shift.work.order.forEachIndexed { index, item ->
+                        LpBody(
+                            (if (index < shift.work.orderPosition) "✓ " else "□ ") +
+                                stringResource(sortLabel(item))
+                        )
+                    }
+                }
+                WorkKind.STREAMS -> SectionCard(stringResource(R.string.work_streams)) {
+                    LpCaption(
+                        stringResource(
+                            R.string.work_queue_hint,
+                            shift.work.queue.size,
+                            shift.work.overflow
+                        )
+                    )
+                    shift.work.queue.forEach { box ->
+                        LpBody(
+                            (if (box.id in shift.work.priorityIds) "! " else "• ") +
+                                stringResource(sortLabel(box.category))
+                        )
+                    }
+                }
+                WorkKind.SORTING -> LpCaption(stringResource(R.string.work_speed_hint))
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(LpSpacing.sm)) {
             ShiftMetric(
                 R.string.game_shift_correct,
-                "${shift.correct} / ${shift.targetBoxes}",
+                if (shift.work.version > 0) {
+                    shift.correct.toString()
+                } else {
+                    "${shift.correct} / ${shift.targetBoxes}"
+                },
                 Modifier.weight(1f)
             )
             ShiftMetric(R.string.game_shift_errors, shift.errors.toString(), Modifier.weight(1f))
@@ -320,16 +374,24 @@ private fun ActiveShift(
                 Modifier.weight(1.4f)
             )
         }
-        LpCaption(
-            stringResource(
-                R.string.sorting_progress,
-                shift.processedBoxIds.size,
-                shift.targetBoxes
+        if (shift.work.version == 0) {
+            LpCaption(
+                stringResource(
+                    R.string.sorting_progress,
+                    shift.processedBoxIds.size,
+                    shift.targetBoxes
+                )
             )
-        )
+        }
         LinearProgressIndicator(
             progress = {
-                (shift.processedBoxIds.size.toFloat() / shift.targetBoxes).coerceIn(
+                (
+                    if (shift.work.version > 0) {
+                        shift.remainingGameMillis.toFloat() / (shift.job.durationHours * 3_600_000L)
+                    } else {
+                        shift.processedBoxIds.size.toFloat() / shift.targetBoxes
+                    }
+                    ).coerceIn(
                     0f,
                     1f
                 )
@@ -339,19 +401,21 @@ private fun ActiveShift(
         )
         SectionCard(stringResource(R.string.game_current_box)) {
             val category = shift.selectedBox.category
-            Text(
-                text = when (category) {
-                    BoxCategory.FOOD -> "■ A"
-                    BoxCategory.FRAGILE -> "◆ B"
-                    BoxCategory.GENERAL -> "● C"
-                },
-                style = MaterialTheme.typography.displayLarge,
-                color = when (category) {
-                    BoxCategory.FOOD -> LastPaycheckTheme.colors.primary
-                    BoxCategory.FRAGILE -> LastPaycheckTheme.colors.accent
-                    BoxCategory.GENERAL -> MaterialTheme.colorScheme.onSurface
-                }
-            )
+            Crossfade(shift.selectedBox, animationSpec = tween(120), label = "cargo") { cargo ->
+                Text(
+                    text = when (cargo.category) {
+                        BoxCategory.FOOD -> "■ A"
+                        BoxCategory.FRAGILE -> "◆ B"
+                        BoxCategory.GENERAL -> "● C"
+                    },
+                    style = MaterialTheme.typography.displayLarge,
+                    color = when (category) {
+                        BoxCategory.FOOD -> LastPaycheckTheme.colors.primary
+                        BoxCategory.FRAGILE -> LastPaycheckTheme.colors.accent
+                        BoxCategory.GENERAL -> MaterialTheme.colorScheme.onSurface
+                    }
+                )
+            }
             LpBody(
                 stringResource(R.string.sorting_box, stringResource(sortLabel(category))),
                 Modifier.testTag("work.box")

@@ -19,7 +19,8 @@ data class ProgressGoal(
     val metric: String,
     val target: Long,
     val rewardMinor: Long = 0,
-    val rewardItemId: String? = null
+    val rewardItemId: String? = null,
+    val rewardExperience: Int = 0
 ) {
     fun status(progress: ExpansionProgress): QuestStatus = when {
         id in progress.claimedQuests -> QuestStatus.CLAIMED
@@ -40,7 +41,12 @@ object QuickQuests {
         ProgressGoal("race", "races", 1, 1_000),
         ProgressGoal("tokens", "tokens", 5, 1_000),
         ProgressGoal("income", "income", 20_000, 1_500),
-        ProgressGoal("upgrade", "upgrades", 1, 1_000)
+        ProgressGoal("upgrade", "upgrades", 1, 1_000),
+        ProgressGoal("work-streak", "workStreak", 15, 500, rewardExperience = 10),
+        ProgressGoal("work-orders", "workOrders", 3, 800, rewardExperience = 15),
+        ProgressGoal("work-double", "workDouble", 1, 800, "hat_cap", 10),
+        ProgressGoal("work-speed", "workSpeed", 1, 500, rewardExperience = 10),
+        ProgressGoal("work-promotion", "workPromotion", 1, 1_000, rewardExperience = 15)
     )
 }
 

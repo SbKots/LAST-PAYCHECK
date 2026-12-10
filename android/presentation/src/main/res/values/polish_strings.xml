@@ -6,7 +6,7 @@
     <string name="finance_preserved">Your saved game has been kept. Try loading the financial journal again.</string>
     <string name="sorting_title">Match the mark</string>
     <string name="sorting_intro">Read the mark on the box. Choose the zone with the same letter and symbol, then place the box. A wrong zone counts as an error.</string>
-    <string name="sorting_round">24 boxes · 90-second limit. Tap a category to sort immediately. Faster choices finish the shift sooner.</string>
+    <string name="sorting_round">90 real seconds. Sort as many boxes as you can; tap a category to dispatch immediately.</string>
     <string name="sorting_box">%1$s</string>
     <string name="sorting_food">A ■ Food</string>
     <string name="sorting_fragile">B ◆ Fragile</string>

@@ -22,9 +22,9 @@ class VehicleActions(
     private val abandon: AbandonRaceUseCase
 ) {
     suspend fun execute(key: OperationKey, action: VehicleAction) = when (action) {
-        is VehicleAction.Buy -> buy(key, action.modelId)
+        is VehicleAction.Buy -> buy(key, action.modelId, action.source)
         is VehicleAction.Select -> select(key, action.modelId)
-        is VehicleAction.Upgrade -> upgrade(key, action.modelId, action.part)
+        is VehicleAction.Upgrade -> upgrade(key, action.modelId, action.part, action.source)
         is VehicleAction.Repair -> repair(key, action.modelId)
         is VehicleAction.StartRace -> start(key, action.eventId)
         is VehicleAction.Drive -> drive(key, action.raceId, action.laneDelta, action.braking)

@@ -5,6 +5,7 @@ import com.lastpaycheck.domain.engine.GameSessionCoordinator
 import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.GameError
 import com.lastpaycheck.domain.model.OperationKey
+import com.lastpaycheck.domain.model.PaymentSource
 import com.lastpaycheck.domain.model.VehicleAction
 import com.lastpaycheck.domain.model.VehicleUpgrade
 import com.lastpaycheck.domain.model.failure
@@ -26,11 +27,15 @@ class BuyVehicleUseCase(
     private val catalog: GetVehicleCatalogUseCase,
     private val coordinator: GameSessionCoordinator
 ) {
-    suspend operator fun invoke(key: OperationKey, modelId: String) = coordinator.submit(key) {
+    suspend operator fun invoke(
+        key: OperationKey,
+        modelId: String,
+        source: PaymentSource = PaymentSource.CASH
+    ) = coordinator.submit(key) {
         if (modelId.isBlank()) {
             failure(GameError.InvalidInput("modelId"))
         } else {
-            catalog().map { GameCommand.Vehicle(VehicleAction.Buy(modelId), it) }
+            catalog().map { GameCommand.Vehicle(VehicleAction.Buy(modelId, source), it) }
         }
     }
 }
@@ -50,14 +55,20 @@ class SelectActiveVehicleUseCase(private val coordinator: GameSessionCoordinator
  * enforce the level cap; UI must not pre-subtract money or change the upgrade map.
  */
 class UpgradeVehicleUseCase(private val coordinator: GameSessionCoordinator) {
-    suspend operator fun invoke(key: OperationKey, modelId: String, part: VehicleUpgrade) =
-        coordinator.submit(key) {
-            if (modelId.isBlank()) {
-                failure(GameError.InvalidInput("modelId"))
-            } else {
-                DomainResult.Success(GameCommand.Vehicle(VehicleAction.Upgrade(modelId, part)))
-            }
+    suspend operator fun invoke(
+        key: OperationKey,
+        modelId: String,
+        part: VehicleUpgrade,
+        source: PaymentSource = PaymentSource.CASH
+    ) = coordinator.submit(key) {
+        if (modelId.isBlank()) {
+            failure(GameError.InvalidInput("modelId"))
+        } else {
+            DomainResult.Success(
+                GameCommand.Vehicle(VehicleAction.Upgrade(modelId, part, source))
+            )
         }
+    }
 }
 
 /**

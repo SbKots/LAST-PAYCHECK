@@ -69,7 +69,7 @@ class GameplayResizeTest {
         val ui = HardwareScenarioUi(compose)
         check(
             shell("getprop ro.boot.qemu.avd_name") in
-                setOf("Practice23_Phone", "Practice23_Tablet")
+                setOf("Practice23_Phone", "Practice23_Tablet", "Practice21_Phone")
         )
         ui.openExistingOrFirstGame()
         if (!ui.exists("pause.notice")) {

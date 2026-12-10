@@ -46,12 +46,13 @@ internal fun FinanceScreen(
     sessionId: String,
     viewModel: FinanceViewModel,
     game: MainViewModel,
+    onBank: () -> Unit,
     onBack: () -> Unit
 ) {
     val result by viewModel.state.collectAsStateWithLifecycle()
     val gameState by game.state.collectAsStateWithLifecycle()
     val live = (gameState.forSession(sessionId) as? MainUiState.Content)?.session
-    LaunchedEffect(sessionId, live?.player?.moneyMinor, live?.clock?.day) {
+    LaunchedEffect(sessionId, live?.player?.moneyMinor, live?.clock?.day, live?.bank) {
         viewModel.load(sessionId)
     }
     var filter by rememberSaveable { mutableIntStateOf(0) }
@@ -64,6 +65,11 @@ internal fun FinanceScreen(
         { GameBackButton(onBack) },
         screenTag = "screen.finances"
     ) {
+        LpButton(
+            stringResource(R.string.bank_title),
+            onBank,
+            Modifier.fillMaxWidth().testTag("finance.bank")
+        )
         when (val current = result) {
             null -> GameLoading()
             is DomainResult.Failure -> SectionCard(stringResource(R.string.finance_unavailable)) {
@@ -73,6 +79,38 @@ internal fun FinanceScreen(
             is DomainResult.Success -> overview?.let { data ->
                 SectionCard(stringResource(R.string.progress_balance)) {
                     MoneyValue(data.session.player.moneyMinor, Modifier.testTag("finance.balance"))
+                    LpCaption(
+                        stringResource(
+                            R.string.bank_cash,
+                            gameMoney(data.session.player.moneyMinor)
+                        )
+                    )
+                    LpCaption(
+                        stringResource(
+                            R.string.bank_account,
+                            gameMoney(data.session.bank.balanceMinor)
+                        )
+                    )
+                    LpCaption(
+                        stringResource(
+                            R.string.bank_total,
+                            gameMoney(data.session.bank.totalFunds(data.session.player.moneyMinor))
+                        )
+                    )
+                    LpCaption(
+                        stringResource(R.string.bank_debt, gameMoney(data.session.bank.debtMinor))
+                    )
+                    LpCaption(
+                        stringResource(
+                            R.string.bank_net,
+                            gameMoney(
+                                data.session.bank.netWorth(
+                                    data.session.player.moneyMinor,
+                                    data.session.player.rentDebtMinor
+                                )
+                            )
+                        )
+                    )
                     LpCaption(
                         stringResource(
                             R.string.progress_debt,
@@ -150,6 +188,9 @@ private fun MoneyValue(amount: Long, modifier: Modifier = Modifier) {
 }
 
 private fun transactionLabel(category: TransactionCategory): Int = when (category) {
+    TransactionCategory.LOAN_RECEIVED -> R.string.bank_loan_received
+    TransactionCategory.LOAN_PRINCIPAL -> R.string.bank_principal
+    TransactionCategory.LOAN_INTEREST -> R.string.bank_interest
     TransactionCategory.REWARD -> R.string.exp_reward
     TransactionCategory.FURNITURE -> R.string.style_furniture
     TransactionCategory.COSMETIC -> R.string.style_character

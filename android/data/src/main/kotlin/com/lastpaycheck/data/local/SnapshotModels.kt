@@ -302,10 +302,14 @@ internal data class StoredGameSession(
     val lastShiftResult: StoredShiftResult?,
     val vehicles: StoredVehicles = StoredVehicles(),
     val expansion: StoredExpansion = StoredExpansion(),
-    val customization: StoredCustomization = StoredCustomization()
+    val customization: StoredCustomization = StoredCustomization(),
+    val bank: StoredBank = StoredBank(),
+    val workRecords: StoredWorkRecords = StoredWorkRecords()
 )
 
 internal fun GameSession.toStored() = StoredGameSession(
+    bank = bank.toStoredBank(),
+    workRecords = workRecords.toStoredRecords(),
     id = id,
     catalogVersion = catalogVersion,
     player = player.toStored(),
@@ -339,6 +343,8 @@ internal fun GameSession.toStored() = StoredGameSession(
 )
 
 internal fun StoredGameSession.toDomain() = GameSession(
+    bank = bank.toBank(),
+    workRecords = workRecords.toWorkRecords(),
     id = id,
     catalogVersion = catalogVersion,
     player = player.toDomain(),
@@ -386,7 +392,8 @@ internal sealed interface StoredActivity {
         val boxPosition: Double,
         val targetBoxes: Int = job.plan,
         val compact: Boolean = false,
-        val boxReadyAtGameMillis: Long = 0
+        val boxReadyAtGameMillis: Long = 0,
+        val work: StoredWorkProgress = StoredWorkProgress()
     ) : StoredActivity
 
     @Serializable
@@ -426,7 +433,8 @@ private fun Activity.toStored(): StoredActivity = when (this) {
         boxPosition,
         targetBoxes,
         compact,
-        boxReadyAtGameMillis
+        boxReadyAtGameMillis,
+        work.toStoredWork()
     )
     is TimedActivity.Food -> StoredActivity.Food(id, product.toStored(), remainingGameMillis)
     is TimedActivity.Sleep -> StoredActivity.Sleep(id, remainingGameMillis)
@@ -446,7 +454,8 @@ private fun StoredActivity.toDomain(): Activity = when (this) {
         boxPosition,
         targetBoxes,
         compact,
-        boxReadyAtGameMillis
+        boxReadyAtGameMillis,
+        work.toWork()
     )
     is StoredActivity.Food -> TimedActivity.Food(id, product.toDomain(), remainingGameMillis)
     is StoredActivity.Sleep -> TimedActivity.Sleep(id, remainingGameMillis)

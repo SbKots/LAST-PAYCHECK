@@ -1,11 +1,14 @@
 package com.lastpaycheck.domain.engine
 
+import com.lastpaycheck.domain.model.BankEntry
+import com.lastpaycheck.domain.model.BankEntryKind
 import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.GameError
 import com.lastpaycheck.domain.model.GameSession
 import com.lastpaycheck.domain.model.GameTransition
 import com.lastpaycheck.domain.model.OperationKey
 import com.lastpaycheck.domain.model.OwnedVehicle
+import com.lastpaycheck.domain.model.PaymentSource
 import com.lastpaycheck.domain.model.RaceOutcome
 import com.lastpaycheck.domain.model.RaceRecord
 import com.lastpaycheck.domain.model.RaceResult
@@ -42,13 +45,38 @@ internal class VehicleRules {
         var cars = progress.garage
         var next = progress
         var money = session.player.moneyMinor
+        var bankBalance = session.bank.balanceMinor
+        var bankEntries = session.bank.entries
+        val bankPayment = when (action) {
+            is VehicleAction.Buy -> action.source == PaymentSource.BANK
+            is VehicleAction.Upgrade -> action.source == PaymentSource.BANK
+            else -> false
+        }
+        if (bankPayment && !session.bank.opened) {
+            return failure(
+                GameError.InvalidInput("bankClosed")
+            )
+        }
         fun charge(amount: Long, category: TransactionCategory): Boolean {
-            if (amount > money) return false
-            money -= amount
+            if (amount > if (bankPayment) bankBalance else money) return false
+            if (bankPayment) bankBalance -= amount else money -= amount
+            if (bankPayment) {
+                bankEntries = (
+                    bankEntries + BankEntry(
+                        "${key.id}:purchase",
+                        session.clock.gameMillis, BankEntryKind.PURCHASE, amount
+                    )
+                    ).takeLast(200)
+            }
             ledger.record(session, category, -amount)
             return true
         }
-        fun insufficient(amount: Long) = failure(GameError.InsufficientFunds(amount, money))
+        fun insufficient(amount: Long) = failure(
+            GameError.InsufficientFunds(
+                amount,
+                if (bankPayment) bankBalance else money
+            )
+        )
         fun car(id: String) = cars.find { it.definition.id == id }
         when (action) {
             is VehicleAction.Buy -> {
@@ -156,6 +184,7 @@ internal class VehicleRules {
         return DomainResult.Success(
             GameTransition(
                 session.copy(
+                    bank = session.bank.copy(balanceMinor = bankBalance, entries = bankEntries),
                     player = session.player.copy(moneyMinor = money),
                     vehicles = next.copy(garage = cars)
                 ),

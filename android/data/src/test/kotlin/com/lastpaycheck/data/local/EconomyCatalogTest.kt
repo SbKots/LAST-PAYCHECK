@@ -15,7 +15,12 @@ class EconomyCatalogTest {
         val current = (repository.get() as DomainResult.Success).value
         assertTrue(old.isValid())
         assertTrue(current.isValid())
-        assertEquals("training-2", repository.getVersion())
+        assertEquals("training-3", repository.getVersion())
+        val previous = (repository.get("training-2") as DomainResult.Success).value
+        assertEquals(
+            old.courses.map { it.experienceGain },
+            previous.courses.map { it.experienceGain }
+        )
         assertEquals(400L, old.jobs.first().basePayMinor)
         assertEquals(5_000L, old.products.first().basePriceMinor)
         assertEquals(10_000L, old.initial.dailyRentMinor)
@@ -24,7 +29,7 @@ class EconomyCatalogTest {
         assertEquals(2_000L, current.initial.dailyRentMinor)
         assertEquals(old.jobs.map { it.id }, current.jobs.map { it.id })
         assertEquals(
-            old.courses.map { it.experienceGain },
+            old.courses.map { 35 },
             current.courses.map { it.experienceGain }
         )
         assertTrue(repository.get("unavailable") is DomainResult.Failure)

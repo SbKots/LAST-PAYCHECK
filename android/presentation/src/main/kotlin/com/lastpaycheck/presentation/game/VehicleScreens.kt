@@ -21,6 +21,7 @@ import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.GameError
 import com.lastpaycheck.domain.model.GameSession
 import com.lastpaycheck.domain.model.OwnedVehicle
+import com.lastpaycheck.domain.model.PaymentSource
 import com.lastpaycheck.domain.model.RaceDefinition
 import com.lastpaycheck.domain.model.RaceOutcome
 import com.lastpaycheck.domain.model.VehicleAction
@@ -233,10 +234,24 @@ internal fun VehicleDetailScreen(
                 }
                 blocked?.let { LpCaption(stringResource(it), Modifier.testTag("vehicle.blocked")) }
                 LpButton(
-                    stringResource(R.string.vehicle_buy),
+                    stringResource(R.string.bank_buy_cash),
                     { confirm(VehicleAction.Buy(modelId), definition.priceMinor) },
                     Modifier.fillMaxWidth().testTag("vehicle.buy.$modelId"),
                     enabled = blocked == null
+                )
+                LpButton(
+                    stringResource(R.string.bank_buy_account),
+                    {
+                        confirm(
+                            VehicleAction.Buy(modelId, PaymentSource.BANK),
+                            definition.priceMinor
+                        )
+                    },
+                    Modifier.fillMaxWidth().testTag("vehicle.buy.bank.$modelId"),
+                    enabled = session.bank.opened &&
+                        session.bank.balanceMinor >= definition.priceMinor &&
+                        !busy && !session.clock.isPaused && session.activeActivity == null &&
+                        session.vehicles.race == null
                 )
             } else {
                 LpBody(stringResource(R.string.vehicle_condition, owned.condition))
@@ -287,6 +302,19 @@ internal fun VehicleDetailScreen(
                         enabled = level < 3 && !busy && !session.clock.isPaused &&
                             session.player.moneyMinor >= it.upgradePrice(part)
                     )
+                    LpButton(
+                        stringResource(R.string.bank_buy_account),
+                        {
+                            confirm(
+                                VehicleAction.Upgrade(modelId, part, PaymentSource.BANK),
+                                it.upgradePrice(part)
+                            )
+                        },
+                        Modifier.fillMaxWidth(),
+                        enabled = level < 3 && !busy && !session.clock.isPaused &&
+                            session.bank.opened &&
+                            session.bank.balanceMinor >= it.upgradePrice(part)
+                    )
                 }
             }
         }
@@ -295,7 +323,15 @@ internal fun VehicleDetailScreen(
     pending?.let { action ->
         GameConfirmation(
             stringResource(R.string.vehicle_confirmation),
-            vehicleName(modelId) + " · " + gameMoney(price),
+            vehicleName(modelId) + " · " + gameMoney(price) + " · " + stringResource(
+                if ((action is VehicleAction.Buy && action.source == PaymentSource.BANK) ||
+                    (action is VehicleAction.Upgrade && action.source == PaymentSource.BANK)
+                ) {
+                    R.string.bank_buy_account
+                } else {
+                    R.string.bank_buy_cash
+                }
+            ),
             stringResource(R.string.vehicle_confirm),
             { pending = null },
             {

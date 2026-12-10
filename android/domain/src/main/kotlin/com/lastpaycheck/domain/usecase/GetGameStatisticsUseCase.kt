@@ -37,9 +37,12 @@ class GetGameStatisticsUseCase(private val repository: GameSessionRepository) {
         val ids = mutableSetOf<String>()
         val categories = mutableMapOf<TransactionCategory, Long>()
         for (record in records) {
+            val financing = record.category == TransactionCategory.LOAN_RECEIVED ||
+                record.category == TransactionCategory.LOAN_PRINCIPAL
             val isIncome = record.category == TransactionCategory.WAGE ||
                 record.category == TransactionCategory.RACE_PRIZE ||
-                record.category == TransactionCategory.REWARD
+                record.category == TransactionCategory.REWARD ||
+                record.category == TransactionCategory.LOAN_RECEIVED
             val validTime = record.gameMillis in 0..session.clock.gameMillis
             if (record.sessionId != session.id || !validTime ||
                 record.id.isBlank() || !ids.add(record.id) || record.operationId.isBlank() ||
@@ -47,9 +50,9 @@ class GetGameStatisticsUseCase(private val repository: GameSessionRepository) {
             ) {
                 return invalidSnapshot()
             }
-            if (isIncome) {
+            if (!financing && isIncome) {
                 income = Math.addExact(income, record.amountMinor)
-            } else {
+            } else if (!financing) {
                 expense = Math.subtractExact(expense, record.amountMinor)
             }
             categories[record.category] = Math.addExact(

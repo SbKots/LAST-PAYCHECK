@@ -28,8 +28,9 @@ val LocalContentHeight = staticCompositionLocalOf { 420.dp }
 @Composable
 fun gameWindow(): GameWindow {
     val windowContext = LocalActivity.current ?: LocalContext.current
-    val widthClass = CompositionLocalProvider(LocalContext provides windowContext) {
-        currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
+    var widthClass: WindowWidthSizeClass = WindowWidthSizeClass.COMPACT
+    CompositionLocalProvider(LocalContext provides windowContext) {
+        widthClass = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass
     }
     return when (widthClass) {
         WindowWidthSizeClass.EXPANDED -> GameWindow.Expanded

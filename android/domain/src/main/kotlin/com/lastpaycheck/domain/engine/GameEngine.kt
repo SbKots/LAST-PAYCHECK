@@ -41,6 +41,7 @@ class GameEngine(
     private val needs = NeedsPolicy()
     private val rent = RentPolicy(prices)
     private val vehicles = VehicleRules()
+    private val work = WorkRules(random)
 
     internal fun handle(
         session: GameSession,
@@ -54,6 +55,7 @@ class GameEngine(
             return failure(GameError.Busy)
         }
         when (command) {
+            is GameCommand.Bank -> BankRules.handle(session, key, command.action, ledger)
             is GameCommand.Expansion -> ExpansionRules.handle(session, command.action, ledger)
             is GameCommand.Vehicle -> vehicles.handle(session, key, command, ledger)
             is GameCommand.Buy -> buy(session, command, ledger)
@@ -144,6 +146,7 @@ class GameEngine(
                     }
                 }
             }
+            current = work.advance(BankRules.advance(current, ledger))
             val ending = current.activeActivity
             if (ending?.remainingGameMillis == 0L) {
                 val completed = completeActivity(current, ending, ledger)
@@ -215,17 +218,18 @@ class GameEngine(
         if (session.player.needs.energyUnits == 0L) return failure(GameError.InsufficientEnergy)
         return availableJob(session, jobId, jobs).flatMap { job ->
             val (box, state) = nextBox(session.randomState, shiftId, 0)
+            val initial =
+                WorkShift(shiftId, job, box, targetBoxes = minOf(24, job.plan), compact = true)
+            val (shift, nextState) = if (job.id.startsWith("warehouse-")) {
+                work.initialize(initial, state, session.clock.gameMillis)
+            } else {
+                initial to state
+            }
             transition(
                 session.copy(
                     player = session.player.copy(selectedJobId = job.id),
-                    activeActivity = WorkShift(
-                        shiftId,
-                        job,
-                        box,
-                        targetBoxes = minOf(24, job.plan),
-                        compact = true
-                    ),
-                    randomState = state
+                    activeActivity = shift,
+                    randomState = nextState
                 )
             )
         }
@@ -260,6 +264,9 @@ class GameEngine(
             }
             if (shift.compact && session.clock.gameMillis < shift.boxReadyAtGameMillis) {
                 return@withShift failure(GameError.Busy)
+            }
+            if (shift.work.version > 0) {
+                return@withShift DomainResult.Success(work.place(session, shift, command.zone))
             }
             val correct = shift.selectedBox.category == command.zone
             val processed = shift.processedBoxIds + command.boxId
@@ -317,7 +324,27 @@ class GameEngine(
         ledger.record(session, TransactionCategory.WAGE, result.wageMinor)
         ledger.record(session, TransactionCategory.DEBT_PAYMENT, -result.debtPaidMinor)
         return GameTransition(
-            session.copy(player = player, activeActivity = null, lastShiftResult = result),
+            session.copy(
+                player = player,
+                activeActivity = null,
+                lastShiftResult = result,
+                workRecords = session.workRecords.let { records ->
+                    if (shift.work.version > 0 && shift.remainingGameMillis > 0) {
+                        records
+                    } else {
+                        records.copy(
+                            shifts = Math.addExact(records.shifts, 1),
+                            mostCorrect = maxOf(records.mostCorrect, shift.correct),
+                            highestWageMinor = maxOf(records.highestWageMinor, result.wageMinor),
+                            bestStreak = maxOf(records.bestStreak, shift.work.peakStreak),
+                            fewestErrors = minOf(
+                                records.fewestErrors ?: Int.MAX_VALUE,
+                                shift.errors
+                            )
+                        )
+                    }
+                }
+            ),
             ledger.transactions,
             GameEffect.ShiftFinished(result)
         )

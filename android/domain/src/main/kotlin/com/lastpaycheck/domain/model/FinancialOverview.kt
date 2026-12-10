@@ -10,7 +10,8 @@ data class FinancialOverview(
             val last = session.clock.day
             return (maxOf(1, last - 6)..last).map { day ->
                 val later = transactions.filter { it.gameMillis / GAME_DAY_MILLIS + 1 > day }
-                day to later.fold(session.player.moneyMinor) { balance, transaction ->
+                val available = session.bank.totalFunds(session.player.moneyMinor)
+                day to later.fold(available) { balance, transaction ->
                     Math.subtractExact(balance, transaction.amountMinor)
                 }
             }

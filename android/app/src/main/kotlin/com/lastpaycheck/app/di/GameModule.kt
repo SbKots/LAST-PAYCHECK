@@ -72,6 +72,10 @@ object GameModule {
         com.lastpaycheck.domain.usecase.ExpansionUseCase(coordinator)
 
     @Provides
+    fun bank(coordinator: GameSessionCoordinator) =
+        com.lastpaycheck.domain.usecase.BankUseCase(coordinator)
+
+    @Provides
     fun rename(coordinator: GameSessionCoordinator) = RenameCharacterUseCase(coordinator)
 
     @Provides

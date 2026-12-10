@@ -91,7 +91,10 @@ class ProgressionEconomyTest {
         assertEquals(old, store.persisted)
         store.writeError = null
         assertTrue(ContinueGameUseCase(coordinator)() is DomainResult.Success)
-        assertEquals(ProgressionEconomy.VERSION, store.persisted!!.catalogVersion)
+        assertEquals(
+            com.lastpaycheck.domain.model.WorkBankEconomy.VERSION,
+            store.persisted!!.catalogVersion
+        )
         val writes = store.writes
         ContinueGameUseCase(coordinator)()
         assertEquals(writes, store.writes)

@@ -20,7 +20,8 @@ data class WorkShift(
     val boxPosition: Double = 0.0,
     val targetBoxes: Int = job.plan,
     val compact: Boolean = false,
-    val boxReadyAtGameMillis: Long = 0
+    val boxReadyAtGameMillis: Long = 0,
+    val work: WorkProgress = WorkProgress()
 ) : Activity
 
 sealed interface TimedActivity : Activity {
@@ -57,7 +58,8 @@ sealed interface ActivityRequest {
 internal fun Activity.isValid(): Boolean {
     if (id.isBlank() || remainingGameMillis <= 0) return false
     return when (this) {
-        is WorkShift -> job.isValid() &&
+        is WorkShift -> work.isValid() && work.streak <= correct && work.peakStreak <= correct &&
+            job.isValid() &&
             remainingGameMillis <= job.durationHours * GAME_HOUR_MILLIS &&
             correct >= 0 && errors >= 0 && targetBoxes in 1..job.plan &&
             boxReadyAtGameMillis >= 0 &&

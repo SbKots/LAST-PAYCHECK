@@ -70,15 +70,34 @@ internal object ExpansionRules {
             }
         }
         val effect = transition.effect
+        val shiftProgress = (next.activeActivity as? WorkShift)?.work
+        if (shiftProgress != null) {
+            metrics["workStreak"] = maxOf(
+                metrics["workStreak"] ?: 0, shiftProgress.peakStreak.toLong()
+            )
+            metrics["workOrders"] = maxOf(
+                metrics["workOrders"] ?: 0,
+                shiftProgress.peakOrderStreak.toLong()
+            )
+            val active = next.activeActivity as WorkShift
+            if (active.correct >= 10 && active.job.durationHours * GAME_HOUR_MILLIS -
+                active.remainingGameMillis <= active.job.durationHours * GAME_HOUR_MILLIS / 9
+            ) {
+                add("workSpeed", 1)
+            }
+        }
+        add("workPromotion", (next.player.level - before.player.level).toLong())
         if (effect is GameEffect.Placement && effect.correct) add("boxes", 1)
         if (effect is GameEffect.ShiftFinished) {
             val shift = before.activeActivity as? WorkShift
             val full = shift != null && (
-                effect.result.correct + effect.result.errors >= shift.targetBoxes ||
+                shift.work.version == 0 &&
+                    effect.result.correct + effect.result.errors >= shift.targetBoxes ||
                     effect.result.workedGameMillis >= shift.job.durationHours * GAME_HOUR_MILLIS
                 )
             if (full) {
                 add("shifts", 1)
+                if ((shift?.work?.streak ?: 0) >= 15) add("workDouble", 1)
                 if (effect.result.errors == 0 && effect.result.correct > 0) add("perfect", 1)
             }
         }
@@ -152,6 +171,11 @@ internal object ExpansionRules {
                     return failure(GameError.InvalidInput("quest"))
                 }
                 reward = quest.rewardMinor
+                next = next.copy(
+                    player = next.player.copy(
+                        experience = Math.addExact(next.player.experience, quest.rewardExperience)
+                    )
+                )
                 next = next.copy(
                     customization = next.customization.copy(
                         owned = next.customization.owned + listOfNotNull(quest.rewardItemId)

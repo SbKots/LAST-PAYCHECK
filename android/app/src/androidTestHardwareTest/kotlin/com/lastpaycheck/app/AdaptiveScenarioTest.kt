@@ -66,7 +66,7 @@ class AdaptiveScenarioTest {
         val avd = android.os.ParcelFileDescriptor.AutoCloseInputStream(
             automation.executeShellCommand("getprop ro.boot.qemu.avd_name")
         ).bufferedReader().use { it.readText().trim() }
-        check(avd in setOf("Practice23_Phone", "Practice23_Tablet"))
+        check(avd in setOf("Practice23_Phone", "Practice23_Tablet", "Practice21_Phone"))
         val repository = LocalPersistence(context).sessions
         when (val loaded = repository.load(CheckpointChoice.LATEST)) {
             is DomainResult.Success -> check(loaded.value.id.startsWith("adaptive-qa-"))
@@ -185,6 +185,11 @@ class AdaptiveScenarioTest {
         ui.click("tab.${PresentationR.string.game_finance_section}")
         ui.waitFor("finance.balance")
         record(ui, "finances")
+        ui.click("finance.bank")
+        ui.waitFor("screen.bank.0")
+        record(ui, "bank")
+        back()
+        ui.waitFor("finance.balance")
         if (full) {
             text(PresentationR.string.progress_journal).performScrollTo()
             record(ui, "journal")

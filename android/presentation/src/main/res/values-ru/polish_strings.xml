@@ -6,7 +6,7 @@
     <string name="finance_preserved">Сохранение игры осталось на месте. Попробуй загрузить финансовый журнал ещё раз.</string>
     <string name="sorting_title">Сопоставь маркировку</string>
     <string name="sorting_intro">Посмотри на коробку. Выбери внизу зону с такой же буквой и символом, затем размести коробку. Неверная зона считается ошибкой.</string>
-    <string name="sorting_round">24 коробки · лимит 90 секунд. Нажми категорию — груз сразу распределится. Чем быстрее выбор, тем раньше закончится смена.</string>
+    <string name="sorting_round">90 реальных секунд. Распредели как можно больше коробок: нажатие категории сразу отправляет груз.</string>
     <string name="sorting_box">%1$s</string>
     <string name="sorting_food">A ■ Продукты</string>
     <string name="sorting_fragile">B ◆ Хрупкое</string>

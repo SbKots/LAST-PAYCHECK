@@ -22,6 +22,7 @@ import com.lastpaycheck.domain.repository.ActiveGameClock
 import com.lastpaycheck.domain.repository.CatalogRepository
 import com.lastpaycheck.domain.repository.CheckpointChoice
 import com.lastpaycheck.domain.repository.GameSessionRepository
+import com.lastpaycheck.domain.usecase.BankUseCase
 import com.lastpaycheck.domain.usecase.ContinueGameUseCase
 import com.lastpaycheck.domain.usecase.ExpansionUseCase
 import com.lastpaycheck.domain.usecase.GetFoodPreviewUseCase
@@ -77,7 +78,8 @@ class MainViewModel @Inject constructor(
     private val renameCharacter: RenameCharacterUseCase,
     private val getFoodPreview: GetFoodPreviewUseCase = GetFoodPreviewUseCase(),
     private val vehicleActions: VehicleActions? = null,
-    private val progressionActions: ExpansionUseCase? = null
+    private val progressionActions: ExpansionUseCase? = null,
+    private val banking: BankUseCase? = null
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<MainUiState>(MainUiState.Loading)
     internal val state = mutableState.asStateFlow()
@@ -145,6 +147,24 @@ class MainViewModel @Inject constructor(
         }
     }
     private var operation: Job? = null
+    internal fun bank(action: com.lastpaycheck.domain.model.BankAction) = perform {
+        val current = currentSession() ?: return@perform
+        mutableBusy.value = true
+        try {
+            when (
+                val result = banking?.invoke(
+                    OperationKey(current.id, UUID.randomUUID().toString()),
+                    action
+                )
+            ) {
+                is DomainResult.Success -> publish(playerStatus())
+                is DomainResult.Failure -> showError(result.error)
+                null -> showError(GameError.CatalogUnavailable)
+            }
+        } finally {
+            mutableBusy.value = false
+        }
+    }
     private var ticker: Job? = null
     private var homeVisible = false
     private var activeSessionId: String? = null

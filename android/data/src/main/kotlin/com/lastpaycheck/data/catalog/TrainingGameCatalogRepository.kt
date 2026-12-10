@@ -11,6 +11,7 @@ import com.lastpaycheck.domain.model.Job
 import com.lastpaycheck.domain.model.Needs
 import com.lastpaycheck.domain.model.Product
 import com.lastpaycheck.domain.model.ProgressionEconomy
+import com.lastpaycheck.domain.model.WorkBankEconomy
 import com.lastpaycheck.domain.repository.CatalogRepository
 import java.math.BigDecimal
 
@@ -20,6 +21,8 @@ class TrainingGameCatalogRepository : CatalogRepository {
     override suspend fun get(version: String?): DomainResult<GameCatalog> =
         if (version == null || version == current.version) {
             DomainResult.Success(current)
+        } else if (version == economy.version) {
+            DomainResult.Success(economy)
         } else if (version == catalog.version) {
             DomainResult.Success(catalog)
         } else {
@@ -58,6 +61,7 @@ class TrainingGameCatalogRepository : CatalogRepository {
                 )
             )
         )
-        val current = ProgressionEconomy.catalog(catalog)
+        val economy = ProgressionEconomy.catalog(catalog)
+        val current = WorkBankEconomy.catalog(economy)
     }
 }

@@ -1,6 +1,7 @@
 package com.lastpaycheck.domain.model
 
 enum class VehicleUpgrade { ENGINE, HANDLING, BRAKES, RELIABILITY }
+enum class PaymentSource { CASH, BANK }
 enum class VehicleFailure {
     ALREADY_OWNED,
     NOT_OWNED,
@@ -220,9 +221,16 @@ data class VehicleProgress(
 }
 
 sealed interface VehicleAction {
-    data class Buy(val modelId: String) : VehicleAction
+    data class Buy(
+        val modelId: String,
+        val source: PaymentSource = PaymentSource.CASH
+    ) : VehicleAction
     data class Select(val modelId: String) : VehicleAction
-    data class Upgrade(val modelId: String, val part: VehicleUpgrade) : VehicleAction
+    data class Upgrade(
+        val modelId: String,
+        val part: VehicleUpgrade,
+        val source: PaymentSource = PaymentSource.CASH
+    ) : VehicleAction
     data class Repair(val modelId: String) : VehicleAction
     data class StartRace(val eventId: String) : VehicleAction
     data class Drive(val raceId: String, val laneDelta: Int, val braking: Boolean) : VehicleAction

@@ -1,6 +1,9 @@
 package com.lastpaycheck.domain.model
 
 enum class TransactionCategory {
+    LOAN_RECEIVED,
+    LOAN_PRINCIPAL,
+    LOAN_INTEREST,
     REWARD,
     FURNITURE,
     COSMETIC,

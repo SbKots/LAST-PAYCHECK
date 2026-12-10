@@ -41,6 +41,12 @@ sealed interface TimedActivity : Activity {
         override val remainingGameMillis: Long = GAME_HOUR_MILLIS
     ) : TimedActivity
 
+    data class Puzzle(
+        override val id: String,
+        val board: MatchBoard,
+        override val remainingGameMillis: Long = 3 * GAME_HOUR_MILLIS
+    ) : TimedActivity
+
     data class Course(
         override val id: String,
         val course: com.lastpaycheck.domain.model.Course,
@@ -53,6 +59,7 @@ sealed interface ActivityRequest {
     data class Course(val courseId: String) : ActivityRequest
     data object Sleep : ActivityRequest
     data object Rest : ActivityRequest
+    data object Puzzle : ActivityRequest
 }
 
 internal fun Activity.isValid(): Boolean {
@@ -71,6 +78,7 @@ internal fun Activity.isValid(): Boolean {
             remainingGameMillis <= product.durationMinutes * GAME_MINUTE_MILLIS
         is TimedActivity.Sleep -> remainingGameMillis <= 8 * GAME_HOUR_MILLIS
         is TimedActivity.Rest -> remainingGameMillis <= GAME_HOUR_MILLIS
+        is TimedActivity.Puzzle -> board.isValid() && remainingGameMillis <= 3 * GAME_HOUR_MILLIS
         is TimedActivity.Course -> course.isValid() &&
             remainingGameMillis <= course.durationHours * GAME_HOUR_MILLIS
     }

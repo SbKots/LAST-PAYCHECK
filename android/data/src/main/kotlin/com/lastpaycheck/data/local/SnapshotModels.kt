@@ -307,12 +307,14 @@ internal data class StoredGameSession(
     val expansion: StoredExpansion = StoredExpansion(),
     val customization: StoredCustomization = StoredCustomization(),
     val bank: StoredBank = StoredBank(),
-    val workRecords: StoredWorkRecords = StoredWorkRecords()
+    val workRecords: StoredWorkRecords = StoredWorkRecords(),
+    val lastPuzzleResult: StoredPuzzleResult? = null
 )
 
 internal fun GameSession.toStored() = StoredGameSession(
     bank = bank.toStoredBank(),
     workRecords = workRecords.toStoredRecords(),
+    lastPuzzleResult = lastPuzzleResult?.toStoredResult(),
     id = id,
     catalogVersion = catalogVersion,
     player = player.toStored(),
@@ -348,6 +350,7 @@ internal fun GameSession.toStored() = StoredGameSession(
 internal fun StoredGameSession.toDomain() = GameSession(
     bank = bank.toBank(),
     workRecords = workRecords.toWorkRecords(),
+    lastPuzzleResult = lastPuzzleResult?.toResult(),
     id = id,
     catalogVersion = catalogVersion,
     player = player.toDomain(),
@@ -416,6 +419,14 @@ internal sealed interface StoredActivity {
     data class Rest(val id: String, val remainingGameMillis: Long) : StoredActivity
 
     @Serializable
+    @SerialName("puzzle")
+    data class Puzzle(
+        val id: String,
+        val board: StoredMatchBoard,
+        val remainingGameMillis: Long
+    ) : StoredActivity
+
+    @Serializable
     @SerialName("course")
     data class Course(
         val id: String,
@@ -442,6 +453,11 @@ private fun Activity.toStored(): StoredActivity = when (this) {
     is TimedActivity.Food -> StoredActivity.Food(id, product.toStored(), remainingGameMillis)
     is TimedActivity.Sleep -> StoredActivity.Sleep(id, remainingGameMillis)
     is TimedActivity.Rest -> StoredActivity.Rest(id, remainingGameMillis)
+    is TimedActivity.Puzzle -> StoredActivity.Puzzle(
+        id,
+        board.toStoredPuzzle(),
+        remainingGameMillis
+    )
     is TimedActivity.Course -> StoredActivity.Course(id, course.toStored(), remainingGameMillis)
 }
 
@@ -463,6 +479,7 @@ private fun StoredActivity.toDomain(): Activity = when (this) {
     is StoredActivity.Food -> TimedActivity.Food(id, product.toDomain(), remainingGameMillis)
     is StoredActivity.Sleep -> TimedActivity.Sleep(id, remainingGameMillis)
     is StoredActivity.Rest -> TimedActivity.Rest(id, remainingGameMillis)
+    is StoredActivity.Puzzle -> TimedActivity.Puzzle(id, board.toPuzzle(), remainingGameMillis)
     is StoredActivity.Course -> TimedActivity.Course(id, course.toDomain(), remainingGameMillis)
 }
 

@@ -15,6 +15,7 @@ internal class NeedsPolicy {
     ): NeedsAdvance {
         val energyRate = when (activity) {
             is TimedActivity.Sleep -> 10L
+            is TimedActivity.Puzzle -> 0L
             is WorkShift -> -2L - activity.job.extraEnergyPerHour - extraWorkEnergyPerHour
             else -> -2L
         }

@@ -75,6 +75,7 @@ import kotlin.math.roundToInt
 internal fun GameHomeScreen(
     state: MainUiState,
     onAction: (ActivityRequest) -> Unit,
+    onPuzzle: () -> Unit,
     onPause: () -> Unit,
     onSave: () -> Unit,
     onRetry: () -> Unit,
@@ -109,6 +110,7 @@ internal fun GameHomeScreen(
                     is MainUiState.Content -> HomeContent(
                         state.session,
                         onAction,
+                        onPuzzle,
                         onCity,
                         onTraining,
                         onFridge
@@ -236,6 +238,7 @@ private fun SectionLink(
 private fun HomeContent(
     session: GameSession,
     onAction: (ActivityRequest) -> Unit,
+    onPuzzle: () -> Unit,
     onCity: (() -> Unit)?,
     onTraining: () -> Unit,
     onFridge: () -> Unit
@@ -268,6 +271,11 @@ private fun HomeContent(
             )
         }
     }
+    LpButton(
+        stringResource(R.string.puzzle_title),
+        onPuzzle,
+        Modifier.fillMaxWidth().testTag("home.puzzle")
+    )
     val activity = session.activeActivity
     val canAct = session.status == SessionStatus.ACTIVE && !session.clock.isPaused
     val ready = canAct && activity == null

@@ -49,4 +49,15 @@
     <string name="style_rear_category">Rear bumper</string>
     <string name="style_wheels_category">Wheels</string>
     <string name="style_spoiler_category">Spoiler</string>
+    <string name="puzzle_title">Match three</string>
+    <string name="puzzle_rules">Swap adjacent tiles. 20 moves, about 75 seconds. Rest costs 3 game hours; rewards are capped.</string>
+    <string name="puzzle_score">Score %1$d · Moves %2$d · Combo ×%3$d</string>
+    <string name="puzzle_timer">Remaining: %1$d s</string>
+    <string name="puzzle_no_moves">No moves left. Finish rest to receive your reward.</string>
+    <string name="puzzle_finish">Finish rest</string>
+    <string name="puzzle_result">Score: %1$d · Mood +%2$d · Energy +%3$d</string>
+    <string name="puzzle_start">Start puzzle</string>
+    <string name="puzzle_invalid">No match — the swap was cancelled.</string>
+    <string name="puzzle_cell">Row %1$d, column %2$d: %3$s</string>
+    <string-array name="puzzle_tiles"><item>Circle</item><item>Diamond</item><item>Star</item><item>Square</item><item>Heart</item><item>Flower</item></string-array>
 </resources>

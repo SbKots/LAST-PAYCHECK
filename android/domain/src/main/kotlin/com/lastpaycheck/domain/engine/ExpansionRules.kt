@@ -15,6 +15,7 @@ import com.lastpaycheck.domain.model.TimedActivity
 import com.lastpaycheck.domain.model.TransactionCategory
 import com.lastpaycheck.domain.model.WorkShift
 import com.lastpaycheck.domain.model.failure
+import com.lastpaycheck.domain.model.map
 
 internal object ExpansionRules {
     fun reconcile(session: GameSession): GameSession {
@@ -157,6 +158,24 @@ internal object ExpansionRules {
         var next = session
         var reward = 0L
         when (action) {
+            is ExpansionAction.PuzzleFinish -> return failure(
+                GameError.InvalidInput("puzzleFinish")
+            )
+            is ExpansionAction.PuzzleSwap -> {
+                val puzzle = (session.activeActivity as? TimedActivity.Puzzle)
+                    ?.takeIf { it.id == action.activityId }
+                    ?: return failure(GameError.InvalidInput("puzzleActivity"))
+                return com.lastpaycheck.domain.usecase.MatchThreeGame.swap(
+                    puzzle.board,
+                    action.first,
+                    action.second
+                ).map { board ->
+                    GameTransition(
+                        session.copy(activeActivity = puzzle.copy(board = board)),
+                        ledger.transactions
+                    )
+                }
+            }
             is ExpansionAction.Customize -> return CustomizationRules.handle(
                 session,
                 action.action,

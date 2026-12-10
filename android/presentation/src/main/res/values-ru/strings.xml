@@ -49,4 +49,15 @@
     <string name="style_rear_category">Задний бампер</string>
     <string name="style_wheels_category">Диски</string>
     <string name="style_spoiler_category">Спойлер</string>
+    <string name="puzzle_title">Три в ряд</string>
+    <string name="puzzle_rules">Меняйте соседние фишки. 20 ходов, около 75 секунд. Отдых занимает 3 игровых часа; награда ограничена.</string>
+    <string name="puzzle_score">Очки %1$d · Ходы %2$d · Комбо ×%3$d</string>
+    <string name="puzzle_timer">Осталось: %1$d с</string>
+    <string name="puzzle_no_moves">Ходы закончились. Завершите отдых, чтобы получить награду.</string>
+    <string name="puzzle_finish">Завершить отдых</string>
+    <string name="puzzle_result">Очки: %1$d · Настроение +%2$d · Энергия +%3$d</string>
+    <string name="puzzle_start">Начать головоломку</string>
+    <string name="puzzle_invalid">Совпадения нет — перестановка отменена.</string>
+    <string name="puzzle_cell">Строка %1$d, столбец %2$d: %3$s</string>
+    <string-array name="puzzle_tiles"><item>Круг</item><item>Ромб</item><item>Звезда</item><item>Квадрат</item><item>Сердце</item><item>Цветок</item></string-array>
 </resources>

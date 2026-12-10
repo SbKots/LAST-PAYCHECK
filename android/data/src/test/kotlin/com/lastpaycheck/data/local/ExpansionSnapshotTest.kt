@@ -31,6 +31,13 @@ class ExpansionSnapshotTest {
         )
         val payload = Json.encodeToString(StoredGameSession.serializer(), session.toStored())
         assertEquals(session, Json.decodeFromString<StoredGameSession>(payload).toDomain())
+        val board = com.lastpaycheck.domain.usecase.MatchThreeGame.generate(42)
+        val puzzle = session.copy(
+            activeActivity = com.lastpaycheck.domain.model.TimedActivity.Puzzle("puzzle", board),
+            lastPuzzleResult = com.lastpaycheck.domain.model.PuzzleResult("previous", 600, 10, 4)
+        )
+        val puzzleJson = Json.encodeToString(StoredGameSession.serializer(), puzzle.toStored())
+        assertEquals(puzzle, Json.decodeFromString<StoredGameSession>(puzzleJson).toDomain())
         val old =
             JsonObject(
                 (Json.parseToJsonElement(payload) as JsonObject).filterKeys { it != "expansion" }

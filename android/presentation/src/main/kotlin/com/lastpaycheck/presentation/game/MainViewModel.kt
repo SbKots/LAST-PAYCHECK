@@ -348,6 +348,31 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    private val mutablePuzzleError = MutableStateFlow<GameError?>(null)
+    internal val puzzleError = mutablePuzzleError.asStateFlow()
+    internal fun puzzleAction(
+        sessionId: String,
+        action: com.lastpaycheck.domain.model.ExpansionAction
+    ) {
+        if (mutableBusy.value || activeSessionId != sessionId) return
+        mutableBusy.value = true
+        mutablePuzzleError.value = null
+        val running = operation
+        operation = viewModelScope.launch {
+            try {
+                running?.join()
+                val result = progressionActions?.invoke(
+                    OperationKey(sessionId, UUID.randomUUID().toString()), action
+                )
+                    ?: DomainResult.Failure(GameError.CatalogUnavailable)
+                if (result is DomainResult.Failure) mutablePuzzleError.value = result.error
+                publish(playerStatus())
+            } finally {
+                mutableBusy.value = false
+            }
+        }
+    }
+
     internal fun buy(sessionId: String, item: StoreProduct, quantity: Int, confirmationId: String) =
         sectionCommand(sessionId, confirmationId) { key, _ ->
             sections.buy(key, item.product.id, quantity, item.quote.unitPriceMinor)

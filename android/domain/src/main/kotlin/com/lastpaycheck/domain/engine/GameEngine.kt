@@ -4,6 +4,7 @@ import com.lastpaycheck.domain.model.Activity
 import com.lastpaycheck.domain.model.ActivityRequest
 import com.lastpaycheck.domain.model.BoxCategory
 import com.lastpaycheck.domain.model.DomainResult
+import com.lastpaycheck.domain.model.ExpansionAction
 import com.lastpaycheck.domain.model.FinancialTransaction
 import com.lastpaycheck.domain.model.FinishReason
 import com.lastpaycheck.domain.model.GAME_DAY_MILLIS
@@ -47,33 +48,39 @@ class GameEngine(
         session: GameSession,
         key: OperationKey,
         command: GameCommand
-    ): DomainResult<GameTransition> = checkedArithmetic {
-        if (session.status == SessionStatus.FINISHED) return failure(GameError.GameFinished)
-        if (session.clock.isPaused) return failure(GameError.Paused)
-        val ledger = Ledger(key)
-        if (session.vehicles.race != null && command !is GameCommand.Vehicle) {
-            return failure(GameError.Busy)
-        }
-        when (command) {
-            is GameCommand.Bank -> BankRules.handle(session, key, command.action, ledger)
-            is GameCommand.Expansion -> ExpansionRules.handle(session, command.action, ledger)
-            is GameCommand.Vehicle -> vehicles.handle(session, key, command, ledger)
-            is GameCommand.Buy -> buy(session, command, ledger)
-            is GameCommand.SelectJob -> selectJob(session, command.jobId, command.catalog.jobs)
-            is GameCommand.StartShift -> startShift(
-                session,
-                key.id,
-                command.jobId,
-                command.catalog.jobs
-            )
-            is GameCommand.MoveBox -> moveBox(session, command.direction)
-            is GameCommand.PlaceBox -> placeBox(session, command, ledger)
-            GameCommand.FinishShift -> withShift(session) { shift ->
-                DomainResult.Success(finishShift(session, shift, ledger))
+    ): DomainResult<GameTransition> = if (
+        command is GameCommand.Expansion && command.action is ExpansionAction.PuzzleFinish
+    ) {
+        finishPuzzle(session, key, command.action.activityId)
+    } else {
+        checkedArithmetic {
+            if (session.status == SessionStatus.FINISHED) return failure(GameError.GameFinished)
+            if (session.clock.isPaused) return failure(GameError.Paused)
+            val ledger = Ledger(key)
+            if (session.vehicles.race != null && command !is GameCommand.Vehicle) {
+                return failure(GameError.Busy)
             }
-            is GameCommand.StartActivity -> startActivity(session, key.id, command, ledger)
-        }
-    }.map { ExpansionRules.track(session, it) }
+            when (command) {
+                is GameCommand.Bank -> BankRules.handle(session, key, command.action, ledger)
+                is GameCommand.Expansion -> ExpansionRules.handle(session, command.action, ledger)
+                is GameCommand.Vehicle -> vehicles.handle(session, key, command, ledger)
+                is GameCommand.Buy -> buy(session, command, ledger)
+                is GameCommand.SelectJob -> selectJob(session, command.jobId, command.catalog.jobs)
+                is GameCommand.StartShift -> startShift(
+                    session,
+                    key.id,
+                    command.jobId,
+                    command.catalog.jobs
+                )
+                is GameCommand.MoveBox -> moveBox(session, command.direction)
+                is GameCommand.PlaceBox -> placeBox(session, command, ledger)
+                GameCommand.FinishShift -> withShift(session) { shift ->
+                    DomainResult.Success(finishShift(session, shift, ledger))
+                }
+                is GameCommand.StartActivity -> startActivity(session, key.id, command, ledger)
+            }
+        }.map { ExpansionRules.track(session, it) }
+    }
 
     internal fun advance(
         session: GameSession,
@@ -350,6 +357,19 @@ class GameEngine(
         )
     }
 
+    private fun finishPuzzle(
+        session: GameSession,
+        key: OperationKey,
+        activityId: String
+    ): DomainResult<GameTransition> {
+        if (session.status == SessionStatus.FINISHED) return failure(GameError.GameFinished)
+        if (session.clock.isPaused) return failure(GameError.Paused)
+        val puzzle = (session.activeActivity as? TimedActivity.Puzzle)
+            ?.takeIf { it.id == activityId }
+            ?: return failure(GameError.InvalidInput("puzzleActivity"))
+        return advance(session, key, (puzzle.remainingGameMillis + 143) / 144)
+    }
+
     private fun startActivity(
         session: GameSession,
         activityId: String,
@@ -361,6 +381,18 @@ class GameEngine(
             ActivityRequest.Sleep -> transition(
                 session.copy(activeActivity = TimedActivity.Sleep(activityId))
             )
+            ActivityRequest.Puzzle -> {
+                val board = com.lastpaycheck.domain.usecase.MatchThreeGame.generate(
+                    session.randomState
+                )
+                transition(
+                    session.copy(
+                        activeActivity = TimedActivity.Puzzle(activityId, board),
+                        randomState = board.seed,
+                        lastPuzzleResult = null
+                    )
+                )
+            }
             ActivityRequest.Rest -> transition(
                 session.copy(activeActivity = TimedActivity.Rest(activityId))
             )
@@ -398,6 +430,28 @@ class GameEngine(
         if (activity is WorkShift) return finishShift(session, activity, ledger)
         var next = session.copy(activeActivity = null)
         when (activity) {
+            is TimedActivity.Puzzle -> {
+                val reward = com.lastpaycheck.domain.usecase.MatchThreeGame.reward(
+                    activity.board.score
+                )
+                val old = next.player.needs
+                val updated = old.copy(
+                    moodUnits = (old.moodUnits + reward.mood * GAME_HOUR_MILLIS).coerceAtMost(
+                        100 * GAME_HOUR_MILLIS
+                    ),
+                    energyUnits = (old.energyUnits + reward.energy * GAME_HOUR_MILLIS).coerceAtMost(
+                        100 * GAME_HOUR_MILLIS
+                    )
+                )
+                next = next.copy(
+                    player = next.player.copy(needs = updated),
+                    lastPuzzleResult = com.lastpaycheck.domain.model.PuzzleResult(
+                        activity.id, activity.board.score,
+                        ((updated.moodUnits - old.moodUnits) / GAME_HOUR_MILLIS).toInt(),
+                        ((updated.energyUnits - old.energyUnits) / GAME_HOUR_MILLIS).toInt()
+                    )
+                )
+            }
             is TimedActivity.Food -> {
                 val player = next.player
                 next = next.copy(
@@ -471,6 +525,7 @@ class GameEngine(
         is TimedActivity.Food -> copy(remainingGameMillis = millis)
         is TimedActivity.Sleep -> copy(remainingGameMillis = millis)
         is TimedActivity.Rest -> copy(remainingGameMillis = millis)
+        is TimedActivity.Puzzle -> copy(remainingGameMillis = millis)
         is TimedActivity.Course -> copy(remainingGameMillis = millis)
     }
 

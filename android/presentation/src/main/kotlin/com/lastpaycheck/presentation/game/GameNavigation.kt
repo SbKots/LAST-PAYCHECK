@@ -114,6 +114,9 @@ internal object GameRoutes {
     data class Training(val sessionId: String)
 
     @Serializable
+    data class Puzzle(val sessionId: String)
+
+    @Serializable
     data class Statistics(val sessionId: String)
 
     @Serializable
@@ -190,6 +193,7 @@ fun GameNavigation(
         destination?.hasRoute<GameRoutes.Race>() == true ||
         destination?.hasRoute<GameRoutes.RaceResult>() == true ||
         destination?.hasRoute<GameRoutes.Training>() == true ||
+        destination?.hasRoute<GameRoutes.Puzzle>() == true ||
         destination?.hasRoute<GameRoutes.Hero>() == true ||
         destination?.hasRoute<GameRoutes.Fridge>() == true ||
         (
@@ -286,6 +290,11 @@ fun GameNavigation(
                         GameHomeScreen(
                             state = homeState,
                             onAction = game::start,
+                            onPuzzle = {
+                                nav.navigate(
+                                    GameRoutes.Puzzle(route.sessionId)
+                                ) { launchSingleTop = true }
+                            },
                             onPause = game::togglePause,
                             onSave = game::save,
                             onRetry = game::retry,
@@ -562,6 +571,12 @@ fun GameNavigation(
                                 { nav.navigate(GameRoutes.Progression(session.id)) },
                                 { nav.navigate(GameRoutes.Customization(session.id)) }
                             )
+                        }
+                    }
+                    composable<GameRoutes.Puzzle> { entry ->
+                        val route = entry.toRoute<GameRoutes.Puzzle>()
+                        ProgressRoute(game, route.sessionId, { nav.popBackStack() }) { session ->
+                            MatchThreeScreen(session, game) { nav.popBackStack() }
                         }
                     }
                     composable<GameRoutes.Training> { entry ->

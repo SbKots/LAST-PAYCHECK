@@ -64,6 +64,8 @@ sealed interface ExpansionAction {
     data class ClaimQuest(val id: String) : ExpansionAction
     data class OpenGift(val utcDay: Long) : ExpansionAction
     data class Customize(val action: CustomizationAction) : ExpansionAction
+    data class PuzzleFinish(val activityId: String) : ExpansionAction
+    data class PuzzleSwap(val activityId: String, val first: Int, val second: Int) : ExpansionAction
 }
 
 fun GameSession.repairCost(car: OwnedVehicle): Long = if ("driver" in expansion.achievements) {

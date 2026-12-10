@@ -28,6 +28,17 @@ private val gold = Color(0xFFE6BE6A)
 private val mint = Color(0xFF65BAAA)
 private val pale = Color(0xFFD4D7B3)
 
+@Composable
+internal fun ApartmentScene(
+    style: CustomizationState,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    androidx.compose.foundation.layout.Column {
+        ApartmentPreview(style)
+        content()
+    }
+}
+
 internal fun styleVariant(style: Map<String, String>, slot: String) =
     style[slot]?.let { StyleCatalog.find(it)?.variant } ?: 0
 
@@ -50,107 +61,49 @@ internal fun bodyColor(id: String, style: CustomizationState): Color {
 internal fun CharacterArtwork(style: CustomizationState, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.style_character)
     Canvas(modifier.fillMaxWidth().height(170.dp).semantics { contentDescription = description }) {
-        val unit = size.height / 46
-        translate(center.x - 12 * unit, 4 * unit) {
+        val unit = kotlin.math.floor(size.height / 64).coerceAtLeast(1f)
+        translate(center.x - 16 * unit, 4 * unit) {
             scale(unit, unit, Offset.Zero) { characterPixels(style) }
         }
     }
 }
 
-private fun DrawScope.characterPixels(style: CustomizationState) {
-    val hair = when (styleVariant(style.character, "HAIR_COLOR")) {
-        1 -> Color(0xFF253139)
-        2 -> gold
-        3 -> Color(0xFF6583B2)
-        else -> Color(0xFF795B43)
-    }
-    val shirt = when (styleVariant(style.character, "CLOTHES")) {
-        1 -> Color(0xFF4F7184)
-        2 -> gold
-        else -> mint
-    }
-    val skin = Color(0xFFD9AD85)
-    px(6, 1, 12, 14, ink)
-    px(7, 4, 10, 10, skin)
-    px(6, 1, 12, 4, hair)
-    px(6, 4, 2, 5, hair)
-    if (styleVariant(style.character, "HAIR") == 1) {
-        px(5, 4, 3, 14, hair)
-        px(16, 5, 3, 13, hair)
-    }
-    if (styleVariant(style.character, "HAIR") == 2) {
-        px(4, 2, 3, 4, hair)
-        px(17, 1, 3, 5, hair)
-        px(8, 0, 7, 3, hair)
-    }
-    px(9, 8, 1, 2, ink)
-    px(14, 8, 1, 2, ink)
-    px(10, 12, 4, 1, Color(0xFFB57C65))
-    px(5, 15, 14, 15, ink)
-    px(6, 16, 12, 12, shirt)
-    px(3, 17, 3, 10, skin)
-    px(18, 17, 3, 10, skin)
-    px(10, 16, 2, 11, pale)
-    if (styleVariant(style.character, "CLOTHES") == 1) px(6, 20, 12, 2, gold)
-    px(6, 29, 5, 9, Color(0xFF37515B))
-    px(13, 29, 5, 9, Color(0xFF37515B))
-    val shoes = if (styleVariant(style.character, "SHOES") == 1) pale else ink
-    px(5, 36, 6, 3, shoes)
-    px(13, 36, 6, 3, shoes)
-    when (styleVariant(style.character, "HAT")) {
-        1 -> {
-            px(5, 0, 14, 3, Color(0xFF3F6777))
-            px(13, 2, 8, 2, ink)
-        }
-        2 -> {
-            px(5, 0, 14, 4, Color(0xFF887089))
-            px(8, -2, 8, 3, Color(0xFF887089))
-        }
-    }
-    when (styleVariant(style.character, "ACCESSORY")) {
-        1 -> {
-            px(7, 7, 5, 3, ink)
-            px(13, 7, 5, 3, ink)
-            px(12, 8, 1, 1, ink)
-        }
-        2 -> {
-            px(17, 20, 5, 9, wood)
-            px(7, 15, 2, 3, wood)
-            px(9, 18, 8, 2, wood)
-        }
-    }
-}
-
 @Composable internal fun ApartmentOverlay(style: CustomizationState, modifier: Modifier) {
-    Canvas(modifier) {
-        val unit = size.width / 354
-        translate(0f, (size.height - 202 * unit) / 2) {
+    val description = stringResource(R.string.style_furniture)
+    Canvas(modifier.semantics { contentDescription = description }) {
+        drawRect(Color(0xFF435D58))
+        val unit = kotlin.math.floor(minOf(size.width / 354, size.height / 202)).coerceAtLeast(1f)
+        translate((size.width - 354 * unit) / 2, (size.height - 202 * unit) / 2) {
             scale(unit, unit, Offset.Zero) {
-                fun floor(x: Int, y: Int, w: Int, h: Int) {
-                    px(x, y, w, h, Color(0xFFBDB88E))
-                    for (line in y until y + h step 8) px(x, line, w, 1, Color(0xFFA9A681))
-                }
-                if (style.layout[0] != "bed_basic") floor(24, 120, 42, 55)
-                if (style.layout[1] != "desk_basic") floor(124, 36, 48, 47)
+                px(0, 0, 354, 124, Color(0xFF8AABA0))
+                px(0, 124, 354, 78, Color(0xFFBDB88E))
+                for (y in 124..202 step 8) px(0, y, 354, 1, Color(0xFFA9A681))
+                for (x in 0..354 step 40) px(x, 124, 1, 78, Color(0xFFAAA581))
+                px(0, 120, 354, 5, ink)
+                px(15, 17, 65, 69, wood)
+                px(18, 20, 59, 63, pale)
+                px(21, 23, 53, 56, Color(0xFF638FBD))
+                px(46, 23, 3, 56, pale)
+                px(21, 49, 53, 3, pale)
+                px(32, 63, 12, 16, Color(0xFF497384))
+                px(57, 55, 12, 24, Color(0xFF497384))
+                px(293, 32, 43, 92, wood)
+                px(297, 36, 35, 85, Color(0xFFC3AD78))
+                px(301, 77, 3, 3, gold)
                 val positions =
-                    listOf(25 to 120, 127 to 36, 73 to 125, 265 to 132, 309 to 130, 185 to 18)
+                    listOf(25 to 128, 127 to 77, 80 to 132, 263 to 134, 310 to 139, 185 to 18)
                 style.layout.toSortedMap().forEach { (slot, id) ->
-                    if (id == "bed_basic" && slot == 0 || id == "desk_basic" && slot == 1) {
-                        return@forEach
-                    }
                     StyleCatalog.find(id)?.let { item ->
                         positions.getOrNull(slot)?.let { (x, y) ->
                             translate(x.toFloat(), y.toFloat()) { furniturePixels(item) }
                         }
                     }
                 }
-                if (style.character != CustomizationState().character) {
-                    floor(232, 128, 24, 34)
-                    translate(
-                        233f,
-                        129f
-                    ) { scale(0.8f, 0.8f, Offset.Zero) { characterPixels(style) } }
-                }
+                px(231, 173, 25, 2, Color(0xFF8C9876))
+                translate(
+                    231f,
+                    136f
+                ) { scale(0.75f, 0.75f, Offset.Zero) { characterPixels(style) } }
             }
         }
     }
@@ -253,62 +206,99 @@ private fun DrawScope.furniturePixels(item: StyleItem) {
 internal fun DrawScope.styledCar(id: String, customization: CustomizationState) {
     val parts = customization.cars[id].orEmpty()
     val color = bodyColor(id, customization)
-    val wagon = id == "family-wagon"
-    val sport = id == "sport-coupe"
-    val left = if (wagon) 5 else if (sport) 9 else 13
-    val width = if (wagon) 68 else if (sport) 63 else 54
-    px(left, 15, width, 13, ink)
-    px(left + 1, 15, width - 2, 10, color)
-    px(left + 10, if (sport) 10 else 4, if (wagon) 42 else 27, if (sport) 9 else 16, ink)
-    px(left + 12, if (sport) 11 else 5, if (wagon) 38 else 23, if (sport) 7 else 14, color)
-    px(left + 14, if (sport) 12 else 7, 10, if (sport) 4 else 9, Color(0xFFB8DBD4))
-    px(
-        left + 27,
-        if (sport) 12 else 7,
-        if (wagon) 20 else 7,
-        if (sport) 4 else 9,
-        Color(0xFFB8DBD4)
-    )
-    px(left + 3, 20, width - 6, 1, pale)
-    px(left + 2, 25, width - 4, 2, Color(0xFF3D555A))
+    val shape = carGeometry(id)
+    val left = shape.left
+    val width = shape.width
+    val cabinLeft = left + if (id == "sport-coupe") 13 else 6
+    px(left + 2, 14, width - 4, 14, ink)
+    px(left, 18, width, 8, ink)
+    px(left + 1, 18, width - 2, 6, color)
+    px(left + 3, 15, width - 6, 10, color)
+    px(cabinLeft, shape.roof, shape.cabin, 14 - shape.roof + 6, ink)
+    px(cabinLeft + 2, shape.roof + 1, shape.cabin - 4, 15 - shape.roof + 2, color)
+    val windowHeight = (13 - shape.roof).coerceAtLeast(3)
+    val windowWidth = (shape.cabin - 8) / 2
+    px(cabinLeft + 3, shape.roof + 3, windowWidth, windowHeight, Color(0xFFB8DBD4))
+    px(cabinLeft + 5 + windowWidth, shape.roof + 3, windowWidth, windowHeight, Color(0xFF9FC6C5))
+    px(cabinLeft + 4, shape.roof + 3, windowWidth - 2, 1, pale)
+    px(left + 4, 20, width - 8, 1, pale)
+    px(left + width - 12, 18, 5, 1, ink)
+    px(left + 3, 25, width - 6, 2, Color(0xFF3D555A))
+    if (styleVariant(parts, "CAR_DECOR") == 1) px(left + 4, 21, width - 8, 2, gold)
+    val front = styleVariant(parts, "FRONT_BUMPER")
+    val rear = styleVariant(parts, "REAR_BUMPER")
+    if (front > 0) {
+        px(left + width - 3, 23, 6, 5, if (front == 2) pale else color)
+        px(left + width - 2, 27, 5, 1, ink)
+    }
+    if (rear > 0) {
+        px(left - 2, 23, 6, 5, if (rear == 2) pale else color)
+        px(left - 2, 27, 5, 1, ink)
+    }
     val rim = when (styleVariant(parts, "WHEELS")) {
         1 -> pale
         2 -> gold
         else -> Color(0xFF82989B)
     }
-    for (x in listOf(left + 8, left + width - 17)) {
-        px(x, 23, 11, 10, ink)
+    for (axle in listOf(shape.rearAxle, shape.frontAxle)) {
+        val x = left + axle - 5
+        px(x - 1, 22, 13, 7, ink)
+        px(x, 24, 11, 9, ink)
         px(x + 2, 25, 7, 6, rim)
         px(x + 4, 27, 3, 2, ink)
     }
-    px(left, 19, 3, 4, Color(0xFFCF6A5B))
-    px(left + width - 3, 17, 3, 5, gold)
-    if (styleVariant(parts, "FRONT_BUMPER") > 0) {
-        px(
-            left + width - 1,
-            24,
-            5,
-            4,
-            if (styleVariant(parts, "FRONT_BUMPER") == 2) pale else ink
-        )
+    px(left, 19, 3, 3, Color(0xFFCF6A5B))
+    px(left + width - 3, 17, 3, 4, gold)
+    val spoiler = styleVariant(parts, "SPOILER")
+    if (spoiler > 0) {
+        val height = if (spoiler == 2) 6 else 3
+        px(left + 4, shape.spoilerAnchor - height, 2, height + 1, ink)
+        px(left + 11, shape.spoilerAnchor - height, 2, height + 1, ink)
+        px(left + 1, shape.spoilerAnchor - height - 2, 15, 2, color)
+        px(left + 2, shape.spoilerAnchor - height - 2, 13, 1, pale)
     }
-    if (styleVariant(parts, "REAR_BUMPER") > 0) {
-        px(
-            left - 3,
-            24,
-            5,
-            4,
-            if (styleVariant(parts, "REAR_BUMPER") == 2) pale else ink
-        )
-    }
-    if (styleVariant(parts, "SPOILER") > 0) {
-        val high = styleVariant(parts, "SPOILER") == 2
-        px(left + 2, if (high) 7 else 11, 2, 7, ink)
-        px(left - 2, if (high) 5 else 9, 13, 3, color)
-    }
-    if (styleVariant(parts, "CAR_DECOR") == 1) px(left + 4, 19, width - 8, 2, gold)
     if (styleVariant(parts, "CAR_DECOR") == 2) {
-        px(left + width - 1, 12, 2, 5, ink)
-        px(left + width - 2, 11, 5, 3, pale)
+        px(left + width - 5, 14, 2, 4, ink)
+        px(left + width - 6, 13, 4, 2, pale)
     }
+}
+
+internal fun DrawScope.raceCar(
+    id: String,
+    style: CustomizationState,
+    centerX: Int,
+    braking: Boolean
+) {
+    val shape = carGeometry(id)
+    val parts = style.cars[id].orEmpty()
+    val color = bodyColor(id, style)
+    val w = shape.topWidth
+    val h = shape.topLength
+    val x = centerX - w / 2
+    val y = 158 - h
+    val rim = if (styleVariant(parts, "WHEELS") == 2) gold else pale
+    for (axle in listOf(y + 5, y + h - 8)) {
+        px(x - 2, axle, 2, 5, ink)
+        px(x + w, axle, 2, 5, ink)
+        if (styleVariant(parts, "WHEELS") > 0) {
+            px(x - 2, axle + 1, 1, 3, rim)
+            px(x + w + 1, axle + 1, 1, 3, rim)
+        }
+    }
+    px(x, y, w, h, ink)
+    px(x + 1, y + 1, w - 2, h - 2, color)
+    px(x + 2, y + 4, w - 4, 4, Color(0xFFACD6D1))
+    px(x + 2, y + h - 9, w - 4, 4, Color(0xFF50787B))
+    if (styleVariant(parts, "FRONT_BUMPER") > 0) px(x, y - 1, w, 2, color)
+    if (styleVariant(parts, "REAR_BUMPER") > 0) px(x, y + h - 1, w, 2, color)
+    if (styleVariant(parts, "SPOILER") > 0) {
+        px(x + 2, y + h - 5, 1, 3, ink)
+        px(x + w - 3, y + h - 5, 1, 3, ink)
+        px(x - 1, y + h - 5, w + 2, 2, color)
+    }
+    if (styleVariant(parts, "CAR_DECOR") == 1) px(x + w / 2, y + 1, 1, h - 2, gold)
+    px(x + 1, y + h - 3, 2, 2, Color(if (braking) 0xFFFF7761 else 0xFFAE5A50))
+    px(x + w - 3, y + h - 3, 2, 2, Color(if (braking) 0xFFFF7761 else 0xFFAE5A50))
+    px(x + 1, y + 1, 2, 2, pale)
+    px(x + w - 3, y + 1, 2, 2, pale)
 }

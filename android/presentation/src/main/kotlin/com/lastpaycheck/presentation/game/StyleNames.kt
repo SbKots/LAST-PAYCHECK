@@ -6,6 +6,15 @@ import com.lastpaycheck.presentation.R
 
 @Composable internal fun styleName(id: String): String = stringResource(
     when (id) {
+        "face_calm" -> R.string.style_face_calm
+        "face_smile" -> R.string.style_face_smile
+        "face_freckles" -> R.string.style_face_freckles
+        "skin_warm" -> R.string.style_skin_warm
+        "skin_light" -> R.string.style_skin_light
+        "skin_deep" -> R.string.style_skin_deep
+        "shirt_hoodie" -> R.string.style_shirt_hoodie
+        "shoes_dark" -> R.string.style_shoes_dark
+        "accessory_ribbon" -> R.string.style_accessory_ribbon
         "bed_basic" -> R.string.style_bed_basic
         "bed_comfort" -> R.string.style_bed_comfort
         "desk_basic" -> R.string.style_desk_basic

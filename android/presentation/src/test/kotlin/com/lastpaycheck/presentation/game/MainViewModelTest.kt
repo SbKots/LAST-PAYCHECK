@@ -184,10 +184,10 @@ class MainViewModelTest {
         runCurrent()
         assertNull(store.latest)
         val opened = mutableListOf<GameSession>()
-        model.createGame { opened += it }
-        model.createGame { opened += it }
+        model.createGame(com.lastpaycheck.domain.model.CharacterCreation("Alex")) { opened += it }
+        model.createGame(com.lastpaycheck.domain.model.CharacterCreation("Alex")) { opened += it }
         runCurrent()
-        model.createGame { opened += it }
+        model.createGame(com.lastpaycheck.domain.model.CharacterCreation("Alex")) { opened += it }
         runCurrent()
         assertEquals(1, store.replacements)
         assertEquals(store.latest, opened.single())
@@ -420,7 +420,7 @@ class MainViewModelTest {
         runCurrent()
         model.prepareNewGame()
         runCurrent()
-        model.createGame {}
+        model.createGame(com.lastpaycheck.domain.model.CharacterCreation("Alex")) {}
         runCurrent()
     }
 

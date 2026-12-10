@@ -7,6 +7,33 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class StartNewGameUseCaseTest {
+    @Test fun characterIsValidatedAndSavedAtomicallyWithTheNewSession() = runTest {
+        val game = Fixture(initial = null)
+        val start = StartNewGameUseCase(game.catalog, game.coordinator)
+        val draft = com.lastpaycheck.domain.model.CharacterCreation("Алекс", 18)
+        start("first", "scenario", "v1", character = draft.copy(age = 17))
+            .failsWith(GameError.InvalidInput("character"))
+        start("first", "scenario", "v1", character = draft.copy(name = ""))
+            .failsWith(GameError.InvalidInput("character"))
+        val paid = draft.copy(appearance = draft.appearance + ("CLOTHES" to "shirt_gold"))
+        start("first", "scenario", "v1", character = paid)
+            .failsWith(GameError.InvalidInput("character"))
+        assertNull(game.store.persisted)
+        val appearance = draft.appearance + ("SKIN" to "skin_deep") + ("HAIR" to "hair_long")
+        val saved = start(
+            "first",
+            "scenario",
+            "v1",
+            character = draft.copy(appearance = appearance)
+        ).ok()
+        assertEquals(18, saved.player.age)
+        assertEquals("Алекс", saved.player.name)
+        assertEquals(appearance, saved.customization.character)
+        assertEquals(true, saved.customization.isValid())
+        assertEquals(150L, saved.player.moneyMinor)
+        assertEquals(saved, game.store.persisted)
+    }
+
     @Test
     fun startsFromConfirmedCatalogAndRequiresConsentToReplace() = runTest {
         val game = Fixture(initial = null)

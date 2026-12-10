@@ -5,7 +5,7 @@ data class CustomizationState(
     val owned: Set<String> =
         setOf(
             "bed_basic", "desk_basic", "hair_short", "hair_brown", "shirt_basic",
-            "shoes_basic", "hat_none", "accessory_none", "paint_original"
+            "face_calm", "skin_warm", "shoes_basic", "hat_none", "accessory_none", "paint_original"
         ),
     val layout: Map<Int, String> = mapOf(0 to "bed_basic", 1 to "desk_basic"),
     val character: Map<String, String> =
@@ -14,6 +14,8 @@ data class CustomizationState(
             "HAIR_COLOR" to "hair_brown",
             "CLOTHES" to "shirt_basic",
             "SHOES" to "shoes_basic",
+            "FACE" to "face_calm",
+            "SKIN" to "skin_warm",
             "HAT" to "hat_none",
             "ACCESSORY" to "accessory_none"
         ),
@@ -38,6 +40,8 @@ data class CustomizationState(
 
 enum class StyleKind {
     FURNITURE,
+    FACE,
+    SKIN,
     HAIR,
     HAIR_COLOR,
     CLOTHES,
@@ -52,7 +56,9 @@ enum class StyleKind {
     CAR_DECOR,
     GARAGE;
 
-    val isCharacter get() = this in setOf(HAIR, HAIR_COLOR, CLOTHES, SHOES, HAT, ACCESSORY)
+    val isCharacter get() = this in setOf(
+        FACE, SKIN, HAIR, HAIR_COLOR, CLOTHES, SHOES, HAT, ACCESSORY
+    )
     val isCar get() = this in setOf(PAINT, FRONT_BUMPER, REAR_BUMPER, WHEELS, SPOILER, CAR_DECOR)
 }
 
@@ -82,6 +88,15 @@ object StyleCatalog {
         StyleItem("poster", StyleKind.FURNITURE, 9, 1000L),
         StyleItem("rug", StyleKind.FURNITURE, 10, 3500L),
         StyleItem("decor", StyleKind.FURNITURE, 11, 2000L),
+        StyleItem("face_calm", StyleKind.FACE, 0, 0L),
+        StyleItem("face_smile", StyleKind.FACE, 1, 0L),
+        StyleItem("face_freckles", StyleKind.FACE, 2, 0L),
+        StyleItem("skin_warm", StyleKind.SKIN, 0, 0L),
+        StyleItem("skin_light", StyleKind.SKIN, 1, 0L),
+        StyleItem("skin_deep", StyleKind.SKIN, 2, 0L),
+        StyleItem("shirt_hoodie", StyleKind.CLOTHES, 3, 0L),
+        StyleItem("shoes_dark", StyleKind.SHOES, 2, 0L),
+        StyleItem("accessory_ribbon", StyleKind.ACCESSORY, 3, 0L),
         StyleItem("hair_short", StyleKind.HAIR, 0, 0L),
         StyleItem("hair_long", StyleKind.HAIR, 1, 0L),
         StyleItem("hair_curls", StyleKind.HAIR, 2, 1000L),

@@ -274,7 +274,7 @@ fun GameNavigation(
                             preview = preview,
                             replacing = state is MainUiState.Content,
                             creating = state == MainUiState.Loading,
-                            onStart = { game.createGame(openHome) },
+                            onStart = { character -> game.createGame(character, openHome) },
                             onBack = { nav.popBackStack() },
                             onRetry = game::prepareNewGame
                         )

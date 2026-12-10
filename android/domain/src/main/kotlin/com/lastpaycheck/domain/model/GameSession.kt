@@ -43,13 +43,14 @@ data class PlayerState(
     val rentDebtMinor: Long = 0,
     val experience: Int = 0,
     val taskRemainder: Int = 0,
-    val name: String = ""
+    val name: String = "",
+    val age: Int = 25
 ) {
     val level: Int get() = experience / 100
 
     internal fun isValid() = moneyMinor >= 0 && rentDebtMinor >= 0 && experience >= 0 &&
         taskRemainder in 0..9 && selectedJobId.isNotBlank() && needs.isValid() &&
-        (name.isEmpty() || ValidateCharacterName()(name) == null)
+        age in 18..65 && (name.isEmpty() || ValidateCharacterName()(name) == null)
 }
 
 enum class PauseReason { MANUAL, BACKGROUND, FOCUS_LOST, STORAGE_FAILURE }

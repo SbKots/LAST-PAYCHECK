@@ -3,9 +3,13 @@ package com.lastpaycheck.presentation.game
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,12 +24,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lastpaycheck.domain.model.Achievements
 import com.lastpaycheck.domain.model.CustomizationAction
 import com.lastpaycheck.domain.model.CustomizationState
 import com.lastpaycheck.domain.model.ExpansionAction
 import com.lastpaycheck.domain.model.GameSession
 import com.lastpaycheck.domain.model.StyleCatalog
+import com.lastpaycheck.domain.model.StyleItem
 import com.lastpaycheck.domain.model.StyleKind
 import com.lastpaycheck.presentation.R
 import com.lastpaycheck.presentation.ui.components.LpBody
@@ -35,7 +39,6 @@ import com.lastpaycheck.presentation.ui.components.LpCaption
 
 @Composable internal fun ApartmentPreview(style: CustomizationState) {
     Box(Modifier.fillMaxWidth().aspectRatio(354f / 202)) {
-        ApartmentArtwork(aspectRatio = 354f / 202)
         ApartmentOverlay(style, Modifier.matchParentSize())
     }
 }
@@ -43,24 +46,27 @@ import com.lastpaycheck.presentation.ui.components.LpCaption
 @Composable
 internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back: () -> Unit) {
     var section by rememberSaveable { mutableIntStateOf(0) }
+    var category by rememberSaveable(section) { mutableStateOf("") }
     val busy by game.sectionBusy.collectAsStateWithLifecycle()
     var carId by rememberSaveable(session.id) { mutableStateOf(session.vehicles.activeVehicleId) }
-    val sections =
-        listOf(
-            R.string.style_furniture,
-            R.string.style_character,
-            R.string.style_vehicle,
-            R.string.style_collection
-        )
-    val items = StyleCatalog.items.filter { item ->
+    val sections = listOf(
+        R.string.style_furniture,
+        R.string.style_character,
+        R.string.style_vehicle,
+        R.string.style_collection
+    )
+    val allItems = StyleCatalog.items.filter {
         when (section) {
-            0 -> item.kind == StyleKind.FURNITURE
-            1 -> item.kind.isCharacter
-            2 -> item.kind.isCar
+            0 -> it.kind == StyleKind.FURNITURE
+            1 -> it.kind.isCharacter
+            2 -> it.kind.isCar
             else -> true
         }
     }
-    var selected by rememberSaveable(section) { mutableStateOf(items.first().id) }
+    val categories = allItems.map(::itemCategory).distinct()
+    val activeCategory = category.takeIf { it in categories } ?: categories.first()
+    val items = allItems.filter { itemCategory(it) == activeCategory }
+    var selected by rememberSaveable(section, activeCategory) { mutableStateOf(items.first().id) }
     val item = items.find { it.id == selected } ?: items.first()
     var position by rememberSaveable(selected) {
         mutableIntStateOf(
@@ -71,17 +77,24 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
     var confirming by rememberSaveable { mutableStateOf(false) }
     val preview = StyleCatalog.preview(session.customization, item, position, carId)
     fun action(value: CustomizationAction) = game.expansion(ExpansionAction.Customize(value))
-    SectionPage(
-        stringResource(R.string.style_title),
-        gameTime(session.clock),
-        session,
-        back,
-        footer = { StyleTabs(section, sections) { section = it } },
-        screenTag = "screen.customization"
-    ) {
-        GamePauseNotice(session, game::togglePause, busy)
-        LpCaption(stringResource(R.string.style_clock_frozen))
-        if (section == 3) {
+    val owned = item.id in session.customization.owned
+    val installed = when {
+        item.kind == StyleKind.FURNITURE -> session.customization.layout[position] == item.id
+        item.kind.isCharacter -> session.customization.character[item.kind.name] == item.id
+        else -> (
+            session.customization.cars[carId]?.get(item.kind.name)
+                ?: if (item.kind == StyleKind.PAINT) "paint_original" else ""
+            ) == item.id
+    }
+    if (section == 3) {
+        SectionPage(
+            stringResource(R.string.style_collection),
+            "",
+            session,
+            back,
+            footer = { StyleTabs(section, sections) { section = it } },
+            screenTag = "screen.customization"
+        ) {
             LpBody(
                 stringResource(
                     R.string.style_collection_progress,
@@ -89,62 +102,27 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
                     StyleCatalog.items.size
                 )
             )
-            SectionCard(stringResource(R.string.style_vehicle)) {
-                LpBody(stringResource(R.string.style_owned_cars, session.vehicles.garage.size))
-                session.vehicles.garage.forEach { car ->
-                    LpBody(vehicleName(car.definition.id))
-                    VehicleArtwork(
-                        car.definition.id,
-                        garage = true,
-                        customization = session.customization
-                    )
-                }
-            }
-            SectionCard(stringResource(R.string.exp_achievements)) {
-                Achievements.all.forEach { achievement ->
-                    LpCaption(
-                        goalName(achievement.id) + " · " + stringResource(
-                            if (achievement.id in session.expansion.achievements) {
-                                R.string.style_owned
-                            } else {
-                                R.string.style_locked
-                            }
-                        )
-                    )
-                }
-            }
-            items.forEach { ownedItem ->
-                SectionCard(styleName(ownedItem.id)) {
+            allItems.forEach { candidate ->
+                SectionCard(styleName(candidate.id)) {
                     LpCaption(
                         stringResource(
-                            if (ownedItem.id in session.customization.owned) {
+                            if (candidate.id in session.customization.owned) {
                                 R.string.style_owned
                             } else {
                                 R.string.style_locked
                             }
                         )
                     )
-                    if (ownedItem.kind == StyleKind.FURNITURE) FurnitureArtwork(ownedItem)
+                    if (candidate.kind == StyleKind.FURNITURE) FurnitureArtwork(candidate)
                 }
             }
-        } else {
-            if (section == 2) {
-                if (session.vehicles.garage.isEmpty()) {
-                    LpBody(
-                        stringResource(R.string.style_car_required)
-                    )
-                }
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    session.vehicles.garage.forEach { car ->
-                        LpButton(vehicleName(car.definition.id), {
-                            carId = car.definition.id
-                        }, Modifier.testTag("style.car.${car.definition.id}"))
-                    }
-                }
-            }
+        }
+        return
+    }
+    EditorLayout(
+        stringResource(R.string.style_title),
+        "screen.customization",
+        preview = {
             SectionCard(
                 stringResource(R.string.style_preview),
                 Modifier.testTag("style.preview.panel")
@@ -154,80 +132,107 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
                     1 -> CharacterArtwork(preview)
                     else -> VehicleArtwork(carId.orEmpty(), garage = true, customization = preview)
                 }
-                LpBody(styleName(item.id))
+                LpCaption(styleName(item.id))
                 LpCaption(stringResource(R.string.style_preview_note))
-                if (item.id == "bed_comfort") LpCaption(stringResource(R.string.style_bed_bonus))
-                if (item.id == "desk_study") LpCaption(stringResource(R.string.style_desk_bonus))
-                if (section == 0) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        StyleCatalog.positions(item.id).sorted().forEach { slot ->
-                            LpButton(
-                                stringResource(R.string.style_position, slot + 1),
-                                { position = slot },
-                                Modifier.weight(1f).testTag("style.slot.$slot")
-                                    .semantics { this.selected = slot == position },
-                                if (slot == position) {
-                                    LpButtonStyle.Primary
-                                } else {
-                                    LpButtonStyle.Secondary
-                                }
+            }
+        },
+        footer = {
+            StyleTabs(section, sections) { section = it }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LpButton(
+                    stringResource(R.string.game_back),
+                    back,
+                    Modifier.weight(1f),
+                    LpButtonStyle.Secondary
+                )
+                LpButton(
+                    stringResource(
+                        when {
+                            !owned -> R.string.style_buy
+                            installed -> R.string.style_equipped
+                            else -> R.string.style_apply
+                        }
+                    ),
+                    {
+                        if (!owned) {
+                            confirming = true
+                        } else {
+                            action(
+                                CustomizationAction.Equip(item.id, position, carId)
                             )
                         }
-                    }
-                }
-                val owned = item.id in session.customization.owned
-                if (!owned) {
-                    LpCaption(gameMoney(item.priceMinor))
-                    if (!StyleCatalog.unlocked(
-                            session,
-                            item
-                        )
-                    ) {
-                        LpCaption(stringResource(R.string.style_unlock_hint))
-                    }
-                    LpButton(
-                        stringResource(
-                            if (item.priceMinor == 0L) {
-                                R.string.style_get_free
+                    },
+                    Modifier.weight(
+                        1f
+                    ).testTag(if (!owned) "style.buy.${item.id}" else "style.equip.${item.id}"),
+                    enabled = !busy && !session.clock.isPaused && !installed &&
+                        (
+                            if (owned) {
+                                section != 2 || carId != null
                             } else {
-                                R.string.style_buy
+                                StyleCatalog.buyError(session, item) == null
                             }
-                        ),
-                        {
-                            confirming = true
-                        },
-                        Modifier.fillMaxWidth().testTag("style.buy.${item.id}"),
-                        enabled = !busy && !session.clock.isPaused &&
-                            StyleCatalog.buyError(session, item) == null
-                    )
-                } else {
-                    LpCaption(stringResource(R.string.style_owned))
+                            )
+                )
+            }
+        }
+    ) {
+        GamePauseNotice(session, game::togglePause, busy)
+        LpCaption(stringResource(R.string.style_clock_frozen))
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            categories.forEach { value ->
+                LpButton(
+                    categoryTitle(value),
+                    { category = value },
+                    Modifier.testTag(
+                        "style.category.$value"
+                    ).semantics { this.selected = value == activeCategory },
+                    if (value == activeCategory) LpButtonStyle.Primary else LpButtonStyle.Secondary
+                )
+            }
+        }
+        if (section == 2) {
+            if (session.vehicles.garage.isEmpty()) {
+                LpBody(
+                    stringResource(R.string.style_car_required)
+                )
+            }
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                session.vehicles.garage.forEach { car ->
                     LpButton(
-                        stringResource(R.string.style_apply),
-                        {
-                            action(CustomizationAction.Equip(item.id, position, carId))
-                        },
-                        Modifier.fillMaxWidth().testTag("style.equip.${item.id}"),
-                        enabled = !busy && !session.clock.isPaused &&
-                            (section != 2 || carId != null)
+                        vehicleName(car.definition.id),
+                        { carId = car.definition.id },
+                        Modifier.testTag("style.car.${car.definition.id}")
                     )
-                    if (section == 0 && item.id in session.customization.layout.values) {
-                        LpButton(
-                            stringResource(R.string.style_store),
-                            { action(CustomizationAction.Store(item.id)) },
-                            Modifier.fillMaxWidth(),
-                            LpButtonStyle.Secondary,
-                            !busy && !session.clock.isPaused
-                        )
-                    }
                 }
             }
-            items.forEach { candidate ->
-                SectionCard(styleName(candidate.id)) {
-                    if (candidate.kind == StyleKind.FURNITURE) FurnitureArtwork(candidate)
+        }
+        LazyRow(
+            Modifier.testTag("style.items"),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(items.size, key = { items[it].id }) { index ->
+                val candidate = items[index]
+                Column(Modifier.width(160.dp)) {
+                    val thumbnail = StyleCatalog.preview(
+                        session.customization,
+                        candidate,
+                        StyleCatalog.positions(candidate.id).firstOrNull() ?: 0,
+                        carId
+                    )
+                    when (section) {
+                        0 -> FurnitureArtwork(candidate)
+                        1 -> CharacterArtwork(thumbnail, Modifier.height(100.dp))
+                        else -> VehicleArtwork(carId.orEmpty(), customization = thumbnail)
+                    }
+                    LpCaption(styleName(candidate.id))
+                    LpCaption(gameMoney(candidate.priceMinor))
                     LpCaption(
                         stringResource(
                             if (candidate.id in session.customization.owned) {
@@ -238,14 +243,56 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
                         )
                     )
                     LpButton(
-                        stringResource(R.string.style_preview),
+                        stringResource(
+                            if (selected == candidate.id) {
+                                R.string.style_selected
+                            } else {
+                                R.string.style_preview
+                            }
+                        ),
                         { selected = candidate.id },
-                        Modifier.fillMaxWidth().testTag("style.item.${candidate.id}"),
+                        Modifier.testTag("style.item.${candidate.id}")
+                            .semantics { this.selected = selected == candidate.id },
                         LpButtonStyle.Secondary
                     )
                 }
             }
         }
+        if (section == 0) {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                StyleCatalog.positions(item.id).sorted().forEach { slot ->
+                    LpButton(
+                        stringResource(R.string.style_position, slot + 1),
+                        { position = slot },
+                        Modifier.testTag(
+                            "style.slot.$slot"
+                        ).semantics { this.selected = slot == position },
+                        if (slot == position) LpButtonStyle.Primary else LpButtonStyle.Secondary
+                    )
+                }
+            }
+            if (owned && item.id in session.customization.layout.values) {
+                LpButton(
+                    stringResource(R.string.style_store),
+                    { action(CustomizationAction.Store(item.id)) },
+                    enabled = !busy && !session.clock.isPaused
+                )
+            }
+        }
+        LpCaption(
+            stringResource(
+                when {
+                    installed -> R.string.style_equipped
+                    owned -> R.string.style_owned
+                    else -> R.string.style_preview_note
+                }
+            )
+        )
+        if (item.id == "bed_comfort") LpCaption(stringResource(R.string.style_bed_bonus))
+        if (item.id == "desk_study") LpCaption(stringResource(R.string.style_desk_bonus))
     }
     if (confirming) {
         GameConfirmation(
@@ -256,6 +303,35 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
             {
                 confirming = false
                 action(CustomizationAction.Buy(item.id))
+            }
+        )
+    }
+}
+
+private fun itemCategory(item: StyleItem): String = when {
+    item.kind != StyleKind.FURNITURE -> item.kind.name
+    item.id in setOf("computer", "television") -> "electronics"
+    item.id == "lamp" -> "lighting"
+    item.id in setOf("plant", "poster", "rug", "decor") -> "decor"
+    else -> "furniture"
+}
+
+@Composable private fun categoryTitle(category: String): String = when (category) {
+    "electronics" -> stringResource(R.string.style_electronics)
+    "lighting" -> stringResource(R.string.style_lighting)
+    "decor" -> stringResource(R.string.style_decor_category)
+    "furniture" -> stringResource(R.string.style_furniture)
+    else -> if (StyleKind.valueOf(category).isCharacter) {
+        styleCategory(StyleKind.valueOf(category))
+    } else {
+        stringResource(
+            when (StyleKind.valueOf(category)) {
+                StyleKind.PAINT -> R.string.style_color_category
+                StyleKind.FRONT_BUMPER -> R.string.style_front_category
+                StyleKind.REAR_BUMPER -> R.string.style_rear_category
+                StyleKind.WHEELS -> R.string.style_wheels_category
+                StyleKind.SPOILER -> R.string.style_spoiler_category
+                else -> R.string.style_decor_category
             }
         )
     }

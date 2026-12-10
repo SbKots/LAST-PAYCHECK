@@ -235,7 +235,10 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    internal fun createGame(onOpened: (GameSession) -> Unit) = perform {
+    internal fun createGame(
+        character: com.lastpaycheck.domain.model.CharacterCreation,
+        onOpened: (GameSession) -> Unit
+    ) = perform {
         val selection = (mutablePreview.value as? DomainResult.Success)?.value ?: return@perform
         val existingId = (state.value as? MainUiState.Content)?.session?.id
         val sessionId = UUID.randomUUID().toString()
@@ -243,7 +246,13 @@ class MainViewModel @Inject constructor(
         mutableState.value = MainUiState.Loading
         retryAction = ::loadSavedGame
         val result =
-            startGame(sessionId, selection.scenario.id, selection.scenario.version, existingId)
+            startGame(
+                sessionId,
+                selection.scenario.id,
+                selection.scenario.version,
+                existingId,
+                character = character
+            )
         if (result is DomainResult.Failure) {
             mutablePreview.value = result
             publish(sessions.load(CheckpointChoice.LATEST))

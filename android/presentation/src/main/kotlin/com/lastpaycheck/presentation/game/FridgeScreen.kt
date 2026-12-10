@@ -87,7 +87,7 @@ internal fun FridgeScreen(
         screenTag = "screen.fridge"
     ) {
         GamePauseNotice(session, game::togglePause, busy)
-        SectionScene(R.drawable.apartment) {
+        ApartmentScene(session.customization) {
             when {
                 result is DomainResult.Failure -> GameErrorPanel(
                     (result as DomainResult.Failure).error

@@ -55,7 +55,8 @@ internal data class StoredPlayerState(
     val rentDebtMinor: Long,
     val experience: Int,
     val taskRemainder: Int,
-    val name: String = ""
+    val name: String = "",
+    val age: Int = 25
 )
 
 private fun PlayerState.toStored() = StoredPlayerState(
@@ -65,7 +66,8 @@ private fun PlayerState.toStored() = StoredPlayerState(
     rentDebtMinor = rentDebtMinor,
     experience = experience,
     taskRemainder = taskRemainder,
-    name = name
+    name = name,
+    age = age
 )
 
 private fun StoredPlayerState.toDomain() = PlayerState(
@@ -75,7 +77,8 @@ private fun StoredPlayerState.toDomain() = PlayerState(
     rentDebtMinor = rentDebtMinor,
     experience = experience,
     taskRemainder = taskRemainder,
-    name = name
+    name = name,
+    age = age
 )
 
 @Serializable

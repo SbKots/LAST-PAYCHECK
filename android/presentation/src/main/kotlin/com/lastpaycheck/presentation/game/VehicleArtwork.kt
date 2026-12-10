@@ -143,58 +143,7 @@ internal fun RaceArtwork(
                     }
                 }
                 val x = (22 + visualLane * 22).toInt()
-                val color = bodyColor(race.vehicleId, customization)
-                pixel(x - 2, 139, 3, 14, Color(0xFF12222A))
-                pixel(x + 10, 139, 3, 14, Color(0xFF12222A))
-                pixel(x, 135, 11, if (race.vehicleId == "family-wagon") 25 else 23, color)
-                pixel(x + 1, 138, 9, 5, Color(0xFFACD6D1))
-                pixel(x + 2, 148, 7, 4, Color(0xFF50787B))
-                val parts = customization.cars[race.vehicleId].orEmpty()
-                if (styleVariant(parts, "WHEELS") > 0) {
-                    val rim = if (styleVariant(parts, "WHEELS") == 2) {
-                        Color(
-                            0xFFE6BE6A
-                        )
-                    } else {
-                        Color(0xFFD4D7B3)
-                    }
-                    pixel(x - 2, 140, 2, 3, rim)
-                    pixel(x + 11, 140, 2, 3, rim)
-                }
-                if (styleVariant(parts, "FRONT_BUMPER") > 0) {
-                    pixel(
-                        x - 1,
-                        134,
-                        13,
-                        2,
-                        Color(0xFFD4D7B3)
-                    )
-                }
-                if (styleVariant(parts, "REAR_BUMPER") > 0) {
-                    pixel(
-                        x - 1,
-                        158,
-                        13,
-                        2,
-                        Color(0xFFD4D7B3)
-                    )
-                }
-                if (styleVariant(parts, "SPOILER") > 0) pixel(x - 2, 154, 15, 2, color)
-                if (styleVariant(parts, "CAR_DECOR") == 1) {
-                    pixel(
-                        x + 5,
-                        135,
-                        1,
-                        23,
-                        Color(0xFFE6BE6A)
-                    )
-                }
-                if (styleVariant(parts, "CAR_DECOR") == 2) {
-                    pixel(x + 1, 133, 2, 2, Color.White)
-                    pixel(x + 8, 133, 2, 2, Color.White)
-                }
-                pixel(x, 156, 3, 2, Color(if (race.braking) 0xFFFF7761 else 0xFFAE5A50))
-                pixel(x + 8, 156, 3, 2, Color(if (race.braking) 0xFFFF7761 else 0xFFAE5A50))
+                raceCar(race.vehicleId, customization, x + 5, race.braking)
             }
         }
     }

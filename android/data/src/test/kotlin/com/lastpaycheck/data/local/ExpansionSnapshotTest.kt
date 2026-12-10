@@ -36,6 +36,18 @@ class ExpansionSnapshotTest {
                 (Json.parseToJsonElement(payload) as JsonObject).filterKeys { it != "expansion" }
             )
         val restored = Json.decodeFromString<StoredGameSession>(old.toString()).toDomain()
+        val aged = session.copy(player = session.player.copy(age = 65, name = "Alex"))
+        val agedJson = Json.encodeToString(StoredGameSession.serializer(), aged.toStored())
+        assertEquals(aged, Json.decodeFromString<StoredGameSession>(agedJson).toDomain())
+        val original = Json.parseToJsonElement(agedJson) as JsonObject
+        val legacyPlayer =
+            JsonObject((original.getValue("player") as JsonObject).filterKeys { it != "age" })
+        val legacyAge = JsonObject(original + ("player" to legacyPlayer))
+        val oldPlayer = Json.decodeFromString<StoredGameSession>(
+            legacyAge.toString()
+        ).toDomain().player
+        assertEquals(25, oldPlayer.age)
+        assertEquals(aged.player.copy(age = 25), oldPlayer)
         assertEquals(ExpansionProgress(), restored.expansion)
         assertEquals(session.player, restored.player)
         assertEquals(session.vehicles, restored.vehicles)

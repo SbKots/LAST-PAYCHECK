@@ -6,11 +6,15 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lastpaycheck.data.local.LocalPersistence
@@ -20,6 +24,7 @@ import com.lastpaycheck.domain.model.GameError
 import com.lastpaycheck.domain.model.GameSession
 import com.lastpaycheck.domain.model.TransactionCategory
 import com.lastpaycheck.domain.repository.CheckpointChoice
+import com.lastpaycheck.presentation.R as PresentationR
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.runBlocking
@@ -42,6 +47,19 @@ internal class HardwareScenarioUi(
         compose.waitUntil(20_000) { exists(tag) }
     }
     fun click(tag: String) {
+        if (tag.startsWith("style.item.")) {
+            val id = tag.removePrefix("style.item.")
+            val item = checkNotNull(com.lastpaycheck.domain.model.StyleCatalog.find(id))
+            val category = when {
+                item.kind != com.lastpaycheck.domain.model.StyleKind.FURNITURE -> item.kind.name
+                id in setOf("computer", "television") -> "electronics"
+                id == "lamp" -> "lighting"
+                id in setOf("plant", "poster", "rug", "decor") -> "decor"
+                else -> "furniture"
+            }
+            compose.onNodeWithTag("style.category.$category").performScrollTo().performClick()
+            compose.onNodeWithTag("style.items").performScrollToNode(hasTestTag(tag))
+        }
         val node = compose.onNodeWithTag(tag)
         try {
             node.performScrollTo()
@@ -62,6 +80,11 @@ internal class HardwareScenarioUi(
             click("start.new")
             waitFor("newgame.start")
             click("newgame.start")
+            waitFor("character.name")
+            compose.onNodeWithContentDescription(
+                compose.activity.getString(PresentationR.string.progress_character_name)
+            ).performScrollTo().performTextInput("Alex")
+            click("character.confirm")
         } else {
             click("start.continue")
         }

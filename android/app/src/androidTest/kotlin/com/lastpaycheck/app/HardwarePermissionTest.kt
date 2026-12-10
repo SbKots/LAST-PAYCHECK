@@ -7,10 +7,12 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lastpaycheck.presentation.R as PresentationR
 import java.io.File
@@ -32,6 +34,11 @@ class HardwarePermissionTest {
             compose.onNodeWithTag("start.new").performScrollTo().performClick()
             compose.waitUntil(20_000) { exists("newgame.start") }
             compose.onNodeWithTag("newgame.start").performScrollTo().performClick()
+            compose.waitUntil(20_000) { exists("character.name") }
+            compose.onNodeWithContentDescription(
+                compose.activity.getString(PresentationR.string.progress_character_name)
+            ).performScrollTo().performTextInput("Alex")
+            compose.onNodeWithTag("character.confirm").performClick()
         }
         compose.waitUntil(20_000) { exists("screen.home") }
         compose.onNodeWithTag("tab.${PresentationR.string.game_work_section}").performClick()

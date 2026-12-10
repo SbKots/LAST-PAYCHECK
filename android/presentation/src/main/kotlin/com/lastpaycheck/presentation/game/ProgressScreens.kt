@@ -250,6 +250,7 @@ internal fun HeroScreen(
             )
             LpCaption(stringResource(R.string.game_job, gameJob(session.player.selectedJobId)))
         }
+        LpCaption(stringResource(R.string.character_age_value, session.player.age))
         CharacterArtwork(session.customization)
         LpButton(stringResource(R.string.exp_title), onProgression, Modifier.fillMaxWidth())
         LpButton(stringResource(R.string.style_title), onCustomization, Modifier.fillMaxWidth())
@@ -334,7 +335,7 @@ internal fun TrainingScreen(session: GameSession, game: MainViewModel, onBack: (
             GameBackButton(onBack)
         }
     ) {
-        ApartmentArtwork()
+        ApartmentPreview(session.customization)
         SectionCard(stringResource(R.string.progress_general_skill)) {
             LpBody(stringResource(R.string.progress_level, session.player.level))
             LpCaption(

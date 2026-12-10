@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -103,10 +105,17 @@ internal fun NewGameScreen(
     preview: DomainResult<NewGamePreview>?,
     replacing: Boolean,
     creating: Boolean,
-    onStart: () -> Unit,
+    onStart: (com.lastpaycheck.domain.model.CharacterCreation) -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit
 ) {
+    var editing by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    if (editing) {
+        CharacterCreationScreen(creating, onStart, { editing = false })
+        return
+    }
     GamePage {
         LpHeading(stringResource(R.string.game_new_life), LpHeadingLevel.Screen)
         ApartmentArtwork()
@@ -130,7 +139,7 @@ internal fun NewGameScreen(
                 val label = if (replacing) R.string.game_replace else R.string.game_start_day
                 LpButton(
                     stringResource(label),
-                    onStart,
+                    { editing = true },
                     Modifier.fillMaxWidth().testTag("newgame.start"),
                     enabled = !creating
                 )

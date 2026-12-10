@@ -87,10 +87,7 @@ internal fun CharacterArtwork(style: CustomizationState, modifier: Modifier = Mo
         val unit = minOf(size.width / 354, size.height / 202).coerceAtLeast(0.1f)
         translate((size.width - 354 * unit) / 2, (size.height - 202 * unit) / 2) {
             scale(unit, unit, Offset.Zero) {
-                px(0, 0, 354, 124, Color(0xFF8AABA0))
-                px(0, 124, 354, 78, Color(0xFFBDB88E))
-                for (y in 124..202 step 8) px(0, y, 354, 1, Color(0xFFA9A681))
-                for (x in 0..354 step 40) px(x, 124, 1, 78, Color(0xFFAAA581))
+                apartmentSurfaces(style)
                 px(0, 120, 354, 5, ink)
                 px(15, 17, 65, 69, wood)
                 px(18, 20, 59, 63, pale)

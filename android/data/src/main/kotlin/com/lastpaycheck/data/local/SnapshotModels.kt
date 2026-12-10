@@ -336,7 +336,8 @@ internal fun GameSession.toStored() = StoredGameSession(
         customization.owned,
         customization.layout,
         customization.character,
-        customization.cars
+        customization.cars,
+        customization.finishes
     ),
     expansion = StoredExpansion(
         expansion.metrics,
@@ -372,7 +373,8 @@ internal fun StoredGameSession.toDomain() = GameSession(
         customization.owned,
         customization.layout,
         customization.character,
-        customization.cars
+        customization.cars,
+        customization.finishes
     ),
     expansion = com.lastpaycheck.domain.model.ExpansionProgress(
         expansion.metrics,
@@ -538,5 +540,6 @@ internal data class StoredCustomization(
     val owned: Set<String> = CustomizationState().owned,
     val layout: Map<Int, String> = CustomizationState().layout,
     val character: Map<String, String> = CustomizationState().character,
-    val cars: Map<String, Map<String, String>> = emptyMap()
+    val cars: Map<String, Map<String, String>> = emptyMap(),
+    val finishes: Map<String, String> = CustomizationState().finishes
 )

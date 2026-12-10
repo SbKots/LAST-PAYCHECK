@@ -34,7 +34,8 @@ internal object CustomizationRules {
                     customization = style.copy(owned = style.owned + id)
                 )
                 val category = when {
-                    item.kind == StyleKind.FURNITURE -> TransactionCategory.FURNITURE
+                    item.kind == StyleKind.FURNITURE || item.kind.isFinish ->
+                        TransactionCategory.FURNITURE
                     item.kind.isCar -> TransactionCategory.CAR_STYLE
                     else -> TransactionCategory.COSMETIC
                 }
@@ -46,7 +47,13 @@ internal object CustomizationRules {
                         GameError.InvalidInput("automaticDecoration")
                     )
                 }
-                if (id !in style.owned) return failure(GameError.InvalidInput("notOwned"))
+                if (!StyleCatalog.owns(
+                        style,
+                        item
+                    )
+                ) {
+                    return failure(GameError.InvalidInput("notOwned"))
+                }
                 if (item.kind == StyleKind.FURNITURE &&
                     action.position !in StyleCatalog.positions(id)
                 ) {

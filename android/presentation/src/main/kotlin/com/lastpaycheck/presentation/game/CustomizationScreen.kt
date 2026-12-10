@@ -61,7 +61,7 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
     )
     val allItems = StyleCatalog.items.filter {
         when (section) {
-            0 -> it.kind == StyleKind.FURNITURE
+            0 -> it.kind == StyleKind.FURNITURE || it.kind.isFinish
             1 -> it.kind.isCharacter
             2 -> it.kind.isCar
             else -> true
@@ -85,8 +85,9 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
     var confirming by rememberSaveable { mutableStateOf(false) }
     val preview = StyleCatalog.preview(session.customization, item, position, carId)
     fun action(value: CustomizationAction) = game.expansion(ExpansionAction.Customize(value))
-    val owned = item.id in session.customization.owned
+    val owned = StyleCatalog.owns(session.customization, item)
     val installed = when {
+        item.kind.isFinish -> session.customization.finishes[item.kind.name] == item.id
         item.kind == StyleKind.FURNITURE -> session.customization.layout[position] == item.id
         item.kind.isCharacter -> session.customization.character[item.kind.name] == item.id
         else -> (
@@ -125,7 +126,7 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
                 SectionCard(styleName(candidate.id)) {
                     LpCaption(
                         stringResource(
-                            if (candidate.id in session.customization.owned) {
+                            if (StyleCatalog.owns(session.customization, candidate)) {
                                 R.string.style_owned
                             } else {
                                 R.string.style_locked
@@ -195,7 +196,7 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
         LpCaption(styleName(item.id))
         LpCaption(stringResource(R.string.style_preview_note))
         LpCaption(stringResource(R.string.style_clock_frozen))
-        if (section == 0) {
+        if (item.kind == StyleKind.FURNITURE) {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -266,7 +267,13 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
                         carId
                     )
                     when (section) {
-                        0 -> FurnitureArtwork(candidate)
+                        0 -> if (candidate.kind.isFinish) {
+                            ApartmentPreview(
+                                thumbnail
+                            )
+                        } else {
+                            FurnitureArtwork(candidate)
+                        }
                         1 -> CharacterArtwork(thumbnail, Modifier.height(100.dp))
                         else -> VehicleArtwork(carId.orEmpty(), customization = thumbnail)
                     }
@@ -275,7 +282,7 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
                     LpCaption(gameMoney(candidate.priceMinor))
                     LpCaption(
                         stringResource(
-                            if (candidate.id in session.customization.owned) {
+                            if (StyleCatalog.owns(session.customization, candidate)) {
                                 R.string.style_owned
                             } else {
                                 R.string.style_available
@@ -354,6 +361,8 @@ private fun itemCategory(item: StyleItem): String = when {
     } else {
         stringResource(
             when (StyleKind.valueOf(category)) {
+                StyleKind.WALL -> R.string.style_wall_category
+                StyleKind.FLOOR -> R.string.style_floor_category
                 StyleKind.PAINT -> R.string.style_color_category
                 StyleKind.FRONT_BUMPER -> R.string.style_front_category
                 StyleKind.REAR_BUMPER -> R.string.style_rear_category

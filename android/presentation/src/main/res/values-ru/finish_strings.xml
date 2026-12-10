@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="style_wall_beige">Светло-бежевый</string>
+    <string name="style_wall_blue_gray">Серо-голубой</string>
+    <string name="style_wall_mint">Мятный</string>
+    <string name="style_wall_warm_gray">Тёплый серый</string>
+    <string name="style_wall_dark_green">Тёмно-зелёный</string>
+    <string name="style_wall_graphite">Графитовый</string>
+    <string name="style_floor_light_wood">Светлое дерево</string>
+    <string name="style_floor_dark_wood">Тёмное дерево</string>
+    <string name="style_floor_gray_laminate">Серый ламинат</string>
+    <string name="style_floor_light_tile">Светлая плитка</string>
+    <string name="style_floor_dark_tile">Тёмная плитка</string>
+    <string name="style_wall_category">Отделка · Стены</string>
+    <string name="style_floor_category">Отделка · Пол</string>
+</resources>

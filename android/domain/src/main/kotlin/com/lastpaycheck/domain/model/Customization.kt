@@ -19,12 +19,17 @@ data class CustomizationState(
             "HAT" to "hat_none",
             "ACCESSORY" to "accessory_none"
         ),
-    val cars: Map<String, Map<String, String>> = emptyMap()
+    val cars: Map<String, Map<String, String>> = emptyMap(),
+    val finishes: Map<String, String> = mapOf("WALL" to "wall_beige", "FLOOR" to "floor_light_wood")
 ) {
     fun isValid(): Boolean {
         fun equipped(slot: String, id: String) =
             id in owned && StyleCatalog.find(id)?.kind?.name == slot
-        return owned.all { StyleCatalog.find(it) != null } &&
+        return finishes.keys == setOf("WALL", "FLOOR") && finishes.all { (slot, id) ->
+            StyleCatalog.find(id)?.let {
+                it.kind.name == slot && StyleCatalog.owns(this, it)
+            } == true
+        } && owned.all { StyleCatalog.find(it) != null } &&
             layout.values.toSet().size == layout.size &&
             layout.all { (position, id) ->
                 id in owned && position in StyleCatalog.positions(id)
@@ -40,6 +45,8 @@ data class CustomizationState(
 
 enum class StyleKind {
     FURNITURE,
+    WALL,
+    FLOOR,
     FACE,
     SKIN,
     HAIR,
@@ -60,6 +67,7 @@ enum class StyleKind {
         FACE, SKIN, HAIR, HAIR_COLOR, CLOTHES, SHOES, HAT, ACCESSORY
     )
     val isCar get() = this in setOf(PAINT, FRONT_BUMPER, REAR_BUMPER, WHEELS, SPOILER, CAR_DECOR)
+    val isFinish get() = this == WALL || this == FLOOR
 }
 
 data class StyleItem(val id: String, val kind: StyleKind, val variant: Int, val priceMinor: Long)
@@ -76,6 +84,17 @@ sealed interface CustomizationAction {
 
 object StyleCatalog {
     val items = listOf(
+        StyleItem("wall_beige", StyleKind.WALL, 0, 0L),
+        StyleItem("wall_blue_gray", StyleKind.WALL, 1, 1500L),
+        StyleItem("wall_mint", StyleKind.WALL, 2, 1500L),
+        StyleItem("wall_warm_gray", StyleKind.WALL, 3, 1500L),
+        StyleItem("wall_dark_green", StyleKind.WALL, 4, 2000L),
+        StyleItem("wall_graphite", StyleKind.WALL, 5, 2000L),
+        StyleItem("floor_light_wood", StyleKind.FLOOR, 0, 0L),
+        StyleItem("floor_dark_wood", StyleKind.FLOOR, 1, 2500L),
+        StyleItem("floor_gray_laminate", StyleKind.FLOOR, 2, 2500L),
+        StyleItem("floor_light_tile", StyleKind.FLOOR, 3, 3000L),
+        StyleItem("floor_dark_tile", StyleKind.FLOOR, 4, 3000L),
         StyleItem("bed_basic", StyleKind.FURNITURE, 0, 0L),
         StyleItem("bed_comfort", StyleKind.FURNITURE, 1, 6000L),
         StyleItem("desk_basic", StyleKind.FURNITURE, 2, 0L),
@@ -133,6 +152,8 @@ object StyleCatalog {
         StyleItem("garage_banner", StyleKind.GARAGE, 1, 0L)
     )
     fun find(id: String) = items.find { it.id == id }
+    fun owns(state: CustomizationState, item: StyleItem) =
+        item.id in state.owned || item.kind.isFinish && item.priceMinor == 0L
     fun positions(id: String): Set<Int> = when (id) {
         "bed_basic", "bed_comfort" -> setOf(0, 2)
         "desk_basic", "desk_study", "computer" -> setOf(1, 3)
@@ -149,7 +170,7 @@ object StyleCatalog {
         else -> true
     }
     fun buyError(session: GameSession, item: StyleItem): GameError? = when {
-        item.id in session.customization.owned -> GameError.InvalidInput("alreadyOwned")
+        owns(session.customization, item) -> GameError.InvalidInput("alreadyOwned")
         !unlocked(session, item) -> GameError.InvalidInput("locked")
         item.kind.isCar && session.vehicles.garage.isEmpty() -> GameError.InvalidInput(
             "carRequired"
@@ -166,6 +187,7 @@ object StyleCatalog {
         position: Int,
         carId: String?
     ): CustomizationState = when {
+        item.kind.isFinish -> state.copy(finishes = state.finishes + (item.kind.name to item.id))
         item.kind == StyleKind.FURNITURE -> state.copy(
             layout = state.layout.filterValues {
                 it != item.id

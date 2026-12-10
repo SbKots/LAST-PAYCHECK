@@ -6,6 +6,17 @@ import com.lastpaycheck.presentation.R
 
 @Composable internal fun styleName(id: String): String = stringResource(
     when (id) {
+        "wall_beige" -> R.string.style_wall_beige
+        "wall_blue_gray" -> R.string.style_wall_blue_gray
+        "wall_mint" -> R.string.style_wall_mint
+        "wall_warm_gray" -> R.string.style_wall_warm_gray
+        "wall_dark_green" -> R.string.style_wall_dark_green
+        "wall_graphite" -> R.string.style_wall_graphite
+        "floor_light_wood" -> R.string.style_floor_light_wood
+        "floor_dark_wood" -> R.string.style_floor_dark_wood
+        "floor_gray_laminate" -> R.string.style_floor_gray_laminate
+        "floor_light_tile" -> R.string.style_floor_light_tile
+        "floor_dark_tile" -> R.string.style_floor_dark_tile
         "face_calm" -> R.string.style_face_calm
         "face_smile" -> R.string.style_face_smile
         "face_freckles" -> R.string.style_face_freckles

@@ -56,7 +56,10 @@ class StartNewGameUseCase(
             )
             coordinator.start(
                 if (scenario.id == "training-rus") {
-                    session.copy(market = com.lastpaycheck.domain.model.MarketState.pin(session))
+                    session.copy(
+                        market = com.lastpaycheck.domain.model.MarketState.pin(session),
+                        wageIndexation = com.lastpaycheck.domain.model.WageIndexation()
+                    )
                 } else {
                     session
                 },

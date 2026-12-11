@@ -25,7 +25,7 @@ class MarketCheckpointPersistenceTest {
         for (profile in listOf("economical", "worker", "cars", "arrears")) {
             val name = "market-checkpoints-qa-${UUID.randomUUID()}"
             try {
-                for (day in listOf(7, 14, 21)) {
+                for (day in listOf(7, 14, 21, 30, 60)) {
                     val raw = File(fixtures, "simulation-$profile-$day.json").readText()
                     val expected = Json.decodeFromString<StoredGameSession>(raw).toDomain()
                     check(expected.id == "simulation-$profile" && expected.player.name == "Mira")
@@ -52,6 +52,7 @@ class MarketCheckpointPersistenceTest {
                     assertEquals(expected.activeActivity, restored.activeActivity)
                     assertEquals(expected.customization, restored.customization)
                     assertEquals(expected.market, restored.market)
+                    assertEquals(expected.wageIndexation, restored.wageIndexation)
                     assertEquals(day / 7L, restored.market!!.weeksApplied)
                     repeat(3) {
                         val loaded = repository.load(CheckpointChoice.LATEST).value()

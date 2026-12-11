@@ -313,10 +313,20 @@ internal data class StoredGameSession(
     val workRecords: StoredWorkRecords = StoredWorkRecords(),
     val lastPuzzleResult: StoredPuzzleResult? = null,
     val redeemedPromos: Set<String> = emptySet(),
-    val market: StoredMarket? = null
+    val market: StoredMarket? = null,
+    val wageIndexation: StoredWageIndexation? = null
 )
 
+@Serializable
+internal data class StoredWageIndexation(val period: Long, val factor: String)
+
 internal fun GameSession.toStored() = StoredGameSession(
+    wageIndexation = wageIndexation?.let {
+        StoredWageIndexation(
+            it.period,
+            it.factor.toPlainString()
+        )
+    },
     market = market?.let {
         StoredMarket(
             it.anchorDay,
@@ -366,6 +376,9 @@ internal fun GameSession.toStored() = StoredGameSession(
 )
 
 internal fun StoredGameSession.toDomain() = GameSession(
+    wageIndexation = wageIndexation?.let {
+        com.lastpaycheck.domain.model.WageIndexation(it.period, it.factor.toBigDecimal())
+    },
     market = market?.let {
         com.lastpaycheck.domain.model.MarketState(
             it.anchorDay,
@@ -430,7 +443,8 @@ internal sealed interface StoredActivity {
         val targetBoxes: Int = job.plan,
         val compact: Boolean = false,
         val boxReadyAtGameMillis: Long = 0,
-        val work: StoredWorkProgress = StoredWorkProgress()
+        val work: StoredWorkProgress = StoredWorkProgress(),
+        val wageFactor: String = "1"
     ) : StoredActivity
 
     @Serializable
@@ -479,7 +493,8 @@ private fun Activity.toStored(): StoredActivity = when (this) {
         targetBoxes,
         compact,
         boxReadyAtGameMillis,
-        work.toStoredWork()
+        work.toStoredWork(),
+        wageFactor.toPlainString()
     )
     is TimedActivity.Food -> StoredActivity.Food(id, product.toStored(), remainingGameMillis)
     is TimedActivity.Sleep -> StoredActivity.Sleep(id, remainingGameMillis)
@@ -505,7 +520,8 @@ private fun StoredActivity.toDomain(): Activity = when (this) {
         targetBoxes,
         compact,
         boxReadyAtGameMillis,
-        work.toWork()
+        work.toWork(),
+        wageFactor.toBigDecimal()
     )
     is StoredActivity.Food -> TimedActivity.Food(id, product.toDomain(), remainingGameMillis)
     is StoredActivity.Sleep -> TimedActivity.Sleep(id, remainingGameMillis)

@@ -96,6 +96,14 @@ class GameSessionCoordinator(
                 market = com.lastpaycheck.domain.model.MarketState.pin(upgraded)
             )
         }
+        upgraded.market?.let { market ->
+            upgraded = upgraded.copy(
+                wageIndexation = (
+                    upgraded.wageIndexation
+                        ?: com.lastpaycheck.domain.model.WageIndexation()
+                    ).at(market)
+            )
+        }
         upgraded = ExpansionRules.reconcile(upgraded)
         if (upgraded == snapshot) return open(snapshot)
         return repository.checkpoint(snapshot.identity, upgraded).flatMap { saved ->

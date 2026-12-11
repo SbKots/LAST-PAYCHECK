@@ -61,7 +61,10 @@ object WorkPay {
         val elapsed = duration - shift.remainingGameMillis
         val base = shift.job.basePayMinor.toBigInteger() * elapsed.toBigInteger() *
             minOf(shift.correct, 10).toBigInteger() / (duration.toBigInteger() * 10.toBigInteger())
-        val sum = base + shift.work.premiumMinor.toBigInteger()
+        val sum = indexedWage(
+            (base + shift.work.premiumMinor.toBigInteger()).toBigDecimal(),
+            shift.wageFactor
+        ).toBigInteger()
         val boosted = if (veteran) sum * 110.toBigInteger() / 100.toBigInteger() else sum
         if (boosted.bitLength() > 63) throw ArithmeticException("Wage exceeds Long range")
         return boosted.toLong()

@@ -21,7 +21,8 @@ data class WorkShift(
     val targetBoxes: Int = job.plan,
     val compact: Boolean = false,
     val boxReadyAtGameMillis: Long = 0,
-    val work: WorkProgress = WorkProgress()
+    val work: WorkProgress = WorkProgress(),
+    val wageFactor: java.math.BigDecimal = java.math.BigDecimal.ONE
 ) : Activity
 
 sealed interface TimedActivity : Activity {
@@ -65,15 +66,18 @@ sealed interface ActivityRequest {
 internal fun Activity.isValid(): Boolean {
     if (id.isBlank() || remainingGameMillis <= 0) return false
     return when (this) {
-        is WorkShift -> work.isValid() && work.streak <= correct && work.peakStreak <= correct &&
-            job.isValid() &&
-            remainingGameMillis <= job.durationHours * GAME_HOUR_MILLIS &&
-            correct >= 0 && errors >= 0 && targetBoxes in 1..job.plan &&
-            boxReadyAtGameMillis >= 0 &&
-            correct.toLong() + errors == processedBoxIds.size.toLong() &&
-            processedBoxIds.none(String::isBlank) &&
-            selectedBox.id.isNotBlank() && selectedBox.id !in processedBoxIds &&
-            boxPosition in -1.0..1.0
+        is WorkShift ->
+            wageFactor >= java.math.BigDecimal.ONE &&
+                wageFactor.toDouble().isFinite() && work.isValid() &&
+                work.streak <= correct && work.peakStreak <= correct &&
+                job.isValid() &&
+                remainingGameMillis <= job.durationHours * GAME_HOUR_MILLIS &&
+                correct >= 0 && errors >= 0 && targetBoxes in 1..job.plan &&
+                boxReadyAtGameMillis >= 0 &&
+                correct.toLong() + errors == processedBoxIds.size.toLong() &&
+                processedBoxIds.none(String::isBlank) &&
+                selectedBox.id.isNotBlank() && selectedBox.id !in processedBoxIds &&
+                boxPosition in -1.0..1.0
         is TimedActivity.Food -> product.isValid() &&
             remainingGameMillis <= product.durationMinutes * GAME_MINUTE_MILLIS
         is TimedActivity.Sleep -> remainingGameMillis <= 8 * GAME_HOUR_MILLIS

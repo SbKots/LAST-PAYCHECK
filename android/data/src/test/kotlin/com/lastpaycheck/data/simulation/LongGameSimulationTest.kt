@@ -52,9 +52,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LongGameSimulationTest {
-    @Test fun economicalPlayerSurvivesTwentyOneDays() = runBlocking { simulate("economical") }
+    @Test fun economicalPlayerSurvivesSixtyDays() = runBlocking { simulate("economical") }
 
-    @Test fun activeWorkerSurvivesTwentyOneDays() = runBlocking { simulate("worker") }
+    @Test fun activeWorkerSurvivesSixtyDays() = runBlocking { simulate("worker") }
 
     @Test fun carEnthusiastBuysRacesRepairsSellsAndRebuys() = runBlocking { simulate("cars") }
 
@@ -92,7 +92,7 @@ class LongGameSimulationTest {
             ExpansionUseCase(coordinator)(key(), action).value()
         val rows = StringBuilder(
             "profile,day,cash,bank,debt,rentDebt,xp,job,satiety,energy,mood,health," +
-                "wages,rewards,food,rent,learning,cars,repair,interest,sale,index," +
+                "wages,rewards,food,rent,learning,cars,repair,interest,sale,index,wageFactor," +
                 "late,quests,achievements,raceIncome,upgrades,furniture,loanReceived,principal\n"
         )
         var reported = 0L
@@ -113,7 +113,7 @@ class LongGameSimulationTest {
         var reached = false
         val output = File(System.getenv("LP23_QA_OUTPUT") ?: "build/reports/gameplay23")
         output.mkdirs()
-        for (second in 0 until 30_000) {
+        for (second in 0 until 90_000) {
             var s = state()
             if (s.activeActivity == null && s.vehicles.race == null) {
                 if (!gift) {
@@ -360,6 +360,7 @@ class LongGameSimulationTest {
                             TransactionCategory.CAR_SALE
                         ),
                         s.market!!.price(1_000_000) / 1_000_000.0,
+                        s.wageIndexation!!.factor.toPlainString(),
                         s.bank.latePayments, s.expansion.claimedQuests.size,
                         s.expansion.achievements.size,
                         amount(TransactionCategory.RACE_PRIZE),
@@ -372,7 +373,7 @@ class LongGameSimulationTest {
                 ledgerOffset = store.records.size
                 reported = completedDay
                 File(output, "simulation-$profile.csv").writeText(rows.toString())
-                if (completedDay in setOf(7L, 14L, 21L)) {
+                if (completedDay in setOf(7L, 14L, 21L, 30L, 60L)) {
                     SaveProgressUseCase(coordinator)().value()
                     File(
                         output,
@@ -383,6 +384,7 @@ class LongGameSimulationTest {
                     val after = ContinueGameUseCase(coordinator)().value()
                     assertEquals(before.player, after.player)
                     assertEquals(before.market, after.market)
+                    assertEquals(before.wageIndexation, after.wageIndexation)
                     assertEquals(before.vehicles, after.vehicles)
                     assertEquals(before.bank, after.bank)
                     restored.add(completedDay)
@@ -392,7 +394,7 @@ class LongGameSimulationTest {
                             "${s.player.level},${s.bank.latePayments}"
                     )
                 }
-                if (completedDay >= 21) {
+                if (completedDay >= 60) {
                     reached = true
                     break
                 }
@@ -400,8 +402,8 @@ class LongGameSimulationTest {
         }
         File(output, "simulation-$profile.csv").writeText(rows.toString())
         val final = state()
-        assertTrue("$profile reached 21 days", reached)
-        assertEquals(setOf(7L, 14L, 21L), restored)
+        assertTrue("$profile reached 60 days", reached)
+        assertEquals(setOf(7L, 14L, 21L, 30L, 60L), restored)
         assertTrue(learned)
         assertTrue(renovated)
         assertTrue(GetGameStatisticsUseCase(store)() is DomainResult.Success)

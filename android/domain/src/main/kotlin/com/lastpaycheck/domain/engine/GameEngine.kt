@@ -18,10 +18,12 @@ import com.lastpaycheck.domain.model.OperationKey
 import com.lastpaycheck.domain.model.SessionStatus
 import com.lastpaycheck.domain.model.TimedActivity
 import com.lastpaycheck.domain.model.TransactionCategory
+import com.lastpaycheck.domain.model.WageIndexation
 import com.lastpaycheck.domain.model.WarehouseBox
 import com.lastpaycheck.domain.model.WorkShift
 import com.lastpaycheck.domain.model.checkedArithmetic
 import com.lastpaycheck.domain.model.courseExperienceRate
+import com.lastpaycheck.domain.model.currentWageIndexation
 import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.flatMap
 import com.lastpaycheck.domain.model.map
@@ -163,7 +165,13 @@ class GameEngine(
                     current.workMillis
                 }
             ).finishIfDead()
-            current = current.copy(market = current.market?.at(current.clock.day))
+            val market = current.market?.at(current.clock.day)
+            current = current.copy(
+                market = market,
+                wageIndexation = market?.let {
+                    (current.wageIndexation ?: WageIndexation()).at(it)
+                }
+            )
             budget -= elapsed * unitCost
 
             if (current.clock.day > current.lastRentDay) {
@@ -246,7 +254,14 @@ class GameEngine(
         return availableJob(session, jobId, jobs).flatMap { job ->
             val (box, state) = nextBox(session.randomState, shiftId, 0)
             val initial =
-                WorkShift(shiftId, job, box, targetBoxes = minOf(24, job.plan), compact = true)
+                WorkShift(
+                    shiftId,
+                    job,
+                    box,
+                    targetBoxes = minOf(24, job.plan),
+                    compact = true,
+                    wageFactor = session.currentWageIndexation().factor
+                )
             val (shift, nextState) = if (job.id.startsWith("warehouse-")) {
                 work.initialize(initial, state, session.clock.gameMillis)
             } else {

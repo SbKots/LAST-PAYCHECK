@@ -36,6 +36,7 @@ import com.lastpaycheck.domain.model.TiltDirection
 import com.lastpaycheck.domain.model.WorkKind
 import com.lastpaycheck.domain.model.WorkPay
 import com.lastpaycheck.domain.model.WorkShift
+import com.lastpaycheck.domain.model.currentWageIndexation
 import com.lastpaycheck.domain.model.kind
 import com.lastpaycheck.presentation.R
 import com.lastpaycheck.presentation.hardware.WorkTiltControls
@@ -63,6 +64,7 @@ internal fun WorkContent(
     val shift = session.activeActivity as? WorkShift
     var selectedId by rememberSaveable(session.id) { mutableStateOf(session.player.selectedJobId) }
     var preparing by rememberSaveable(session.id) { mutableStateOf(false) }
+    var wageDetails by rememberSaveable { mutableStateOf(false) }
     val job = jobs.find { it.id == selectedId }
     val backToJobs = { preparing = false }
     BackHandler(preparing && shift == null && job != null, backToJobs)
@@ -80,7 +82,7 @@ internal fun WorkContent(
         }
         else -> SectionPage(
             stringResource(R.string.game_find_shift),
-            stringResource(R.string.game_career_level, session.player.level),
+            "",
             session,
             onBack,
             screenTag = "screen.work",
@@ -92,12 +94,51 @@ internal fun WorkContent(
             }
         ) {
             GamePauseNotice(session, game::togglePause, busy)
-            onHardware?.let {
-                LpButton(stringResource(R.string.hardware_title), it, Modifier.fillMaxWidth())
+            SectionCard(stringResource(R.string.polish_career)) {
+                LpBody(stringResource(R.string.polish_level, session.player.level))
+                val index = session.currentWageIndexation()
+                val sinceReview =
+                    (session.clock.day - (session.market?.anchorDay ?: session.clock.day)) % 14
+                val selected = jobs.find { it.id == session.player.selectedJobId }
+                selected?.let {
+                    LpCaption(
+                        stringResource(
+                            R.string.wage_base_current,
+                            gameMoney(it.basePayMinor),
+                            gameMoney(index.apply(it.basePayMinor))
+                        )
+                    )
+                }
+                LpCaption(
+                    stringResource(
+                        R.string.wage_review,
+                        gameDecimal(index.factor, 4),
+                        if (index.factor > java.math.BigDecimal.ONE) {
+                            stringResource(
+                                R.string.wage_last_raise,
+                                (session.market?.anchorDay ?: 1L) + index.period * 14
+                            )
+                        } else {
+                            stringResource(R.string.wage_not_raised)
+                        },
+                        14 - sinceReview.toInt()
+                    )
+                )
+                LpButton(
+                    stringResource(R.string.wage_details),
+                    { wageDetails = !wageDetails },
+                    style = LpButtonStyle.Secondary
+                )
+                if (wageDetails) LpCaption(stringResource(R.string.wage_explanation))
             }
-            ReferencePanel(game, com.lastpaycheck.domain.model.ReferenceProvider.ONET)
             if (jobs.isEmpty()) LpBody(stringResource(R.string.game_no_jobs))
             if (effect is GameEffect.ShiftFinished) ShiftSummary(effect.result)
+            jobs.forEach { entry ->
+                JobListCard(entry, session.player.level, session.currentWageIndexation()) {
+                    selectedId = entry.id
+                    preparing = true
+                }
+            }
             SectionCard(stringResource(R.string.work_records)) {
                 LpCaption(
                     stringResource(
@@ -110,12 +151,10 @@ internal fun WorkContent(
                     )
                 )
             }
-            jobs.forEach { entry ->
-                JobListCard(entry, session.player.level) {
-                    selectedId = entry.id
-                    preparing = true
-                }
+            onHardware?.let {
+                LpButton(stringResource(R.string.hardware_title), it, Modifier.fillMaxWidth())
             }
+            ReferencePanel(game, com.lastpaycheck.domain.model.ReferenceProvider.ONET)
             if (effect !is GameEffect.ShiftFinished) {
                 session.lastShiftResult?.let {
                     ShiftSummary(
@@ -128,7 +167,12 @@ internal fun WorkContent(
 }
 
 @Composable
-private fun JobListCard(job: Job, playerLevel: Int, onClick: () -> Unit) {
+private fun JobListCard(
+    job: Job,
+    playerLevel: Int,
+    index: com.lastpaycheck.domain.model.WageIndexation,
+    onClick: () -> Unit
+) {
     val colors = LastPaycheckTheme.colors
     val shape = MaterialTheme.shapes.medium
     val available = playerLevel >= job.requiredLevel
@@ -174,8 +218,8 @@ private fun JobListCard(job: Job, playerLevel: Int, onClick: () -> Unit) {
                 Text(
                     text = stringResource(
                         R.string.work_rates,
-                        gameAmount(job.basePayMinor),
-                        gameAmount(WorkPay.basePremium(job))
+                        gameAmount(index.apply(job.basePayMinor)),
+                        gameAmount(index.apply(WorkPay.basePremium(job)))
                     ),
                     color = colors.accent,
                     style = MaterialTheme.typography.labelLarge
@@ -220,7 +264,7 @@ private fun ShiftPreparation(
         }
         SectionScene({ WarehouseArtwork(session.customization) }) {
             SectionCard(stringResource(R.string.game_shift_requirements)) {
-                JobDetails(job)
+                JobDetails(job, session.currentWageIndexation())
                 Need(
                     R.string.game_energy,
                     session.player.needs.energy,
@@ -244,12 +288,12 @@ private fun blockedJob(session: GameSession, job: Job): Int? = when {
 }
 
 @Composable
-private fun JobDetails(job: Job) {
+private fun JobDetails(job: Job, index: com.lastpaycheck.domain.model.WageIndexation) {
     LpCaption(
         stringResource(
             R.string.work_base_pay,
-            gameMoney(job.basePayMinor),
-            gameMoney(WorkPay.basePremium(job))
+            gameMoney(index.apply(job.basePayMinor)),
+            gameMoney(index.apply(WorkPay.basePremium(job)))
         ),
         color = LastPaycheckTheme.colors.accent
     )

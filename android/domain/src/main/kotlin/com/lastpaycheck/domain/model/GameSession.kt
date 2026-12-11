@@ -112,7 +112,8 @@ data class GameSession(
     val workRecords: WorkRecords = WorkRecords(),
     val lastPuzzleResult: PuzzleResult? = null,
     val redeemedPromos: Set<String> = emptySet(),
-    val market: MarketState? = null
+    val market: MarketState? = null,
+    val wageIndexation: WageIndexation? = null
 ) {
     val identity: SessionRevision get() = SessionRevision(id, revision)
     val speed: Int get() = if (activeActivity is TimedActivity.Sleep) 4 else 1
@@ -122,6 +123,9 @@ data class GameSession(
         val finished = status == SessionStatus.FINISHED
         val active = activeActivity
         return (
+            wageIndexation == null || wageIndexation.isValid() &&
+                market != null && wageIndexation.period == market.weeksApplied / 2
+            ) && (
             market == null || market.isValid() && market.anchorDay <= clock.day &&
                 market.weeksApplied == (clock.day - market.anchorDay) / 7
             ) && redeemedPromos.all { it.matches(Regex("[A-Za-z0-9_-]{1,80}")) } && (

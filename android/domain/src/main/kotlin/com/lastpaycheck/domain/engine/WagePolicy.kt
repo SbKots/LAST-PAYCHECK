@@ -17,7 +17,8 @@ internal class WagePolicy {
         val wage = if (shift.work.version > 0) {
             WorkPay.preview(shift)
         } else {
-            calculateWage(shift, player.needs.moodUnits)
+            com.lastpaycheck.domain.model.WageIndexation(factor = shift.wageFactor)
+                .apply(calculateWage(shift, player.needs.moodUnits))
         }
         val debtPaid = minOf(wage, player.rentDebtMinor)
         val totalTasks = shift.correct.toLong() + player.taskRemainder

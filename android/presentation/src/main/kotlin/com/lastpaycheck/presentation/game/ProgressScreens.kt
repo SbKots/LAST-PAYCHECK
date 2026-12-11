@@ -215,13 +215,13 @@ private fun transactionLabel(category: TransactionCategory): Int = when (categor
 internal fun HeroScreen(
     session: GameSession,
     game: MainViewModel,
-    hardware: com.lastpaycheck.presentation.hardware.HardwareViewModel,
     onTraining: () -> Unit,
     onSettings: () -> Unit,
     onAccount: () -> Unit,
     onBack: () -> Unit,
     onProgression: () -> Unit = {},
-    onCustomization: () -> Unit = {}
+    onCustomization: () -> Unit = {},
+    onPromos: () -> Unit = {}
 ) {
     var name by rememberSaveable(session.id) { mutableStateOf(session.player.name) }
     val error by game.nameError.collectAsStateWithLifecycle()
@@ -256,10 +256,14 @@ internal fun HeroScreen(
         }
         LpCaption(stringResource(R.string.character_age_value, session.player.age))
         CharacterArtwork(session.customization)
-        PromoPanel(session, game, hardware)
-        ReferencePanel(game)
         LpButton(stringResource(R.string.exp_title), onProgression, Modifier.fillMaxWidth())
+        LpButton(
+            stringResource(R.string.promo_title),
+            onPromos,
+            Modifier.fillMaxWidth().testTag("hero.promos")
+        )
         LpButton(stringResource(R.string.style_title), onCustomization, Modifier.fillMaxWidth())
+        ReferencePanel(game)
         NeedsPanel(session.player.needs, compact = true)
         SectionCard(stringResource(R.string.progress_character_name)) {
             LpTextField(

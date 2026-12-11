@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="promo_title">Промокоды</string>
+    <string name="promo_manual">Ввести вручную</string>
+    <string name="promo_developer_hint">QR-коды выдаёт разработчик в рамках игровых акций. Отсканируй подписанный QR или введи WELCOME100 вручную.</string>
     <string name="promo_scope">Только игровая валюта. Одна активация в этой установке; офлайн-защита не действует на другие устройства.</string>
     <string name="promo_code">Код или подписанный токен</string>
     <string name="promo_activate">Активировать</string>

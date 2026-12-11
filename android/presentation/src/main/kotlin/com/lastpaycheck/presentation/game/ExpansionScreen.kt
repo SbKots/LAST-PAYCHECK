@@ -37,11 +37,22 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 @Composable
-internal fun ExpansionScreen(session: GameSession, game: MainViewModel, back: () -> Unit) {
-    var page by rememberSaveable { mutableIntStateOf(0) }
+internal fun ExpansionScreen(
+    session: GameSession,
+    game: MainViewModel,
+    hardware: com.lastpaycheck.presentation.hardware.HardwareViewModel,
+    initialPage: Int = 0,
+    back: () -> Unit
+) {
+    var page by rememberSaveable { mutableIntStateOf(initialPage.coerceIn(0, 3)) }
     val busy by game.sectionBusy.collectAsStateWithLifecycle()
     val progress = session.expansion
-    val titles = listOf(R.string.exp_quests, R.string.exp_achievements, R.string.exp_gift)
+    val titles = listOf(
+        R.string.exp_quests,
+        R.string.exp_achievements,
+        R.string.exp_gift,
+        R.string.promo_title
+    )
     SectionPage(
         stringResource(R.string.exp_title),
         gameTime(session.clock),
@@ -145,7 +156,7 @@ internal fun ExpansionScreen(session: GameSession, game: MainViewModel, back: ()
                     )
                 }
             }
-            else -> {
+            2 -> {
                 val day = LocalDate.now(ZoneOffset.UTC).toEpochDay()
                 val opened = day <= progress.lastGiftDay
                 val lift by animateFloatAsState(if (opened) 1f else 0f, label = "parcel")
@@ -204,6 +215,7 @@ internal fun ExpansionScreen(session: GameSession, game: MainViewModel, back: ()
                     enabled = !opened && !busy && !session.clock.isPaused
                 )
             }
+            3 -> PromoPanel(session, game, hardware)
         }
     }
 }

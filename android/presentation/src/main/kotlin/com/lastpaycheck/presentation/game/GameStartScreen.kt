@@ -31,7 +31,8 @@ internal fun GameStartScreen(
     onNew: () -> Unit,
     onRetry: () -> Unit,
     onTheme: () -> Unit,
-    onSettings: () -> Unit
+    onSettings: () -> Unit,
+    buildInfo: String = ""
 ) {
     StartLayout(poster = {
         Column {
@@ -95,6 +96,7 @@ internal fun GameStartScreen(
             LpButtonStyle.Secondary
         )
         LpCaption(stringResource(R.string.game_local), Modifier.padding(bottom = LpSpacing.sm))
+        if (buildInfo.isNotBlank()) LpCaption(buildInfo, Modifier.testTag("app.build"))
     }
 }
 

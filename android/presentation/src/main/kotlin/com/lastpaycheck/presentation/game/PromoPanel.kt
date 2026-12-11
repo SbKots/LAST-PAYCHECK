@@ -23,31 +23,43 @@ import java.util.UUID
     hardware: com.lastpaycheck.presentation.hardware.HardwareViewModel
 ) {
     var code by rememberSaveable { mutableStateOf("") }
+    var manual by rememberSaveable { mutableStateOf(false) }
     val operation = rememberSaveable(code) { UUID.randomUUID().toString() }
     val scanned by game.scannedPromo.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(scanned) {
-        scanned?.takeIf { it.isNotBlank() }?.let { code = it }
+        scanned?.takeIf { it.isNotBlank() }?.let {
+            code = it
+            manual = true
+        }
     }
     val history by game.promoHistory.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(session.id) { game.loadPromos() }
     val busy by game.sectionBusy.collectAsStateWithLifecycle()
     val result by game.promoFeedback.collectAsStateWithLifecycle()
     SectionCard(stringResource(R.string.promo_title)) {
+        LpCaption(stringResource(R.string.promo_developer_hint))
         LpCaption(stringResource(R.string.promo_scope))
         PromoCamera(game, hardware)
         if (scanned == "") LpCaption(stringResource(R.string.promo_no_qr))
-        LpTextField(
-            code,
-            { code = it.take(4096) },
-            stringResource(R.string.promo_code),
-            Modifier.testTag("promo.code")
-        )
         LpButton(
-            stringResource(R.string.promo_activate),
-            { game.redeemPromo(code, operation) },
-            Modifier.testTag("promo.activate"),
-            enabled = !busy && code.isNotBlank() && !session.clock.isPaused
+            stringResource(R.string.promo_manual),
+            { manual = true },
+            Modifier.testTag("promo.manual")
         )
+        if (manual) {
+            LpTextField(
+                code,
+                { code = it.take(4096) },
+                stringResource(R.string.promo_code),
+                Modifier.testTag("promo.code")
+            )
+            LpButton(
+                stringResource(R.string.promo_activate),
+                { game.redeemPromo(code, operation) },
+                Modifier.testTag("promo.activate"),
+                enabled = !busy && code.isNotBlank() && !session.clock.isPaused
+            )
+        }
         when (result) {
             is DomainResult.Success -> LpCaption(stringResource(R.string.promo_success))
             is DomainResult.Failure -> LpCaption(stringResource(R.string.promo_failure))
@@ -56,7 +68,8 @@ import java.util.UUID
         (history as? DomainResult.Success)?.value?.takeIf { it.isNotEmpty() }?.let { rows ->
             LpCaption(stringResource(R.string.promo_history))
             rows.forEach { row ->
-                LpCaption(row.campaignId + " · " + gameMoney(row.amountMinor))
+                val label = if (row.campaignId == "welcome100-v1") "WELCOME100" else row.campaignId
+                LpCaption(label + " · " + gameMoney(row.amountMinor))
             }
         }
     }

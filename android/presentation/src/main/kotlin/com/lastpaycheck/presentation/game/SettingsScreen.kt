@@ -25,7 +25,8 @@ internal fun SettingsScreen(
     startup: StartupViewModel,
     reminders: ReminderViewModel,
     onAccount: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    buildInfo: String = ""
 ) {
     val result by startup.settings.collectAsStateWithLifecycle()
     val busy by startup.saving.collectAsStateWithLifecycle()
@@ -34,6 +35,7 @@ internal fun SettingsScreen(
     SectionPage(stringResource(R.string.progress_settings), "", null, onBack, {
         GameBackButton(onBack)
     }) {
+        if (buildInfo.isNotBlank()) LpCaption(buildInfo)
         (result as? DomainResult.Failure)?.let {
             GameErrorPanel(it.error, startup::reloadSettings)
         }

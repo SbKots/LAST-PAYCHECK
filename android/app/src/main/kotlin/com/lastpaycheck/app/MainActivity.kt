@@ -42,7 +42,10 @@ class MainActivity : ComponentActivity() {
                 tiltViewModel,
                 reminderViewModel,
                 onThemeChanged = ::updateSystemBars,
-                raceTilt = raceTiltViewModel
+                raceTilt = raceTiltViewModel,
+                buildInfo = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · " +
+                    "${BuildConfig.BUILD_TYPE} · ${BuildConfig.GIT_COMMIT}\n" +
+                    BuildConfig.APPLICATION_ID
             )
         }
     }

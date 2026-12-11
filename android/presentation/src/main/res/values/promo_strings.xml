@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="promo_title">Promo codes</string>
+    <string name="promo_manual">Enter manually</string>
+    <string name="promo_developer_hint">The developer issues QR codes for game promotions. Scan a signed QR or enter WELCOME100 manually.</string>
     <string name="promo_scope">Game currency only. One redemption per installation; offline protection does not extend to other devices.</string>
     <string name="promo_code">Code or signed token</string>
     <string name="promo_activate">Activate</string>

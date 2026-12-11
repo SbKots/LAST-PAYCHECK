@@ -63,7 +63,7 @@ internal object GameRoutes {
     data class Customization(val sessionId: String)
 
     @Serializable
-    data class Progression(val sessionId: String)
+    data class Progression(val sessionId: String, val page: Int = 0)
 
     @Serializable
     data object Start
@@ -145,7 +145,8 @@ fun GameNavigation(
     tilt: WorkTiltViewModel,
     reminders: ReminderViewModel,
     onThemeChanged: (Boolean) -> Unit,
-    raceTilt: RaceTiltViewModel? = null
+    raceTilt: RaceTiltViewModel? = null,
+    buildInfo: String = ""
 ) {
     val nav = rememberNavController()
     val state by game.state.collectAsStateWithLifecycle()
@@ -264,6 +265,7 @@ fun GameNavigation(
                             onNew = { nav.navigate(GameRoutes.NewGame) { launchSingleTop = true } },
                             onRetry = game::retry,
                             onTheme = { startup.setTheme(!dark) },
+                            buildInfo = buildInfo,
                             onSettings = {
                                 nav.navigate(
                                     GameRoutes.Settings
@@ -551,7 +553,9 @@ fun GameNavigation(
                     composable<GameRoutes.Progression> { entry ->
                         val route = entry.toRoute<GameRoutes.Progression>()
                         ProgressRoute(game, route.sessionId, { nav.popBackStack() }) { session ->
-                            ExpansionScreen(session, game) { nav.popBackStack() }
+                            ExpansionScreen(session, game, hardware, route.page) {
+                                nav.popBackStack()
+                            }
                         }
                     }
                     composable<GameRoutes.Hero> { entry ->
@@ -560,7 +564,6 @@ fun GameNavigation(
                             HeroScreen(
                                 session,
                                 game,
-                                hardware,
                                 {
                                     nav.navigate(
                                         GameRoutes.Training(session.id)
@@ -570,7 +573,8 @@ fun GameNavigation(
                                 { nav.navigate(GameRoutes.Account) { launchSingleTop = true } },
                                 { nav.popBackStack() },
                                 { nav.navigate(GameRoutes.Progression(session.id)) },
-                                { nav.navigate(GameRoutes.Customization(session.id)) }
+                                { nav.navigate(GameRoutes.Customization(session.id)) },
+                                { nav.navigate(GameRoutes.Progression(session.id, 3)) }
                             )
                         }
                     }
@@ -621,7 +625,8 @@ fun GameNavigation(
                             startup,
                             reminders,
                             { nav.navigate(GameRoutes.Account) { launchSingleTop = true } },
-                            { nav.popBackStack() }
+                            { nav.popBackStack() },
+                            buildInfo
                         )
                     }
                     composable<GameRoutes.Account> {

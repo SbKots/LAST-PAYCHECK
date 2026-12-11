@@ -1,8 +1,9 @@
 package com.lastpaycheck.app.di
 
+import android.content.Context
 import android.os.SystemClock
-import com.lastpaycheck.data.catalog.DemoVehicleCatalogRepository
 import com.lastpaycheck.data.catalog.TrainingGameCatalogRepository
+import com.lastpaycheck.data.providers.CarsBaseVehicleCatalogRepository
 import com.lastpaycheck.domain.engine.GameEngine
 import com.lastpaycheck.domain.engine.GameSessionCoordinator
 import com.lastpaycheck.domain.repository.ActiveGameClock
@@ -38,6 +39,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ViewModelComponent
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ViewModelScoped
 
 /**
@@ -58,9 +60,12 @@ object GameModule {
     ) = com.lastpaycheck.domain.usecase.RedeemPromoUseCase(coordinator, promos)
 
     @Provides
-    fun vehicleActions(coordinator: GameSessionCoordinator): VehicleActions {
+    fun vehicleActions(
+        coordinator: GameSessionCoordinator,
+        @ApplicationContext context: Context
+    ): VehicleActions {
         val catalog = GetVehicleCatalogUseCase(
-            DemoVehicleCatalogRepository()
+            CarsBaseVehicleCatalogRepository(context.applicationContext)
         )
         return VehicleActions(
             catalog,

@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Entity(tableName = "promo_redemption")
+@kotlinx.serialization.Serializable
 internal data class PromoRow(
     @PrimaryKey val campaignId: String,
     val sessionId: String,

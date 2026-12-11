@@ -11,6 +11,7 @@ import com.lastpaycheck.domain.model.AuthResult
 import com.lastpaycheck.domain.model.FormField
 import com.lastpaycheck.domain.model.GameError
 import com.lastpaycheck.domain.model.ValidationIssue
+import com.lastpaycheck.domain.repository.CloudBackupRepository
 import com.lastpaycheck.domain.usecase.GetAccountUseCase
 import com.lastpaycheck.domain.usecase.SignOutUseCase
 import com.lastpaycheck.domain.usecase.SubmitAuthFormUseCase
@@ -40,7 +41,8 @@ data class AccountUiState(
 class AccountViewModel @Inject constructor(
     private val getAccount: GetAccountUseCase,
     private val submit: SubmitAuthFormUseCase,
-    private val signOut: SignOutUseCase
+    private val signOut: SignOutUseCase,
+    private val cloud: CloudBackupRepository? = null
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(AccountUiState())
     val state = mutableState.asStateFlow()
@@ -48,6 +50,48 @@ class AccountViewModel @Inject constructor(
 
     init {
         reload()
+    }
+
+    val backupState = MutableStateFlow(CloudUiState())
+
+    fun refreshCloud() = cloudRequest {
+        when (val result = cloud?.preview()) {
+            is com.lastpaycheck.domain.repository.CloudBackupResult.Success ->
+                backupState.value = CloudUiState(review = result.value)
+            is com.lastpaycheck.domain.repository.CloudBackupResult.Failure ->
+                backupState.value = CloudUiState(issue = result.issue)
+            null -> Unit
+        }
+    }
+
+    fun uploadCloud() = cloudAction(false)
+    fun restoreCloud() = cloudAction(true)
+    fun acknowledgeRestore() {
+        backupState.value = backupState.value.copy(restored = false)
+    }
+
+    private fun cloudAction(restore: Boolean) = cloudRequest {
+        val review = backupState.value.review ?: return@cloudRequest
+        val result = if (restore) cloud?.restore(review) else cloud?.upload(review)
+        when (result) {
+            is com.lastpaycheck.domain.repository.CloudBackupResult.Success ->
+                backupState.value = CloudUiState(completed = true, restored = restore)
+            is com.lastpaycheck.domain.repository.CloudBackupResult.Failure ->
+                backupState.value = CloudUiState(issue = result.issue)
+            null -> Unit
+        }
+    }
+
+    private fun cloudRequest(block: suspend () -> Unit) {
+        if (backupState.value.busy || state.value.loading) return
+        backupState.value = backupState.value.copy(busy = true, issue = null, completed = false)
+        viewModelScope.launch {
+            try {
+                block()
+            } finally {
+                backupState.value = backupState.value.copy(busy = false)
+            }
+        }
     }
 
     fun edit(form: AuthForm) {
@@ -109,6 +153,8 @@ class AccountViewModel @Inject constructor(
     }
 
     fun logout() = runRequest {
+        if (backupState.value.busy) return@runRequest
+        backupState.value = CloudUiState()
         retryAction = null
         mutableState.value = state.value.copy(canRetry = false)
         when (val result = signOut()) {

@@ -243,7 +243,11 @@ fun GameNavigation(
             nav.navigate(GameRoutes.Results(currentSession.id)) { launchSingleTop = true }
         }
     }
+    val carsForLabels by game.vehicleCatalog.collectAsStateWithLifecycle()
+    LaunchedEffect(game) { game.loadVehicles() }
     CompositionLocalProvider(
+        LocalVehicleIdentities provides
+            ((carsForLabels as? DomainResult.Success)?.value?.identities ?: emptyMap()),
         LocalContext provides localizedContext,
         LocalConfiguration provides localizedConfiguration,
         LocalActivity provides hostActivity,
@@ -630,7 +634,9 @@ fun GameNavigation(
                         )
                     }
                     composable<GameRoutes.Account> {
-                        AccountScreen(account) { nav.popBackStack() }
+                        AccountScreen(account, { nav.popBackStack() }, {
+                            game.resumeGame(CheckpointChoice.LATEST, openHome)
+                        })
                     }
                 }
                 val gameDestination = destination?.hasRoute<GameRoutes.Apartment>() == true ||

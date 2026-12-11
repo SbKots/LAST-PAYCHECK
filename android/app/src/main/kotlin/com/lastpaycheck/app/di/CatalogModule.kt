@@ -72,7 +72,17 @@ object CatalogModule {
     fun signOut(repository: AccountRepository) = SignOutUseCase(repository)
 
     @Provides
-    fun provideTokenProvider(): TokenProvider = TokenProvider { null }
+    fun provideTokenProvider(account: SupabaseAccountRepository): TokenProvider =
+        TokenProvider { kotlinx.coroutines.runBlocking { account.providerToken() } }
+
+    @Provides
+    @Singleton
+    fun cloudBackups(
+        local: LocalPersistence,
+        network: SupabaseNetwork,
+        account: SupabaseAccountRepository
+    ): com.lastpaycheck.domain.repository.CloudBackupRepository =
+        com.lastpaycheck.data.remote.SupabaseCloudBackupRepository(local, network, account)
 
     @Provides
     @Singleton

@@ -232,13 +232,25 @@ class AdaptiveScenarioTest {
             .assertContentDescriptionEquals(context.getString(PresentationR.string.reminder_switch))
         record(ui, "settings")
         text(PresentationR.string.progress_account).performScrollTo().performClick()
-        compose.onNodeWithContentDescription(context.getString(PresentationR.string.progress_email))
-            .performScrollTo().performClick().performTextInput("adaptive@example.invalid")
-        record(ui, "account-keyboard")
-        compose.activityRule.scenario.recreate()
-        compose.onNodeWithContentDescription(context.getString(PresentationR.string.progress_email))
-            .assertTextContains("adaptive@example.invalid")
-        record(ui, "account")
+        if (ui.exists("cloud.preview")) {
+            compose.onNodeWithTag("cloud.preview").performScrollTo()
+            compose.activityRule.scenario.recreate()
+            ui.waitFor("cloud.preview")
+            compose.onNodeWithTag("cloud.preview").performScrollTo()
+            record(ui, "cloud-account")
+        } else {
+            compose.onNodeWithContentDescription(
+                context.getString(PresentationR.string.progress_email)
+            )
+                .performScrollTo().performClick().performTextInput("adaptive@example.invalid")
+            record(ui, "account-keyboard")
+            compose.activityRule.scenario.recreate()
+            compose.onNodeWithContentDescription(
+                context.getString(PresentationR.string.progress_email)
+            )
+                .assertTextContains("adaptive@example.invalid")
+            record(ui, "account")
+        }
         back()
         back()
         if (full) {

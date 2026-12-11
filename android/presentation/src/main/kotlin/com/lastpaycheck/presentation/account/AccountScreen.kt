@@ -30,8 +30,13 @@ import com.lastpaycheck.presentation.ui.components.LpTextField
 import com.lastpaycheck.presentation.ui.theme.LastPaycheckTheme
 
 @Composable
-internal fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit) {
+internal fun AccountScreen(
+    viewModel: AccountViewModel,
+    onBack: () -> Unit,
+    onRestored: () -> Unit = {}
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val backup by viewModel.backupState.collectAsStateWithLifecycle()
     SectionPage(stringResource(R.string.progress_account), "", null, onBack, {
         GameBackButton(onBack)
     }, adaptive = false, maxContentWidth = 720.dp) {
@@ -43,9 +48,10 @@ internal fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit) {
                     stringResource(R.string.progress_sign_out),
                     viewModel::logout,
                     Modifier.fillMaxWidth(),
-                    enabled = !state.loading
+                    enabled = !state.loading && !backup.busy
                 )
             }
+            CloudBackupPanel(viewModel, backup, onRestored)
         } else {
             SectionCard(stringResource(modeLabel(state.mode))) {
                 LpTextField(

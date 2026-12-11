@@ -1,0 +1,22 @@
+<resources>
+    <string name="cloud_title">Облачная копия</string>
+    <string name="cloud_explanation">Необязательная ручная копия аккаунта: игра, финансовый журнал, квитанции операций и использованные промокоды. Локальная игра работает без входа. Деньги и награды между копиями не объединяются.</string>
+    <string name="cloud_preview">Проверить облачную копию</string>
+    <string name="cloud_busy">Выполняется запрос…</string>
+    <string name="cloud_success">Операция с облачной копией выполнена</string>
+    <string name="cloud_auth">Войдите снова для доступа к своей копии.</string>
+    <string name="cloud_network">Облако недоступно. Локальный прогресс сохранён. Повторите проверку.</string>
+    <string name="cloud_conflict">Копии изменились, относятся к разным играм или содержат разные операции. Перезапись заблокирована; повторите проверку.</string>
+    <string name="cloud_invalid">Формат копии не поддерживается или проверка целостности не пройдена. Копия не восстановлена и не перезаписана.</string>
+    <string name="cloud_large">Полная копия превышает действующий серверный лимит 256 КиБ. История не сокращена, частичная копия не отправлена.</string>
+    <string name="cloud_storage">Не удалось прочитать локальное сохранение. Данные не заменены.</string>
+    <string name="cloud_empty">Облачной копии пока нет</string>
+    <string name="cloud_summary">Облако: игровой день %1$d · версия %2$d</string>
+    <string name="cloud_upload">Создать или обновить копию</string>
+    <string name="cloud_restore">Восстановить проверенную копию</string>
+    <string name="cloud_confirm_upload">Отправить полный локальный прогресс в этот аккаунт? Более новая облачная игра или копия с другими операциями защищена от перезаписи.</string>
+    <string name="cloud_confirm_restore">Восстановить проверенный прогресс из облака? Старые копии и расходящиеся операции заблокированы. Игра откроется на паузе; использованные промокоды сохранятся.</string>
+    <string name="cloud_confirm">Подтвердить</string>
+    <string name="cloud_cancel">Отмена</string>
+    <string name="cloud_legacy_retained">Android-прогресс хранится в отдельном поле копии. Прежние данные аккаунта сохраняются.</string>
+</resources>

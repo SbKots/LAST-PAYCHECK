@@ -111,9 +111,14 @@ data class RaceDefinition(
 data class VehicleCatalog(
     val version: String,
     val vehicles: List<VehicleDefinition>,
-    val races: List<RaceDefinition>
+    val races: List<RaceDefinition>,
+    val identities: Map<String, VehicleIdentity> = emptyMap(),
+    val identitySource: ReferenceState = ReferenceState.FALLBACK,
+    val identityRefreshFailed: Boolean = false
 ) {
-    fun isValid() = version.isNotBlank() && vehicles.isNotEmpty() && races.isNotEmpty() &&
+    fun isValid() = identities.all { (id, car) ->
+        vehicles.any { it.id == id } && car.isValid()
+    } && version.isNotBlank() && vehicles.isNotEmpty() && races.isNotEmpty() &&
         vehicles.all { it.isValid() } && races.all { it.isValid() } &&
         vehicles.map { it.id }.distinct().size == vehicles.size &&
         races.map { it.id }.distinct().size == races.size

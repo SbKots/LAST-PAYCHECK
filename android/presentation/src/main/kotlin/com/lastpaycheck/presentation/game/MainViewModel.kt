@@ -144,9 +144,13 @@ class MainViewModel @Inject constructor(
     private val mutableVehicleError = MutableStateFlow<GameError?>(null)
     internal val vehicleError = mutableVehicleError.asStateFlow()
 
-    internal fun loadVehicles() {
+    internal fun loadVehicles() = fetchVehicles(false)
+
+    internal fun refreshVehicles() = fetchVehicles(true)
+
+    private fun fetchVehicles(refresh: Boolean) {
         viewModelScope.launch {
-            mutableVehicles.value = vehicleActions?.catalog?.invoke()
+            mutableVehicles.value = vehicleActions?.catalog?.invoke(refresh)
                 ?: DomainResult.Failure(GameError.CatalogUnavailable)
         }
     }

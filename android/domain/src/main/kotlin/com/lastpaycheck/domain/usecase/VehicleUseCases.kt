@@ -14,9 +14,10 @@ import com.lastpaycheck.domain.model.map
 import com.lastpaycheck.domain.repository.VehicleCatalogRepository
 
 class GetVehicleCatalogUseCase(private val repository: VehicleCatalogRepository) {
-    suspend operator fun invoke() = repository.get().flatMap {
-        if (it.isValid()) DomainResult.Success(it) else failure(GameError.InvalidCatalog)
-    }
+    suspend operator fun invoke(refresh: Boolean = false) =
+        (if (refresh) repository.refresh() else repository.get()).flatMap {
+            if (it.isValid()) DomainResult.Success(it) else failure(GameError.InvalidCatalog)
+        }
 }
 
 /**

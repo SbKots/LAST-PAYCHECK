@@ -94,10 +94,11 @@ internal fun DealershipScreen(
     onBack
 ) { catalog, _ ->
     VehicleArtwork(catalog.vehicles.first().id, customization = session.customization)
-    LpCaption(stringResource(R.string.vehicle_catalog_source, catalog.version))
-    ReferencePanel(game, com.lastpaycheck.domain.model.ReferenceProvider.CARS_BASE)
+    LpCaption(stringResource(R.string.cars_game_values))
+    CarsBaseStatus(catalog)
     catalog.vehicles.forEach { car ->
         SectionCard(vehicleName(car.id)) {
+            VehicleIdentityDetails(catalog.identities[car.id])
             LpBody(gameMoney(session.marketPrice(car.priceMinor)))
             VehicleStats(car, null)
             LpButton(
@@ -107,6 +108,7 @@ internal fun DealershipScreen(
             )
         }
     }
+    CarsBaseSource(catalog, game::refreshVehicles)
     SectionCard(stringResource(R.string.vehicle_compare)) {
         catalog.vehicles.forEach { car ->
             LpCaption(vehicleName(car.id) + " · " + gameMoney(session.marketPrice(car.priceMinor)))
@@ -751,14 +753,15 @@ private fun VehicleStats(definition: VehicleDefinition, owned: OwnedVehicle?) {
 }
 
 @Composable
-internal fun vehicleName(id: String) = stringResource(
-    when (id) {
-        "city-hatch" -> R.string.vehicle_hatch
-        "family-wagon" -> R.string.vehicle_wagon
-        "sport-coupe" -> R.string.vehicle_coupe
-        else -> R.string.game_item_missing
-    }
-)
+internal fun vehicleName(id: String) =
+    LocalVehicleIdentities.current[id]?.displayName ?: stringResource(
+        when (id) {
+            "city-hatch" -> R.string.vehicle_hatch
+            "family-wagon" -> R.string.vehicle_wagon
+            "sport-coupe" -> R.string.vehicle_coupe
+            else -> R.string.game_item_missing
+        }
+    )
 
 private fun upgradeLabel(part: VehicleUpgrade) = when (part) {
     VehicleUpgrade.ENGINE -> R.string.vehicle_engine

@@ -9,4 +9,5 @@ import com.lastpaycheck.domain.model.VehicleCatalog
  */
 interface VehicleCatalogRepository {
     suspend fun get(): DomainResult<VehicleCatalog>
+    suspend fun refresh(): DomainResult<VehicleCatalog> = get()
 }

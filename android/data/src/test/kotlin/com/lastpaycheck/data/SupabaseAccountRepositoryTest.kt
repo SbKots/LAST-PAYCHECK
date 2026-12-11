@@ -162,6 +162,25 @@ class SupabaseAccountRepositoryTest {
         }
     }
 
+    @Test fun obfuscatedExistingUserSignupNeverCreatesAnAuthenticatedSession() = runBlocking {
+        MockWebServer().use { server ->
+            val store = MemoryStore()
+            val repo = SupabaseAccountRepository(server.url("/").toString(), "public", store)
+            server.enqueue(
+                MockResponse().setBody(
+                    """{"id":"masked-user","email":"existing@example.invalid","identities":[]}"""
+                )
+            )
+            assertEquals(
+                AuthResult.Success(AuthOutcome.CONFIRM_EMAIL),
+                repo.signUp("existing@example.invalid", "test-password")
+            )
+            assertNull(store.value)
+            assertEquals(AuthResult.Success(null), repo.current())
+            assertEquals(1, server.requestCount)
+        }
+    }
+
     private class MemoryStore : AuthStore {
         var value: String? = null
         override fun read() = value

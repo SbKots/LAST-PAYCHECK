@@ -13,7 +13,7 @@ internal data class CarGeometry(
 )
 
 internal fun carGeometry(id: String): CarGeometry = when (id) {
-    "family-wagon" -> CarGeometry(4, 70, 3, 44, 11, 55, 6, 13, 27)
-    "sport-coupe" -> CarGeometry(8, 64, 10, 28, 12, 51, 17, 12, 22)
-    else -> CarGeometry(12, 56, 5, 29, 9, 44, 8, 11, 23)
+    "family-wagon" -> CarGeometry(2, 78, 2, 49, 14, 63, 7, 12, 28)
+    "sport-coupe" -> CarGeometry(5, 74, 7, 35, 15, 60, 16, 12, 24)
+    else -> CarGeometry(10, 64, 4, 33, 12, 51, 8, 11, 23)
 }

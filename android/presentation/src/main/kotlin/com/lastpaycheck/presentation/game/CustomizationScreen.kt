@@ -92,7 +92,7 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
         item.kind.isCharacter -> session.customization.character[item.kind.name] == item.id
         else -> (
             session.customization.cars[carId]?.get(item.kind.name)
-                ?: if (item.kind == StyleKind.PAINT) "paint_original" else ""
+                ?: StyleCatalog.factoryPart(item.kind)
             ) == item.id
     }
     if (section == 3) {

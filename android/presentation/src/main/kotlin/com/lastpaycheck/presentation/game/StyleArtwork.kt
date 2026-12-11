@@ -235,63 +235,7 @@ private fun DrawScope.furniturePixels(item: StyleItem) {
 }
 
 internal fun DrawScope.styledCar(id: String, customization: CustomizationState) {
-    val parts = customization.cars[id].orEmpty()
-    val color = bodyColor(id, customization)
-    val shape = carGeometry(id)
-    val left = shape.left
-    val width = shape.width
-    val cabinLeft = left + if (id == "sport-coupe") 13 else 6
-    px(left + 2, 14, width - 4, 14, ink)
-    px(left, 18, width, 8, ink)
-    px(left + 1, 18, width - 2, 6, color)
-    px(left + 3, 15, width - 6, 10, color)
-    px(cabinLeft, shape.roof, shape.cabin, 14 - shape.roof + 6, ink)
-    px(cabinLeft + 2, shape.roof + 1, shape.cabin - 4, 15 - shape.roof + 2, color)
-    val windowHeight = (13 - shape.roof).coerceAtLeast(3)
-    val windowWidth = (shape.cabin - 8) / 2
-    px(cabinLeft + 3, shape.roof + 3, windowWidth, windowHeight, Color(0xFFB8DBD4))
-    px(cabinLeft + 5 + windowWidth, shape.roof + 3, windowWidth, windowHeight, Color(0xFF9FC6C5))
-    px(cabinLeft + 4, shape.roof + 3, windowWidth - 2, 1, pale)
-    px(left + 4, 20, width - 8, 1, pale)
-    px(left + width - 12, 18, 5, 1, ink)
-    px(left + 3, 25, width - 6, 2, Color(0xFF3D555A))
-    if (styleVariant(parts, "CAR_DECOR") == 1) px(left + 4, 21, width - 8, 2, gold)
-    val front = styleVariant(parts, "FRONT_BUMPER")
-    val rear = styleVariant(parts, "REAR_BUMPER")
-    if (front > 0) {
-        px(left + width - 3, 23, 6, 5, if (front == 2) pale else color)
-        px(left + width - 2, 27, 5, 1, ink)
-    }
-    if (rear > 0) {
-        px(left - 2, 23, 6, 5, if (rear == 2) pale else color)
-        px(left - 2, 27, 5, 1, ink)
-    }
-    val rim = when (styleVariant(parts, "WHEELS")) {
-        1 -> pale
-        2 -> gold
-        else -> Color(0xFF82989B)
-    }
-    for (axle in listOf(shape.rearAxle, shape.frontAxle)) {
-        val x = left + axle - 5
-        px(x - 1, 22, 13, 7, ink)
-        px(x, 24, 11, 9, ink)
-        px(x + 2, 25, 7, 6, rim)
-        px(x + 4, 27, 3, 2, ink)
-    }
-    px(left, 19, 3, 3, Color(0xFFCF6A5B))
-    px(left + width - 3, 17, 3, 4, gold)
-    val spoiler = styleVariant(parts, "SPOILER")
-    if (spoiler > 0) {
-        val height = if (spoiler == 2) 6 else 3
-        px(left + 4, shape.spoilerAnchor - height, 2, height + 1, ink)
-        px(left + 11, shape.spoilerAnchor - height, 2, height + 1, ink)
-        px(left + 1, shape.spoilerAnchor - height - 2, 15, 2, color)
-        px(left + 2, shape.spoilerAnchor - height - 2, 13, 1, pale)
-    }
-    if (styleVariant(parts, "CAR_DECOR") == 2) {
-        px(left + width - 5, 14, 2, 4, ink)
-        px(left + width - 6, 13, 4, 2, pale)
-    }
+    vehicleSideBody(id, customization)
 }
 
 internal fun DrawScope.raceCar(
@@ -316,8 +260,17 @@ internal fun DrawScope.raceCar(
             px(x + w + 1, axle + 1, 1, 3, rim)
         }
     }
-    px(x, y, w, h, ink)
-    px(x + 1, y + 1, w - 2, h - 2, color)
+    for (row in 0 until h) {
+        val inset = when {
+            row < 2 -> 2
+            row < 4 || row >= h - 2 -> 1
+            else -> 0
+        }
+        px(x + inset, y + row, w - 2 * inset, 1, ink)
+        if (row > 0 && row < h - 1) {
+            px(x + inset + 1, y + row, w - 2 * inset - 2, 1, color)
+        }
+    }
     px(x + 2, y + 4, w - 4, 4, Color(0xFFACD6D1))
     px(x + 2, y + h - 9, w - 4, 4, Color(0xFF50787B))
     if (styleVariant(parts, "FRONT_BUMPER") > 0) px(x, y - 1, w, 2, color)

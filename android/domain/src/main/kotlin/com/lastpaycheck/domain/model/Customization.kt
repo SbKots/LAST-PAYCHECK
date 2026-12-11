@@ -23,8 +23,9 @@ data class CustomizationState(
     val finishes: Map<String, String> = mapOf("WALL" to "wall_beige", "FLOOR" to "floor_light_wood")
 ) {
     fun isValid(): Boolean {
-        fun equipped(slot: String, id: String) =
-            id in owned && StyleCatalog.find(id)?.kind?.name == slot
+        fun equipped(slot: String, id: String) = StyleCatalog.find(id)?.let {
+            it.kind.name == slot && StyleCatalog.owns(this, it)
+        } == true
         return finishes.keys == setOf("WALL", "FLOOR") && finishes.all { (slot, id) ->
             StyleCatalog.find(id)?.let {
                 it.kind.name == slot && StyleCatalog.owns(this, it)
@@ -139,6 +140,10 @@ object StyleCatalog {
         StyleItem("paint_red", StyleKind.PAINT, 2, 2000L),
         StyleItem("paint_gold", StyleKind.PAINT, 3, 4000L),
         StyleItem("paint_blue", StyleKind.PAINT, 4, 2000L),
+        StyleItem("front_original", StyleKind.FRONT_BUMPER, 0, 0L),
+        StyleItem("rear_original", StyleKind.REAR_BUMPER, 0, 0L),
+        StyleItem("wheels_original", StyleKind.WHEELS, 0, 0L),
+        StyleItem("spoiler_none", StyleKind.SPOILER, 0, 0L),
         StyleItem("front_sport", StyleKind.FRONT_BUMPER, 1, 2500L),
         StyleItem("front_chrome", StyleKind.FRONT_BUMPER, 2, 3500L),
         StyleItem("rear_sport", StyleKind.REAR_BUMPER, 1, 2500L),
@@ -153,7 +158,16 @@ object StyleCatalog {
     )
     fun find(id: String) = items.find { it.id == id }
     fun owns(state: CustomizationState, item: StyleItem) =
-        item.id in state.owned || item.kind.isFinish && item.priceMinor == 0L
+        item.id in state.owned || (item.kind.isFinish || item.kind.isCar) && item.priceMinor == 0L
+
+    fun factoryPart(kind: StyleKind): String = when (kind) {
+        StyleKind.PAINT -> "paint_original"
+        StyleKind.FRONT_BUMPER -> "front_original"
+        StyleKind.REAR_BUMPER -> "rear_original"
+        StyleKind.WHEELS -> "wheels_original"
+        StyleKind.SPOILER -> "spoiler_none"
+        else -> ""
+    }
     fun positions(id: String): Set<Int> = when (id) {
         "bed_basic", "bed_comfort" -> setOf(0, 2)
         "desk_basic", "desk_study", "computer" -> setOf(1, 3)

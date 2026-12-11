@@ -5,7 +5,7 @@
     <string name="vehicle_sale_breakdown">Condition: %1$d%%\nMarket value: %2$s\n70%% base offer: %3$s\nWear discount: −%4$s\nTechnical upgrade residual: +%5$s\nPayout to cash: %6$s</string>
     <string name="vehicle_sale_last">This is your last vehicle. Racing will require another purchase. Records and achievements stay saved.</string>
     <string name="market_title">Weekly prices</string>
-    <string name="market_details">Annual CPI: %1$s%% · %2$d\nProcessed weeks: %3$d · Game scale: ×%4$d\nPrice index: %5$.4f. Prices update once per game week; this accelerated index is a game rule.</string>
+    <string name="market_details">Annual inflation: %1$s%% · %2$d\nGame price index: %5$s · Price change: %6$s%%\nNext update in %7$d game days\nWeekly prices · Game acceleration ×%4$d</string>
     <string name="market_worldbank">World Bank · Published CPI copy. This rate is pinned to this save and is independent of bank loan rates.</string>
     <string name="market_training">Pinned offline scenario. This is separate from bank loan rates.</string>
 </resources>

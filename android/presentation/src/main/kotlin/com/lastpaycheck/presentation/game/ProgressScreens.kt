@@ -129,14 +129,8 @@ internal fun FinanceScreen(
                     }
                 }
                 BalanceHistory(data.dailyBalances)
-                SectionCard(
-                    stringResource(
-                        R.string.progress_economy,
-                        data.session.scenario.country,
-                        data.session.scenario.year,
-                        data.session.scenario.annualInflationPercent.toPlainString()
-                    )
-                ) {
+                SectionCard(stringResource(R.string.polish_actual_transactions)) {
+                    LpCaption(stringResource(R.string.polish_actual_transactions_hint))
                     data.statistics.byCategoryMinor.forEach { (category, amount) ->
                         LpCaption(
                             stringResource(transactionLabel(category)) + " · " + gameMoney(amount)

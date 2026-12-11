@@ -651,6 +651,7 @@ internal fun gameAmount(amount: Long): String {
 
 internal fun formatGameAmount(amount: Long, locale: java.util.Locale): String {
     val format = NumberFormat.getNumberInstance(locale)
+    format.maximumFractionDigits = 2
     return format.format(BigDecimal.valueOf(amount, 2))
 }
 

@@ -73,11 +73,15 @@ internal fun MarketPanel(session: GameSession) {
             LpCaption(
                 stringResource(
                     R.string.market_details,
-                    market.annualPercent.toPlainString(),
+                    gameDecimal(market.annualPercent),
                     market.year,
                     market.weeksApplied,
                     market.scale,
-                    market.price(1_000_000) / 1_000_000.0
+                    gameDecimal(java.math.BigDecimal.valueOf(market.price(1_000_000), 6), 4),
+                    gameDecimal(
+                        java.math.BigDecimal.valueOf(market.price(1_000_000) - 1_000_000, 4)
+                    ),
+                    7 - (session.clock.day - market.anchorDay) % 7
                 )
             )
             LpCaption(

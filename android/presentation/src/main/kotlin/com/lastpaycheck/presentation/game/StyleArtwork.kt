@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.res.stringResource
@@ -111,8 +110,7 @@ internal fun CharacterArtwork(style: CustomizationState, modifier: Modifier = Mo
                 px(192, 84, 19, 5, ink)
                 px(195, 83, 13, 4, mint)
                 px(201, 77, 2, 7, ink)
-                val positions =
-                    listOf(25 to 128, 127 to 77, 80 to 132, 263 to 134, 310 to 139, 185 to 18)
+                val positions = apartmentPositions
                 style.layout.toSortedMap().forEach { (slot, id) ->
                     StyleCatalog.find(id)?.let { item ->
                         positions.getOrNull(slot)?.let { (x, y) ->
@@ -120,17 +118,29 @@ internal fun CharacterArtwork(style: CustomizationState, modifier: Modifier = Mo
                         }
                     }
                 }
-                px(231, 173, 25, 2, Color(0xFF8C9876))
                 if (mode == ApartmentMode.SLEEP) {
-                    val slot = style.layout.entries
-                        .firstOrNull { it.value.startsWith("bed_") }?.key ?: 0
-                    val (x, y) = positions[slot]
-                    translate(x + 5f, y + 44f) {
-                        rotate(-90f, Offset.Zero) {
-                            scale(0.45f, 0.45f, Offset.Zero) { characterPixels(style, true) }
+                    val bed = sleepingBed(style)
+                    if (bed != null) {
+                        translate(bed.avatarX, bed.avatarY) {
+                            scale(bed.avatarScale, bed.avatarScale, Offset.Zero) {
+                                characterPixels(style, true)
+                            }
+                        }
+                        px(
+                            bed.x + 5,
+                            bed.y + 24,
+                            29,
+                            22,
+                            if (bed.variant == 1) Color(0xFF6D96B1) else mint
+                        )
+                        px(bed.x + 7, bed.y + 25, 25, 2, pale)
+                    } else {
+                        translate(231f, 136f) {
+                            scale(0.65f, 0.65f, Offset.Zero) { characterPixels(style, true) }
                         }
                     }
                 } else {
+                    px(231, 173, 25, 2, Color(0xFF8C9876))
                     translate(if (mode == ApartmentMode.FRIDGE) 246f else 231f, 136f) {
                         scale(0.75f, 0.75f, Offset.Zero) { characterPixels(style) }
                     }

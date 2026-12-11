@@ -55,7 +55,7 @@ internal fun ReferencePanel(game: MainViewModel, provider: ReferenceProvider? = 
                 else -> LpCaption(
                     stringResource(
                         R.string.reference_cpi,
-                        data.inflation.annualPercent.toPlainString(),
+                        gameDecimal(data.inflation.annualPercent),
                         data.inflation.year
                     )
                 )

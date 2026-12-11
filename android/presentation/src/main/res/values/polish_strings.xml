@@ -35,4 +35,10 @@
     <string name="race_token_result">Collected %1$d · final streak %2$d</string>
     <string name="race_controls_short">Avoid orange barriers, collect gold tokens. Brake stays on until you press Gas.</string>
     <string name="vehicle_processing">Finishing the previous action…</string>
+
+    <string name="polish_try_on">Try on</string>
+    <string name="polish_career">Career · Logistics</string>
+    <string name="polish_level">Level %1$d</string>
+    <string name="polish_actual_transactions">This game’s transactions by category</string>
+    <string name="polish_actual_transactions_hint">Actual totals from your saved game’s financial journal.</string>
 </resources>

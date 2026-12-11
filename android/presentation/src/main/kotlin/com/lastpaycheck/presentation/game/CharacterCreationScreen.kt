@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -50,6 +51,7 @@ internal fun CharacterCreationScreen(
     val preview = character.customization()
     val options = StyleCatalog.items.filter { it.kind.name == category && it.priceMinor == 0L }
     val listState = rememberLazyListState()
+    val cardWidth = 180.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
     LaunchedEffect(category, appearance[category]) {
         listState.animateScrollToItem(
             options.indexOfFirst {
@@ -119,7 +121,7 @@ internal fun CharacterCreationScreen(
                 },
                 key = { it.id }
             ) { item ->
-                Column(Modifier.width(150.dp)) {
+                Column(Modifier.width(cardWidth)) {
                     CharacterArtwork(
                         StyleCatalog.preview(preview, item, 0, null),
                         Modifier.height(100.dp)
@@ -129,10 +131,10 @@ internal fun CharacterCreationScreen(
                     val description = styleName(item.id)
                     LpButton(
                         stringResource(
-                            if (chosen) R.string.character_selected else R.string.style_preview
+                            if (chosen) R.string.character_selected else R.string.polish_try_on
                         ),
                         { appearance = HashMap(appearance + (category to item.id)) },
-                        Modifier.testTag(
+                        Modifier.fillMaxWidth().testTag(
                             "character.item.${item.id}"
                         ).semantics {
                             selected = chosen

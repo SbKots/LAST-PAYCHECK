@@ -35,4 +35,10 @@
     <string name="race_token_result">Подобрано %1$d · серия на финише %2$d</string>
     <string name="race_controls_short">Объезжай оранжевые барьеры, собирай золотые жетоны. Тормоз действует до нажатия «Газ».</string>
     <string name="vehicle_processing">Завершается предыдущее действие…</string>
+
+    <string name="polish_try_on">Примерить</string>
+    <string name="polish_career">Карьера · Логистика</string>
+    <string name="polish_level">Уровень %1$d</string>
+    <string name="polish_actual_transactions">Операции этой игры по категориям</string>
+    <string name="polish_actual_transactions_hint">Фактические суммы из финансового журнала твоего сохранения.</string>
 </resources>

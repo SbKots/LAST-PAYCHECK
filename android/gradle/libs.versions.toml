@@ -1,4 +1,5 @@
 [versions]
+zxing = "3.5.4"
 agp = "8.13.2"
 kotlin = "2.1.21"
 ksp = "2.1.21-2.0.2"
@@ -24,6 +25,7 @@ minSdk = "26"
 targetSdk = "35"
 
 [libraries]
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 androidx-compose-foundation = { module = "androidx.compose.foundation:foundation" }

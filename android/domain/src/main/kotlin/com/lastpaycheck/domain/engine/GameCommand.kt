@@ -7,6 +7,7 @@ import com.lastpaycheck.domain.model.VehicleAction
 import com.lastpaycheck.domain.model.VehicleCatalog
 
 internal sealed interface GameCommand {
+    data class RedeemPromo(val campaign: com.lastpaycheck.domain.model.PromoCampaign) : GameCommand
     data class Bank(val action: com.lastpaycheck.domain.model.BankAction) : GameCommand
     data class Expansion(val action: com.lastpaycheck.domain.model.ExpansionAction) : GameCommand
     data class Vehicle(

@@ -560,6 +560,7 @@ fun GameNavigation(
                             HeroScreen(
                                 session,
                                 game,
+                                hardware,
                                 {
                                     nav.navigate(
                                         GameRoutes.Training(session.id)

@@ -1,5 +1,5 @@
 <resources>
-    <string name="hardware_title">Оборудование склада</string>
+    <string name="hardware_title">Управление и датчики</string>
     <string name="hardware_subtitle">Наклон и проверка камеры</string>
     <string name="hardware_motion">Управление наклоном</string>
     <string name="hardware_motion_hint">Здесь можно проверить акселерометр. Во время смены выбери управление наклоном: влево — A, вправо — C, для B нужно отдельное подтверждение в нейтрали. Экранные кнопки остаются доступны.</string>

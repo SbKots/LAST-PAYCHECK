@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="promo_title">Promo codes</string>
+    <string name="promo_scope">Game currency only. One redemption per installation; offline protection does not extend to other devices.</string>
+    <string name="promo_code">Code or signed token</string>
+    <string name="promo_activate">Activate</string>
+    <string name="promo_success">Reward saved to cash.</string>
+    <string name="promo_failure">Activation failed. Check the code, its validity and previous redemption.</string>
+    <string name="promo_history">Redeemed campaigns</string>
+    <string name="promo_no_qr">QR not found. Aim at the complete promo QR in good lighting.</string>
+    <string name="promo_scan">Scan QR</string>
+</resources>

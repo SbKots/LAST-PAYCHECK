@@ -110,7 +110,8 @@ data class GameSession(
     val customization: CustomizationState = CustomizationState(),
     val bank: BankingState = BankingState(),
     val workRecords: WorkRecords = WorkRecords(),
-    val lastPuzzleResult: PuzzleResult? = null
+    val lastPuzzleResult: PuzzleResult? = null,
+    val redeemedPromos: Set<String> = emptySet()
 ) {
     val identity: SessionRevision get() = SessionRevision(id, revision)
     val speed: Int get() = if (activeActivity is TimedActivity.Sleep) 4 else 1
@@ -119,7 +120,7 @@ data class GameSession(
     fun isValid(): Boolean {
         val finished = status == SessionStatus.FINISHED
         val active = activeActivity
-        return (
+        return redeemedPromos.all { it.matches(Regex("[A-Za-z0-9_-]{1,80}")) } && (
             lastPuzzleResult == null || lastPuzzleResult.let {
                 it.activityId.isNotBlank() && it.score in 0..1_000_000 &&
                     it.mood in 0..12 && it.energy in 0..4

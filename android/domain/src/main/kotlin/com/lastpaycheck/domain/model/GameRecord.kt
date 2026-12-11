@@ -117,7 +117,8 @@ data class OperationReceipt(
 data class GameTransition(
     val session: GameSession,
     val transactions: List<FinancialTransaction> = emptyList(),
-    val effect: GameEffect = GameEffect.Applied
+    val effect: GameEffect = GameEffect.Applied,
+    val promoCampaignId: String? = null
 )
 
 data class CommittedOperation(val session: GameSession, val receipt: OperationReceipt)

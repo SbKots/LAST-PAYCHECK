@@ -31,6 +31,14 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object CatalogModule {
     @Provides
+    fun qrDecoder(): com.lastpaycheck.domain.repository.QrImageDecoder =
+        com.lastpaycheck.data.promo.AndroidQrImageDecoder()
+
+    @Provides
+    fun promos(local: LocalPersistence): com.lastpaycheck.domain.repository.PromoRepository =
+        local.promos
+
+    @Provides
     @Singleton
     fun account(@ApplicationContext context: Context): AccountRepository =
         SupabaseAccountRepository(

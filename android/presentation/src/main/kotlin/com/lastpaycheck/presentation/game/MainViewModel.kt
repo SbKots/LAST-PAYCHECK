@@ -79,8 +79,37 @@ class MainViewModel @Inject constructor(
     private val getFoodPreview: GetFoodPreviewUseCase = GetFoodPreviewUseCase(),
     private val vehicleActions: VehicleActions? = null,
     private val progressionActions: ExpansionUseCase? = null,
-    private val banking: BankUseCase? = null
+    private val banking: BankUseCase? = null,
+    private val promo: com.lastpaycheck.domain.usecase.RedeemPromoUseCase? = null,
+    private val qrDecoder: com.lastpaycheck.domain.repository.QrImageDecoder? = null,
+    private val promoRepository: com.lastpaycheck.domain.repository.PromoRepository? = null
 ) : ViewModel() {
+    private val redeemed = MutableStateFlow<
+        DomainResult<List<com.lastpaycheck.domain.repository.PromoRedemption>>?
+        >(null)
+    internal val promoHistory = redeemed.asStateFlow()
+    internal fun loadPromos() {
+        viewModelScope.launch { redeemed.value = promoRepository?.history() }
+    }
+    private val scanned = MutableStateFlow<String?>(null)
+    internal val scannedPromo = scanned.asStateFlow()
+    internal fun decodePromo(jpeg: ByteArray) {
+        viewModelScope.launch { scanned.value = qrDecoder?.decode(jpeg) ?: "" }
+    }
+    private val promoResult = MutableStateFlow<DomainResult<OperationReceipt>?>(null)
+    internal val promoFeedback = promoResult.asStateFlow()
+    internal fun redeemPromo(raw: String, operationId: String) = perform {
+        val current = currentSession() ?: return@perform
+        mutableBusy.value = true
+        try {
+            promoResult.value = promo?.invoke(OperationKey(current.id, operationId), raw)
+                ?: DomainResult.Failure(GameError.CatalogUnavailable)
+            publish(playerStatus())
+            loadPromos()
+        } finally {
+            mutableBusy.value = false
+        }
+    }
     private val mutableState = MutableStateFlow<MainUiState>(MainUiState.Loading)
     internal val state = mutableState.asStateFlow()
     private val mutablePreview = MutableStateFlow<DomainResult<NewGamePreview>?>(null)

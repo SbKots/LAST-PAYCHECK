@@ -61,6 +61,27 @@ class GameEngine(
                 return failure(GameError.Busy)
             }
             when (command) {
+                is GameCommand.RedeemPromo -> {
+                    val promo = command.campaign
+                    if (promo.id in session.redeemedPromos) {
+                        return failure(
+                            GameError.InvalidInput("promo:ALREADY_USED")
+                        )
+                    }
+                    if (session.activeActivity != null) return failure(GameError.Busy)
+                    val money = Math.addExact(session.player.moneyMinor, promo.amountMinor)
+                    ledger.record(session, TransactionCategory.REWARD, promo.amountMinor)
+                    DomainResult.Success(
+                        GameTransition(
+                            session.copy(
+                                player = session.player.copy(moneyMinor = money),
+                                redeemedPromos = session.redeemedPromos + promo.id
+                            ),
+                            ledger.transactions,
+                            promoCampaignId = promo.id
+                        )
+                    )
+                }
                 is GameCommand.Bank -> BankRules.handle(session, key, command.action, ledger)
                 is GameCommand.Expansion -> ExpansionRules.handle(session, command.action, ledger)
                 is GameCommand.Vehicle -> vehicles.handle(session, key, command, ledger)

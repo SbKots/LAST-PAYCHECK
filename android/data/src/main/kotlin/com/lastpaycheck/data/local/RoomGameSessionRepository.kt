@@ -106,6 +106,23 @@ internal class RoomGameSessionRepository(private val db: LocalDatabase) : GameSe
         if (mismatchedRecord) {
             return@transaction failure(GameError.InvalidInput("transactions"))
         }
+        val promoId = transition.promoCampaignId
+        if (promoId != null) {
+            if (db.promos().find(promoId) != null) {
+                return@transaction failure(
+                    GameError.InvalidInput("promo:ALREADY_USED")
+                )
+            }
+            val amount = transition.transactions.filter {
+                it.category == TransactionCategory.REWARD
+            }.sumOf { it.amountMinor }
+            if (amount <= 0 || promoId !in session.redeemedPromos) {
+                return@transaction failure(
+                    GameError.InvalidInput("promo:transaction")
+                )
+            }
+            db.promos().insert(PromoRow(promoId, session.id, amount, session.clock.gameMillis))
+        }
         val receipt = OperationReceipt(key, session.revision, transition.effect)
         dao.insertTransactions(
             transition.transactions.mapIndexed { position, record ->

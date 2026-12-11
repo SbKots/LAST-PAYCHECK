@@ -48,6 +48,12 @@ import dagger.hilt.android.scopes.ViewModelScoped
 @InstallIn(ViewModelComponent::class)
 object GameModule {
     @Provides
+    fun redeemPromo(
+        coordinator: GameSessionCoordinator,
+        promos: com.lastpaycheck.domain.repository.PromoRepository
+    ) = com.lastpaycheck.domain.usecase.RedeemPromoUseCase(coordinator, promos)
+
+    @Provides
     fun vehicleActions(coordinator: GameSessionCoordinator): VehicleActions {
         val catalog = GetVehicleCatalogUseCase(
             DemoVehicleCatalogRepository()

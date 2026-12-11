@@ -202,7 +202,7 @@ internal fun HardwareScreen(session: GameSession, model: HardwareViewModel, onBa
 }
 
 @Composable
-private fun CameraImage(frame: CameraResult.Frame) {
+internal fun CameraImage(frame: CameraResult.Frame) {
     val bitmap = remember(frame) {
         BitmapFactory.decodeByteArray(frame.jpeg, 0, frame.jpeg.size)?.let { raw ->
             Bitmap.createBitmap(

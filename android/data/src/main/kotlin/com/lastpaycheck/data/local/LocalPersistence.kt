@@ -20,6 +20,9 @@ class LocalPersistence(context: Context) {
     private val database by lazy { LocalDatabase.open(appContext, "last_paycheck.db") }
 
     val sessions: GameSessionRepository by lazy { RoomGameSessionRepository(database) }
+    val promos: com.lastpaycheck.domain.repository.PromoRepository by lazy {
+        RoomPromoRepository(appContext, database.promos())
+    }
     val settings: SettingsRepository by lazy {
         DataStoreSettingsRepository(
             appContext.settingsStore

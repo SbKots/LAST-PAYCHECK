@@ -308,13 +308,15 @@ internal data class StoredGameSession(
     val customization: StoredCustomization = StoredCustomization(),
     val bank: StoredBank = StoredBank(),
     val workRecords: StoredWorkRecords = StoredWorkRecords(),
-    val lastPuzzleResult: StoredPuzzleResult? = null
+    val lastPuzzleResult: StoredPuzzleResult? = null,
+    val redeemedPromos: Set<String> = emptySet()
 )
 
 internal fun GameSession.toStored() = StoredGameSession(
     bank = bank.toStoredBank(),
     workRecords = workRecords.toStoredRecords(),
     lastPuzzleResult = lastPuzzleResult?.toStoredResult(),
+    redeemedPromos = redeemedPromos,
     id = id,
     catalogVersion = catalogVersion,
     player = player.toStored(),
@@ -352,6 +354,7 @@ internal fun StoredGameSession.toDomain() = GameSession(
     bank = bank.toBank(),
     workRecords = workRecords.toWorkRecords(),
     lastPuzzleResult = lastPuzzleResult?.toResult(),
+    redeemedPromos = redeemedPromos,
     id = id,
     catalogVersion = catalogVersion,
     player = player.toDomain(),

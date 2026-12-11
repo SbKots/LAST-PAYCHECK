@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="promo_title">Промокоды</string>
+    <string name="promo_scope">Только игровая валюта. Одна активация в этой установке; офлайн-защита не действует на другие устройства.</string>
+    <string name="promo_code">Код или подписанный токен</string>
+    <string name="promo_activate">Активировать</string>
+    <string name="promo_success">Награда сохранена и зачислена наличными.</string>
+    <string name="promo_failure">Активация не выполнена. Проверь код, срок действия и историю использования.</string>
+    <string name="promo_history">Активированные акции</string>
+    <string name="promo_no_qr">QR не найден. Наведи камеру на весь код при хорошем освещении.</string>
+    <string name="promo_scan">Сканировать QR</string>
+</resources>

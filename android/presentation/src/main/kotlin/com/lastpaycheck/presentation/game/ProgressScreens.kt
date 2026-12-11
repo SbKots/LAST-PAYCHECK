@@ -212,6 +212,7 @@ private fun transactionLabel(category: TransactionCategory): Int = when (categor
 internal fun HeroScreen(
     session: GameSession,
     game: MainViewModel,
+    hardware: com.lastpaycheck.presentation.hardware.HardwareViewModel,
     onTraining: () -> Unit,
     onSettings: () -> Unit,
     onAccount: () -> Unit,
@@ -252,6 +253,7 @@ internal fun HeroScreen(
         }
         LpCaption(stringResource(R.string.character_age_value, session.player.age))
         CharacterArtwork(session.customization)
+        PromoPanel(session, game, hardware)
         LpButton(stringResource(R.string.exp_title), onProgression, Modifier.fillMaxWidth())
         LpButton(stringResource(R.string.style_title), onCustomization, Modifier.fillMaxWidth())
         NeedsPanel(session.player.needs, compact = true)

@@ -15,7 +15,9 @@ data class WorkProgress(
     val lastArrivalGameMillis: Long = 0,
     val overflow: Int = 0,
     val orderStreak: Int = 0,
-    val peakOrderStreak: Int = 0
+    val peakOrderStreak: Int = 0,
+    val picking: PickingOrder? = null,
+    val flows: CargoFlows? = null
 ) {
     val multiplierPercent get() = when {
         streak >= 15 -> 200
@@ -23,13 +25,15 @@ data class WorkProgress(
         streak >= 5 -> 120
         else -> 100
     }
-    fun isValid() = version in 0..1 && streak >= 0 && peakStreak >= streak &&
+    fun isValid() = version in 0..2 && streak >= 0 && peakStreak >= streak &&
         premiumMinor >= 0 && order.size <= 4 && orderPosition in 0..order.size &&
         completedOrders >= 0 && queue.size <= 5 &&
         queue.map { it.id }.distinct().size == queue.size &&
         priorityIds.all { id -> queue.any { it.id == id } } &&
         lastArrivalGameMillis >= 0 && overflow >= 0 && orderStreak >= 0 &&
-        peakOrderStreak >= orderStreak
+        peakOrderStreak >= orderStreak &&
+        (picking == null || picking.isValid()) && (flows == null || flows.isValid()) &&
+        (version != 2 || ((picking != null) xor (flows != null)))
 }
 
 val WorkShift.kind: WorkKind get() = when (job.id) {

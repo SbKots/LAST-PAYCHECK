@@ -29,7 +29,9 @@ import com.lastpaycheck.domain.model.VehicleCatalog
 import com.lastpaycheck.domain.model.VehicleDefinition
 import com.lastpaycheck.domain.model.VehicleFailure
 import com.lastpaycheck.domain.model.VehicleUpgrade
+import com.lastpaycheck.domain.model.marketPrice
 import com.lastpaycheck.domain.model.repairCost
+import com.lastpaycheck.domain.model.upgradeCost
 import com.lastpaycheck.presentation.R
 import com.lastpaycheck.presentation.hardware.RaceTiltControls
 import com.lastpaycheck.presentation.hardware.RaceTiltViewModel
@@ -93,9 +95,10 @@ internal fun DealershipScreen(
 ) { catalog, _ ->
     VehicleArtwork(catalog.vehicles.first().id, customization = session.customization)
     LpCaption(stringResource(R.string.vehicle_catalog_source, catalog.version))
+    ReferencePanel(game, com.lastpaycheck.domain.model.ReferenceProvider.CARS_BASE)
     catalog.vehicles.forEach { car ->
         SectionCard(vehicleName(car.id)) {
-            LpBody(gameMoney(car.priceMinor))
+            LpBody(gameMoney(session.marketPrice(car.priceMinor)))
             VehicleStats(car, null)
             LpButton(
                 stringResource(R.string.vehicle_details),
@@ -106,7 +109,7 @@ internal fun DealershipScreen(
     }
     SectionCard(stringResource(R.string.vehicle_compare)) {
         catalog.vehicles.forEach { car ->
-            LpCaption(vehicleName(car.id) + " · " + gameMoney(car.priceMinor))
+            LpCaption(vehicleName(car.id) + " · " + gameMoney(session.marketPrice(car.priceMinor)))
             LpCaption(
                 stringResource(
                     R.string.vehicle_specs,
@@ -150,7 +153,7 @@ internal fun GarageScreen(
             LpButton(
                 stringResource(R.string.stores_open_dealership),
                 onDealer,
-                Modifier.fillMaxWidth().testTag("garage.dealership")
+                Modifier.fillMaxWidth().testTag("garage.empty.dealership")
             )
         }
     } else {
@@ -162,6 +165,7 @@ internal fun GarageScreen(
                     )
                 }
                 LpBody(stringResource(R.string.vehicle_condition, car.condition))
+                VehicleSalePanel(session, car, game)
                 LpButton(
                     stringResource(R.string.vehicle_details),
                     { onCar(car.definition.id) },
@@ -179,7 +183,7 @@ internal fun GarageScreen(
     LpButton(
         stringResource(R.string.stores_open_dealership),
         onDealer,
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().testTag("garage.dealership"),
         LpButtonStyle.Secondary
     )
     LpButton(
@@ -221,9 +225,9 @@ internal fun VehicleDetailScreen(
         VehicleArtwork(modelId, garage = owned != null, customization = session.customization)
         SectionCard(vehicleName(modelId)) {
             VehicleStats(definition, owned)
-            LpBody(gameMoney(definition.priceMinor))
+            LpBody(gameMoney(session.marketPrice(definition.priceMinor)))
             if (owned == null) {
-                val enough = session.player.moneyMinor >= definition.priceMinor
+                val enough = session.player.moneyMinor >= session.marketPrice(definition.priceMinor)
                 val blocked = when {
                     session.clock.isPaused -> R.string.progress_unpause_hint
                     session.activeActivity != null ||
@@ -235,7 +239,15 @@ internal fun VehicleDetailScreen(
                 blocked?.let { LpCaption(stringResource(it), Modifier.testTag("vehicle.blocked")) }
                 LpButton(
                     stringResource(R.string.bank_buy_cash),
-                    { confirm(VehicleAction.Buy(modelId), definition.priceMinor) },
+                    {
+                        confirm(
+                            VehicleAction.Buy(
+                                modelId,
+                                quotedPriceMinor = session.marketPrice(definition.priceMinor)
+                            ),
+                            session.marketPrice(definition.priceMinor)
+                        )
+                    },
                     Modifier.fillMaxWidth().testTag("vehicle.buy.$modelId"),
                     enabled = blocked == null
                 )
@@ -243,13 +255,17 @@ internal fun VehicleDetailScreen(
                     stringResource(R.string.bank_buy_account),
                     {
                         confirm(
-                            VehicleAction.Buy(modelId, PaymentSource.BANK),
-                            definition.priceMinor
+                            VehicleAction.Buy(
+                                modelId,
+                                PaymentSource.BANK,
+                                session.marketPrice(definition.priceMinor)
+                            ),
+                            session.marketPrice(definition.priceMinor)
                         )
                     },
                     Modifier.fillMaxWidth().testTag("vehicle.buy.bank.$modelId"),
                     enabled = session.bank.opened &&
-                        session.bank.balanceMinor >= definition.priceMinor &&
+                        session.bank.balanceMinor >= session.marketPrice(definition.priceMinor) &&
                         !busy && !session.clock.isPaused && session.activeActivity == null &&
                         session.vehicles.race == null
                 )
@@ -275,7 +291,12 @@ internal fun VehicleDetailScreen(
                 )
                 LpButton(
                     stringResource(R.string.vehicle_repair, gameMoney(session.repairCost(owned))),
-                    { confirm(VehicleAction.Repair(modelId), session.repairCost(owned)) },
+                    {
+                        confirm(
+                            VehicleAction.Repair(modelId, session.repairCost(owned)),
+                            session.repairCost(owned)
+                        )
+                    },
                     Modifier.fillMaxWidth(),
                     enabled = !busy && !session.clock.isPaused &&
                         owned.condition < 100 &&
@@ -295,25 +316,39 @@ internal fun VehicleDetailScreen(
                     LpButton(
                         stringResource(
                             R.string.vehicle_upgrade_price,
-                            gameMoney(it.upgradePrice(part))
+                            gameMoney(session.upgradeCost(it, part))
                         ),
-                        { confirm(VehicleAction.Upgrade(modelId, part), it.upgradePrice(part)) },
+                        {
+                            confirm(
+                                VehicleAction.Upgrade(
+                                    modelId,
+                                    part,
+                                    quotedPriceMinor = session.upgradeCost(it, part)
+                                ),
+                                session.upgradeCost(it, part)
+                            )
+                        },
                         Modifier.fillMaxWidth().testTag("vehicle.upgrade.${part.name}"),
                         enabled = level < 3 && !busy && !session.clock.isPaused &&
-                            session.player.moneyMinor >= it.upgradePrice(part)
+                            session.player.moneyMinor >= session.upgradeCost(it, part)
                     )
                     LpButton(
                         stringResource(R.string.bank_buy_account),
                         {
                             confirm(
-                                VehicleAction.Upgrade(modelId, part, PaymentSource.BANK),
-                                it.upgradePrice(part)
+                                VehicleAction.Upgrade(
+                                    modelId,
+                                    part,
+                                    PaymentSource.BANK,
+                                    session.upgradeCost(it, part)
+                                ),
+                                session.upgradeCost(it, part)
                             )
                         },
                         Modifier.fillMaxWidth(),
                         enabled = level < 3 && !busy && !session.clock.isPaused &&
                             session.bank.opened &&
-                            session.bank.balanceMinor >= it.upgradePrice(part)
+                            session.bank.balanceMinor >= session.upgradeCost(it, part)
                     )
                 }
             }

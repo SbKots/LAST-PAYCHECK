@@ -17,6 +17,34 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SupabaseAccountRepositoryTest {
+    @Test fun providerTokenRefreshesExpiredAuthAndIsUnavailableAfterSignOut() = runBlocking {
+        MockWebServer().use { server ->
+            val store = MemoryStore()
+            var now = 0L
+            val repo = SupabaseAccountRepository(
+                server.url("/").toString(),
+                "public",
+                store,
+                nowSeconds = { now }
+            )
+            assertNull(repo.providerToken())
+            assertEquals(0, server.requestCount)
+            server.enqueue(MockResponse().setBody(SESSION))
+            repo.signIn("a@b.com", "password")
+            server.takeRequest()
+            now = 4000
+            server.enqueue(MockResponse().setBody(SESSION.replace("access-1", "access-2")))
+            server.enqueue(MockResponse().setBody("""{"id":"user-1","email":"a@b.com"}"""))
+            assertEquals("access-2", repo.providerToken())
+            assertTrue(server.takeRequest().path!!.contains("refresh_token"))
+            assertEquals("Bearer access-2", server.takeRequest().getHeader("Authorization"))
+            server.enqueue(MockResponse().setResponseCode(204))
+            repo.signOut()
+            server.takeRequest()
+            assertNull(repo.providerToken())
+        }
+    }
+
     @Test
     fun damagedAccountSessionCanBeClearedWithoutTouchingGameStorage() = runBlocking {
         MockWebServer().use { server ->

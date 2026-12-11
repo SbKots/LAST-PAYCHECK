@@ -40,10 +40,25 @@ object CatalogModule {
 
     @Provides
     @Singleton
-    fun account(@ApplicationContext context: Context): AccountRepository =
+    fun account(@ApplicationContext context: Context): SupabaseAccountRepository =
         SupabaseAccountRepository(
             context,
             "https://mmuytwyhdwttzxuredfm.supabase.co/",
+            BuildConfig.SUPABASE_PUBLISHABLE_KEY
+        )
+
+    @Provides
+    fun accountContract(repository: SupabaseAccountRepository): AccountRepository = repository
+
+    @Provides
+    @Singleton
+    fun references(
+        @ApplicationContext context: Context,
+        account: SupabaseAccountRepository
+    ): com.lastpaycheck.domain.repository.ReferenceDataRepository =
+        com.lastpaycheck.data.providers.DefaultReferenceDataRepository(
+            context,
+            { account.providerToken() },
             BuildConfig.SUPABASE_PUBLISHABLE_KEY
         )
 

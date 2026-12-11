@@ -19,7 +19,10 @@ import com.lastpaycheck.domain.model.VehicleAction
 import com.lastpaycheck.domain.model.VehicleFailure
 import com.lastpaycheck.domain.model.VehicleUpgrade
 import com.lastpaycheck.domain.model.failure
+import com.lastpaycheck.domain.model.marketPrice
 import com.lastpaycheck.domain.model.repairCost
+import com.lastpaycheck.domain.model.saleQuote
+import com.lastpaycheck.domain.model.upgradeCost
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -83,11 +86,43 @@ internal class VehicleRules {
                 if (car(action.modelId) != null) return vehicleFailure(VehicleFailure.ALREADY_OWNED)
                 val definition = command.catalog?.vehicles?.find { it.id == action.modelId }
                     ?: return failure(GameError.NotFound(action.modelId))
-                if (!charge(definition.priceMinor, TransactionCategory.CAR_PURCHASE)) {
-                    return insufficient(definition.priceMinor)
+                val price = session.marketPrice(definition.priceMinor)
+                if (action.quotedPriceMinor != null && action.quotedPriceMinor != price) {
+                    return failure(GameError.PriceChanged(price))
                 }
-                cars = cars + OwnedVehicle(definition)
-                next = next.copy(activeVehicleId = next.activeVehicleId ?: definition.id)
+                if (!charge(
+                        session.marketPrice(definition.priceMinor),
+                        TransactionCategory.CAR_PURCHASE
+                    )
+                ) {
+                    return insufficient(session.marketPrice(definition.priceMinor))
+                }
+                cars = cars + OwnedVehicle(
+                    definition, purchasePriceMinor = session.marketPrice(definition.priceMinor),
+                    purchaseId = key.id
+                )
+                next = next.copy(
+                    activeVehicleId = next.activeVehicleId ?: definition.id,
+                    everOwnedModelIds = progress.collectedModels + definition.id
+                )
+            }
+            is VehicleAction.Sell -> {
+                val owned = car(action.modelId) ?: return vehicleFailure(VehicleFailure.NOT_OWNED)
+                if (action.purchaseId != null && action.purchaseId != owned.purchaseId) {
+                    return failure(GameError.InvalidInput("staleOwnership"))
+                }
+                val quote = session.saleQuote(owned)
+                if (quote.payoutMinor != action.quotedPayoutMinor) {
+                    return failure(GameError.PriceChanged(quote.payoutMinor))
+                }
+                money = Math.addExact(money, quote.payoutMinor)
+                Math.addExact(money, bankBalance)
+                next = next.copy(everOwnedModelIds = progress.collectedModels)
+                ledger.record(session, TransactionCategory.CAR_SALE, quote.payoutMinor)
+                cars = cars.filterNot { it.definition.id == action.modelId }
+                if (next.activeVehicleId == action.modelId) {
+                    next = next.copy(activeVehicleId = cars.firstOrNull()?.definition?.id)
+                }
             }
             is VehicleAction.Select -> {
                 if (car(action.modelId) == null) return vehicleFailure(VehicleFailure.NOT_OWNED)
@@ -97,7 +132,10 @@ internal class VehicleRules {
                 val owned = car(action.modelId) ?: return vehicleFailure(VehicleFailure.NOT_OWNED)
                 val level = owned.level(action.part)
                 if (level >= 3) return vehicleFailure(VehicleFailure.MAX_UPGRADE)
-                val price = owned.upgradePrice(action.part)
+                val price = session.upgradeCost(owned, action.part)
+                if (action.quotedPriceMinor != null && action.quotedPriceMinor != price) {
+                    return failure(GameError.PriceChanged(price))
+                }
                 if (!charge(price, TransactionCategory.CAR_UPGRADE)) return insufficient(price)
                 cars = cars.map {
                     if (it == owned) {
@@ -110,7 +148,11 @@ internal class VehicleRules {
             is VehicleAction.Repair -> {
                 val owned = car(action.modelId) ?: return vehicleFailure(VehicleFailure.NOT_OWNED)
                 if (owned.condition == 100) return failure(GameError.InvalidInput("condition"))
-                if (!charge(session.repairCost(owned), TransactionCategory.CAR_REPAIR)) {
+                val price = session.repairCost(owned)
+                if (action.quotedPriceMinor != null && action.quotedPriceMinor != price) {
+                    return failure(GameError.PriceChanged(price))
+                }
+                if (!charge(price, TransactionCategory.CAR_REPAIR)) {
                     return insufficient(session.repairCost(owned))
                 }
                 cars = cars.map { if (it == owned) it.copy(condition = 100) else it }
@@ -186,7 +228,14 @@ internal class VehicleRules {
                 session.copy(
                     bank = session.bank.copy(balanceMinor = bankBalance, entries = bankEntries),
                     player = session.player.copy(moneyMinor = money),
-                    vehicles = next.copy(garage = cars)
+                    vehicles = next.copy(garage = cars),
+                    customization = if (action is VehicleAction.Sell) {
+                        session.customization.copy(
+                            cars = session.customization.cars - action.modelId
+                        )
+                    } else {
+                        session.customization
+                    }
                 ),
                 ledger.transactions
             )

@@ -1,10 +1,11 @@
 package com.lastpaycheck.domain.engine
 
 import com.lastpaycheck.domain.model.GameSession
+import com.lastpaycheck.domain.model.marketPrice
 
 internal class RentPolicy(private val prices: PricePolicy) {
     fun charge(session: GameSession): Pair<GameSession, Long> {
-        val rent = prices.price(session.dailyRentMinor, session.scenario, session.clock.day - 1)
+        val rent = session.marketPrice(session.dailyRentMinor, legacyCategory = true)
         val player = session.player
         val paid = minOf(player.moneyMinor, rent)
         return session.copy(

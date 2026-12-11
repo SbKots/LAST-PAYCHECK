@@ -120,6 +120,13 @@ class HardwareViewModel @Inject constructor(
         }
     }
 
+    fun calibrate() {
+        state.value.reading?.sample?.let {
+            interpret.calibrate(InterpretTilt.horizontal(it), it.rotationDegrees)
+            mutableState.value = state.value.copy(reading = null, prepared = null)
+        }
+    }
+
     fun disableMotion() {
         motionJob?.cancel()
         motionJob = null

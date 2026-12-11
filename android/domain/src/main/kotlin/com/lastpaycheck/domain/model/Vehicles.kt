@@ -40,7 +40,9 @@ data class VehicleDefinition(
 data class OwnedVehicle(
     val definition: VehicleDefinition,
     val condition: Int = 100,
-    val upgrades: Map<VehicleUpgrade, Int> = emptyMap()
+    val upgrades: Map<VehicleUpgrade, Int> = emptyMap(),
+    val purchasePriceMinor: Long = definition.priceMinor,
+    val purchaseId: String = "legacy:${definition.id}"
 ) {
     fun level(part: VehicleUpgrade) = upgrades[part] ?: 0
     val acceleration get() = definition.acceleration * (1 + level(VehicleUpgrade.ENGINE) * 0.15)
@@ -54,8 +56,11 @@ data class OwnedVehicle(
     fun upgradePrice(part: VehicleUpgrade) =
         (definition.priceMinor * (level(part) + 1) / 10).coerceAtLeast(1)
     val repairPrice get() = definition.repairPerPointMinor * (100 - condition)
-    fun isValid() =
-        definition.isValid() && condition in 0..100 && upgrades.values.all { it in 0..3 }
+    fun isValid() = definition.isValid() && purchaseId.isNotBlank() && purchasePriceMinor > 0 &&
+        condition in 0..100 &&
+        upgrades.values.all {
+            it in 0..3
+        }
 }
 
 data class RaceObstacle(val distanceMeters: Int, val lane: Int)
@@ -197,41 +202,52 @@ data class VehicleProgress(
     val history: List<RaceResult> = emptyList(),
     val completed: Long = 0,
     val wins: Long = 0,
-    val records: Map<String, RaceRecord> = emptyMap()
+    val records: Map<String, RaceRecord> = emptyMap(),
+    val everOwnedModelIds: Set<String> = emptySet()
 ) {
+    val collectedModels get() = everOwnedModelIds + garage.map { it.definition.id } +
+        history.map { it.vehicleId }
     val activeVehicle get() = garage.find { it.definition.id == activeVehicleId }
-    fun isValid() =
-        garage.all { it.isValid() } && garage.map { it.definition.id }.distinct().size ==
-            garage.size && (activeVehicleId == null || activeVehicle != null) &&
-            (race == null || (race.isValid() && race.vehicleId == activeVehicleId)) &&
-            history.size <= 100 && history.map { it.raceId }.distinct().size == history.size &&
-            history.all {
-                it.raceId.isNotBlank() && it.eventId.isNotBlank() &&
-                    garage.any { car -> car.definition.id == it.vehicleId } &&
-                    it.elapsedMillis in 0..600_000 && it.collisions in 0..10 &&
-                    it.rewardMinor in 0..31_000_000 && it.baseRewardMinor >= 0 &&
-                    it.bonusRewardMinor >= 0 &&
-                    it.rewardMinor == it.baseRewardMinor + it.bonusRewardMinor &&
-                    it.collected in 0..1000 && it.finalStreak in 0..it.collected &&
-                    (it.outcome == RaceOutcome.WON || it.rewardMinor == 0L)
-            } && completed >= history.size && wins in 0..completed &&
-            records.all {
-                it.key.isNotBlank() && it.value.isValid() && it.value.attempts <= completed
-            }
+    fun isValid() = everOwnedModelIds.all {
+        it.isNotBlank()
+    } && garage.all { it.isValid() } && garage.map { it.definition.id }.distinct().size ==
+        garage.size && (activeVehicleId == null || activeVehicle != null) &&
+        (race == null || (race.isValid() && race.vehicleId == activeVehicleId)) &&
+        history.size <= 100 && history.map { it.raceId }.distinct().size == history.size &&
+        history.all {
+            it.raceId.isNotBlank() && it.eventId.isNotBlank() &&
+                it.vehicleId.isNotBlank() &&
+                it.elapsedMillis in 0..600_000 && it.collisions in 0..10 &&
+                it.rewardMinor in 0..31_000_000 && it.baseRewardMinor >= 0 &&
+                it.bonusRewardMinor >= 0 &&
+                it.rewardMinor == it.baseRewardMinor + it.bonusRewardMinor &&
+                it.collected in 0..1000 && it.finalStreak in 0..it.collected &&
+                (it.outcome == RaceOutcome.WON || it.rewardMinor == 0L)
+        } && completed >= history.size && wins in 0..completed &&
+        records.all {
+            it.key.isNotBlank() && it.value.isValid() && it.value.attempts <= completed
+        }
 }
 
 sealed interface VehicleAction {
     data class Buy(
         val modelId: String,
-        val source: PaymentSource = PaymentSource.CASH
+        val source: PaymentSource = PaymentSource.CASH,
+        val quotedPriceMinor: Long? = null
+    ) : VehicleAction
+    data class Sell(
+        val modelId: String,
+        val quotedPayoutMinor: Long,
+        val purchaseId: String? = null
     ) : VehicleAction
     data class Select(val modelId: String) : VehicleAction
     data class Upgrade(
         val modelId: String,
         val part: VehicleUpgrade,
-        val source: PaymentSource = PaymentSource.CASH
+        val source: PaymentSource = PaymentSource.CASH,
+        val quotedPriceMinor: Long? = null
     ) : VehicleAction
-    data class Repair(val modelId: String) : VehicleAction
+    data class Repair(val modelId: String, val quotedPriceMinor: Long? = null) : VehicleAction
     data class StartRace(val eventId: String) : VehicleAction
     data class Drive(val raceId: String, val laneDelta: Int, val braking: Boolean) : VehicleAction
     data class Steer(val raceId: String, val normalized: Double) : VehicleAction

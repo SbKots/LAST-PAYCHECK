@@ -25,6 +25,7 @@ import com.lastpaycheck.domain.model.courseExperienceRate
 import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.flatMap
 import com.lastpaycheck.domain.model.map
+import com.lastpaycheck.domain.model.marketPrice
 import com.lastpaycheck.domain.model.sleepBonusPercent
 import com.lastpaycheck.domain.repository.RandomSource
 import com.lastpaycheck.domain.usecase.GetCourseAvailabilityUseCase
@@ -82,6 +83,7 @@ class GameEngine(
                         )
                     )
                 }
+                is GameCommand.Work -> work.interact(session, command.shiftId, command.action)
                 is GameCommand.Bank -> BankRules.handle(session, key, command.action, ledger)
                 is GameCommand.Expansion -> ExpansionRules.handle(session, command.action, ledger)
                 is GameCommand.Vehicle -> vehicles.handle(session, key, command, ledger)
@@ -161,6 +163,7 @@ class GameEngine(
                     current.workMillis
                 }
             ).finishIfDead()
+            current = current.copy(market = current.market?.at(current.clock.day))
             budget -= elapsed * unitCost
 
             if (current.clock.day > current.lastRentDay) {
@@ -208,11 +211,7 @@ class GameEngine(
         if (session.activeActivity != null) return failure(GameError.Busy)
         val product = command.catalog.products.find { it.id == command.productId }
             ?: return failure(GameError.NotFound(command.productId))
-        val price = prices.price(
-            product.basePriceMinor,
-            session.scenario,
-            session.clock.day - 1
-        )
+        val price = session.marketPrice(product.basePriceMinor, legacyCategory = true)
         if (price != command.quotedUnitPriceMinor) return failure(GameError.PriceChanged(price))
         val cost = Math.multiplyExact(price, command.quantity.toLong())
         return debit(session, cost).mapSession { next ->
@@ -292,6 +291,9 @@ class GameEngine(
             }
             if (shift.compact && session.clock.gameMillis < shift.boxReadyAtGameMillis) {
                 return@withShift failure(GameError.Busy)
+            }
+            if (shift.work.version == 2) {
+                return@withShift work.placeScenario(session, shift, command.zone)
             }
             if (shift.work.version > 0) {
                 return@withShift DomainResult.Success(work.place(session, shift, command.zone))
@@ -432,8 +434,12 @@ class GameEngine(
                     ?: return failure(GameError.NotFound(request.courseId))
                 GetCourseAvailabilityUseCase()(session, course)
                     ?.let { return failure(it) }
-                debit(session, course.priceMinor).mapSession { next ->
-                    ledger.record(next, TransactionCategory.COURSE, -course.priceMinor)
+                debit(session, session.marketPrice(course.priceMinor)).mapSession { next ->
+                    ledger.record(
+                        next,
+                        TransactionCategory.COURSE,
+                        -session.marketPrice(course.priceMinor)
+                    )
                     GameTransition(
                         next.copy(activeActivity = TimedActivity.Course(activityId, course)),
                         ledger.transactions

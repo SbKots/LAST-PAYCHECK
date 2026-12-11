@@ -41,6 +41,7 @@ class GetGameStatisticsUseCase(private val repository: GameSessionRepository) {
                 record.category == TransactionCategory.LOAN_PRINCIPAL
             val isIncome = record.category == TransactionCategory.WAGE ||
                 record.category == TransactionCategory.RACE_PRIZE ||
+                record.category == TransactionCategory.CAR_SALE ||
                 record.category == TransactionCategory.REWARD ||
                 record.category == TransactionCategory.LOAN_RECEIVED
             val validTime = record.gameMillis in 0..session.clock.gameMillis

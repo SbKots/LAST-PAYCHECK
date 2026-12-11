@@ -13,7 +13,16 @@ import com.lastpaycheck.domain.model.kind
 import com.lastpaycheck.domain.repository.RandomSource
 
 internal class WorkRules(private val random: RandomSource) {
+    private val scenarios = WorkScenarioRules(random)
+    fun interact(
+        session: GameSession,
+        shiftId: String,
+        action: com.lastpaycheck.domain.model.WorkAction
+    ) = scenarios.handle(session, shiftId, action)
+    fun placeScenario(session: GameSession, shift: WorkShift, zone: BoxCategory) =
+        scenarios.place(session, shift, zone)
     fun initialize(shift: WorkShift, seed: Long, now: Long): Pair<WorkShift, Long> {
+        if (shift.kind != WorkKind.SORTING) return scenarios.initialize(shift, seed, now)
         var state = seed
         fun next(): BoxCategory {
             val draw = random.next(state, BoxCategory.entries.size)
@@ -119,6 +128,7 @@ internal class WorkRules(private val random: RandomSource) {
 
     fun advance(session: GameSession): GameSession {
         var shift = session.activeActivity as? WorkShift ?: return session
+        if (shift.work.version == 2) return scenarios.advance(session)
         if (shift.work.version == 0 || shift.kind != WorkKind.STREAMS) return session
         var seed = session.randomState
         val interval = shift.job.durationHours * 120_000L

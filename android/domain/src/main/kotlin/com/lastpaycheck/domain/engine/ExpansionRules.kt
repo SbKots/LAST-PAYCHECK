@@ -34,7 +34,7 @@ internal object ExpansionRules {
         fun known(id: String, value: Long) {
             metrics[id] = maxOf(metrics[id] ?: 0, value)
         }
-        known("cars", session.vehicles.garage.size.toLong())
+        known("cars", session.vehicles.collectedModels.size.toLong())
         known(
             "races",
             session.vehicles.history.count {
@@ -105,7 +105,7 @@ internal object ExpansionRules {
         if (before.activeActivity is TimedActivity.Course && next.activeActivity == null) {
             add("courses", 1)
         }
-        add("cars", (next.vehicles.garage.size - before.vehicles.garage.size).toLong())
+        metrics["cars"] = maxOf(metrics["cars"] ?: 0L, next.vehicles.collectedModels.size.toLong())
 
         val newResults = next.vehicles.history.filter { result ->
             before.vehicles.history.none { it.raceId == result.raceId }

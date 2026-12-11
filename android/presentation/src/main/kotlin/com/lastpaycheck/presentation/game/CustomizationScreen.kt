@@ -34,6 +34,7 @@ import com.lastpaycheck.domain.model.GameSession
 import com.lastpaycheck.domain.model.StyleCatalog
 import com.lastpaycheck.domain.model.StyleItem
 import com.lastpaycheck.domain.model.StyleKind
+import com.lastpaycheck.domain.model.stylePrice
 import com.lastpaycheck.presentation.R
 import com.lastpaycheck.presentation.ui.components.LpBody
 import com.lastpaycheck.presentation.ui.components.LpButton
@@ -279,7 +280,7 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
                     }
                     val description = styleName(candidate.id)
                     LpCaption(description)
-                    LpCaption(gameMoney(candidate.priceMinor))
+                    LpCaption(gameMoney(session.stylePrice(candidate)))
                     LpCaption(
                         stringResource(
                             if (StyleCatalog.owns(session.customization, candidate)) {
@@ -332,7 +333,7 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
     if (confirming) {
         GameConfirmation(
             styleName(item.id),
-            gameMoney(item.priceMinor),
+            gameMoney(session.stylePrice(item)),
             stringResource(R.string.style_buy),
             { confirming = false },
             {

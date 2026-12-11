@@ -9,6 +9,7 @@ import com.lastpaycheck.domain.model.StyleCatalog
 import com.lastpaycheck.domain.model.StyleKind
 import com.lastpaycheck.domain.model.TransactionCategory
 import com.lastpaycheck.domain.model.failure
+import com.lastpaycheck.domain.model.stylePrice
 
 internal object CustomizationRules {
     fun handle(
@@ -29,7 +30,7 @@ internal object CustomizationRules {
                 StyleCatalog.buyError(session, item)?.let { return failure(it) }
                 next = session.copy(
                     player = session.player.copy(
-                        moneyMinor = session.player.moneyMinor - item.priceMinor
+                        moneyMinor = session.player.moneyMinor - session.stylePrice(item)
                     ),
                     customization = style.copy(owned = style.owned + id)
                 )
@@ -39,7 +40,7 @@ internal object CustomizationRules {
                     item.kind.isCar -> TransactionCategory.CAR_STYLE
                     else -> TransactionCategory.COSMETIC
                 }
-                ledger.record(next, category, -item.priceMinor)
+                ledger.record(next, category, -session.stylePrice(item))
             }
             is CustomizationAction.Equip -> {
                 if (item.kind == StyleKind.GARAGE) {

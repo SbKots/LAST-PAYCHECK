@@ -25,7 +25,9 @@ internal data class StoredCar(
     val consumption: Double,
     val repair: Long,
     val condition: Int,
-    val upgrades: Map<VehicleUpgrade, Int>
+    val upgrades: Map<VehicleUpgrade, Int>,
+    val purchasePrice: Long = price,
+    val purchaseId: String = "legacy:$id"
 )
 
 @Serializable
@@ -106,7 +108,8 @@ internal data class StoredVehicles(
     val history: List<StoredRaceResult> = emptyList(),
     val completed: Long = 0,
     val wins: Long = 0,
-    val records: Map<String, StoredRaceRecord> = emptyMap()
+    val records: Map<String, StoredRaceRecord> = emptyMap(),
+    val everOwned: Set<String> = emptySet()
 )
 
 internal fun VehicleProgress.toStoredVehicles() = StoredVehicles(
@@ -114,7 +117,8 @@ internal fun VehicleProgress.toStoredVehicles() = StoredVehicles(
         car.definition.let {
             StoredCar(
                 it.id, it.priceMinor, it.maxSpeedKmh, it.acceleration, it.handling,
-                it.tankLiters, it.consumption, it.repairPerPointMinor, car.condition, car.upgrades
+                it.tankLiters, it.consumption, it.repairPerPointMinor,
+                car.condition, car.upgrades, car.purchasePriceMinor, car.purchaseId
             )
         }
     },
@@ -153,7 +157,8 @@ internal fun VehicleProgress.toStoredVehicles() = StoredVehicles(
             it.mostSteers,
             it.farthestMeters
         )
-    }
+    },
+    everOwnedModelIds
 )
 
 private fun RaceDefinition.toStoredRace() = StoredRaceDefinition(
@@ -190,7 +195,9 @@ internal fun StoredVehicles.toVehicleProgress() = VehicleProgress(
                 it.repair
             ),
             it.condition,
-            it.upgrades
+            it.upgrades,
+            it.purchasePrice,
+            it.purchaseId
         )
     },
     active,
@@ -219,7 +226,8 @@ internal fun StoredVehicles.toVehicleProgress() = VehicleProgress(
             it.mostSteers,
             it.farthestMeters
         )
-    }
+    },
+    everOwned
 )
 
 private fun StoredRaceDefinition.toRaceDefinition(): RaceDefinition {

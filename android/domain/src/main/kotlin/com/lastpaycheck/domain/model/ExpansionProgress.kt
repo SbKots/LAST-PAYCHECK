@@ -69,7 +69,7 @@ sealed interface ExpansionAction {
 }
 
 fun GameSession.repairCost(car: OwnedVehicle): Long = if ("driver" in expansion.achievements) {
-    car.repairPrice / 100 * 95 + car.repairPrice % 100 * 95 / 100
+    marketPrice(car.repairPrice) / 100 * 95 + marketPrice(car.repairPrice) % 100 * 95 / 100
 } else {
-    car.repairPrice
+    marketPrice(car.repairPrice)
 }

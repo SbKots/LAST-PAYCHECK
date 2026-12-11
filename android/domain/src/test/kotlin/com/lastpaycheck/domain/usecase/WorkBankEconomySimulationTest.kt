@@ -179,7 +179,20 @@ class WorkBankEconomySimulationTest {
                 } else {
                     shift.selectedBox.category
                 }
-                command(GameCommand.PlaceBox(shift.selectedBox.id, category))
+                val order = shift.work.picking
+                if (order != null) {
+                    val missing = order.required.entries.firstOrNull {
+                        (order.basket[it.key] ?: 0) < it.value
+                    }
+                    val action = if (missing == null || attempts % failEvery == 0) {
+                        com.lastpaycheck.domain.model.WorkAction.ConfirmOrder(order.id)
+                    } else {
+                        com.lastpaycheck.domain.model.WorkAction.Pick(order.id, missing.key, 1)
+                    }
+                    command(GameCommand.Work(shift.id, action))
+                } else if (shift.work.flows?.lanes?.all { it.isEmpty() } != true) {
+                    command(GameCommand.PlaceBox(shift.selectedBox.id, category))
+                }
             }
             apply(engine.advance(session, OperationKey(session.id, "sim21-${operation++}"), 1000))
             assertEquals("$profile", SessionStatus.ACTIVE, session.status)

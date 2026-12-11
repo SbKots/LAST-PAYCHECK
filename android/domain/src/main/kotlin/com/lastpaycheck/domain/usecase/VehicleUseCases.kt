@@ -30,12 +30,18 @@ class BuyVehicleUseCase(
     suspend operator fun invoke(
         key: OperationKey,
         modelId: String,
-        source: PaymentSource = PaymentSource.CASH
+        source: PaymentSource = PaymentSource.CASH,
+        quotedPriceMinor: Long? = null
     ) = coordinator.submit(key) {
         if (modelId.isBlank()) {
             failure(GameError.InvalidInput("modelId"))
         } else {
-            catalog().map { GameCommand.Vehicle(VehicleAction.Buy(modelId, source), it) }
+            catalog().map {
+                GameCommand.Vehicle(
+                    VehicleAction.Buy(modelId, source, quotedPriceMinor),
+                    it
+                )
+            }
         }
     }
 }
@@ -59,13 +65,14 @@ class UpgradeVehicleUseCase(private val coordinator: GameSessionCoordinator) {
         key: OperationKey,
         modelId: String,
         part: VehicleUpgrade,
-        source: PaymentSource = PaymentSource.CASH
+        source: PaymentSource = PaymentSource.CASH,
+        quotedPriceMinor: Long? = null
     ) = coordinator.submit(key) {
         if (modelId.isBlank()) {
             failure(GameError.InvalidInput("modelId"))
         } else {
             DomainResult.Success(
-                GameCommand.Vehicle(VehicleAction.Upgrade(modelId, part, source))
+                GameCommand.Vehicle(VehicleAction.Upgrade(modelId, part, source, quotedPriceMinor))
             )
         }
     }
@@ -76,11 +83,17 @@ class UpgradeVehicleUseCase(private val coordinator: GameSessionCoordinator) {
  * commit together; retry must reuse the operation key to avoid another charge.
  */
 class RepairVehicleUseCase(private val coordinator: GameSessionCoordinator) {
-    suspend operator fun invoke(key: OperationKey, modelId: String) = coordinator.submit(key) {
+    suspend operator fun invoke(
+        key: OperationKey,
+        modelId: String,
+        quotedPriceMinor: Long? = null
+    ) = coordinator.submit(key) {
         if (modelId.isBlank()) {
             failure(GameError.InvalidInput("modelId"))
         } else {
-            DomainResult.Success(GameCommand.Vehicle(VehicleAction.Repair(modelId)))
+            DomainResult.Success(
+                GameCommand.Vehicle(VehicleAction.Repair(modelId, quotedPriceMinor))
+            )
         }
     }
 }

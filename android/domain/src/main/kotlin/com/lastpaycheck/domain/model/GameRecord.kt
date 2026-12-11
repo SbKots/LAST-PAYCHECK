@@ -15,6 +15,7 @@ enum class TransactionCategory {
     DEBT_PAYMENT,
     EVENT,
     CAR_PURCHASE,
+    CAR_SALE,
     CAR_UPGRADE,
     CAR_REPAIR,
     RACE_ENTRY,

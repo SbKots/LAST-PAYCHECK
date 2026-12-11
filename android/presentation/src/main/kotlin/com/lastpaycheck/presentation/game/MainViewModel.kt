@@ -82,8 +82,27 @@ class MainViewModel @Inject constructor(
     private val banking: BankUseCase? = null,
     private val promo: com.lastpaycheck.domain.usecase.RedeemPromoUseCase? = null,
     private val qrDecoder: com.lastpaycheck.domain.repository.QrImageDecoder? = null,
-    private val promoRepository: com.lastpaycheck.domain.repository.PromoRepository? = null
+    private val promoRepository: com.lastpaycheck.domain.repository.PromoRepository? = null,
+    private val workScenario: com.lastpaycheck.domain.usecase.WorkScenarioUseCase? = null,
+    private val references: com.lastpaycheck.domain.repository.ReferenceDataRepository? = null
 ) : ViewModel() {
+    private val external =
+        MutableStateFlow<DomainResult<com.lastpaycheck.domain.model.ReferenceData>?>(null)
+    internal val referenceData = external.asStateFlow()
+    private val externalBusy = MutableStateFlow(false)
+    internal val referencesBusy = externalBusy.asStateFlow()
+    internal fun loadReferences(refresh: Boolean = false) {
+        if (externalBusy.value || (!refresh && external.value != null)) return
+        externalBusy.value = true
+        viewModelScope.launch {
+            try {
+                external.value = if (refresh) references?.refresh() else references?.get()
+            } finally {
+                externalBusy.value = false
+            }
+        }
+    }
+
     private val redeemed = MutableStateFlow<
         DomainResult<List<com.lastpaycheck.domain.repository.PromoRedemption>>?
         >(null)
@@ -358,6 +377,15 @@ class MainViewModel @Inject constructor(
                 sections.placeBox(key, boxId, zone)
             }
         }
+
+    internal fun workAction(
+        sessionId: String,
+        shiftId: String,
+        action: com.lastpaycheck.domain.model.WorkAction
+    ) = sectionCommand(sessionId) { key, _ ->
+        workScenario?.invoke(key, shiftId, action)
+            ?: DomainResult.Failure(GameError.CatalogUnavailable)
+    }
 
     internal fun finishShift(sessionId: String) = sectionCommand(sessionId) { key, _ ->
         sections.finishShift(key)

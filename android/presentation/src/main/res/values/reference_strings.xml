@@ -1,0 +1,14 @@
+<resources>
+    <string name="reference_title">Data sources</string>
+    <string name="reference_live">Live response</string>
+    <string name="reference_demo">Public demonstration data; limited catalog</string>
+    <string name="reference_cached">Verified device cache</string>
+    <string name="reference_fallback">Bundled published copy / offline fallback</string>
+    <string name="reference_auth">Sign-in required for the provider gateway</string>
+    <string name="reference_unavailable">Source unavailable</string>
+    <string name="reference_retained">Refresh failed or could not be cached. Existing data remain available.</string>
+    <string name="reference_car_hint">CarsBase reference models. Playable vehicles and racing specifications use separate game balancing.</string>
+    <string name="reference_job_hint">O*NET occupation references. Game shift conditions and wages are balanced separately; the local career catalog works offline.</string>
+    <string name="reference_cpi">World Bank annual CPI: %1$s%% · %2$d. New games pin this reference; refreshing does not reprice existing saves.</string>
+    <string name="reference_refresh">Refresh sources</string>
+</resources>

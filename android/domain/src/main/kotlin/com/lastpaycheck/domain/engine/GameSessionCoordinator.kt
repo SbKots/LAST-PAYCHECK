@@ -91,6 +91,11 @@ class GameSessionCoordinator(
                 is DomainResult.Failure -> return journal
             }
         }
+        if (upgraded.market == null && upgraded.scenario.id == "training-rus") {
+            upgraded = upgraded.copy(
+                market = com.lastpaycheck.domain.model.MarketState.pin(upgraded)
+            )
+        }
         upgraded = ExpansionRules.reconcile(upgraded)
         if (upgraded == snapshot) return open(snapshot)
         return repository.checkpoint(snapshot.identity, upgraded).flatMap { saved ->

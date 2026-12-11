@@ -20,7 +20,9 @@ internal data class StoredWorkProgress(
     val arrival: Long = 0,
     val overflow: Int = 0,
     val orderStreak: Int = 0,
-    val peakOrderStreak: Int = 0
+    val peakOrderStreak: Int = 0,
+    val picking: StoredPicking? = null,
+    val flows: StoredFlows? = null
 )
 
 @Serializable
@@ -30,13 +32,37 @@ internal fun WorkProgress.toStoredWork() = StoredWorkProgress(
     version, streak, peakStreak,
     premiumMinor, order, orderPosition, completedOrders,
     queue.map { StoredWorkBox(it.id, it.category) }, priorityIds, lastArrivalGameMillis, overflow,
-    orderStreak, peakOrderStreak
+    orderStreak, peakOrderStreak,
+    picking?.let { StoredPicking(it.id, it.required, it.basket, it.deadline) },
+    flows?.let { f ->
+        StoredFlows(
+            f.lanes.map { lane -> lane.map { StoredWorkBox(it.id, it.category) } },
+            f.selected,
+            f.priority,
+            f.paused,
+            f.pausedUntil,
+            f.pauseReadyAt
+        )
+    }
 )
 
 internal fun StoredWorkProgress.toWork() = WorkProgress(
     version, streak, peak, premium, order,
     position, orders, queue.map { WarehouseBox(it.id, it.category) }, priority, arrival, overflow,
-    orderStreak, peakOrderStreak
+    orderStreak, peakOrderStreak,
+    picking?.let {
+        com.lastpaycheck.domain.model.PickingOrder(it.id, it.required, it.basket, it.deadline)
+    },
+    flows?.let { f ->
+        com.lastpaycheck.domain.model.CargoFlows(
+            f.lanes.map { lane -> lane.map { WarehouseBox(it.id, it.category) } },
+            f.selected,
+            f.priority,
+            f.paused,
+            f.pausedUntil,
+            f.pauseReadyAt
+        )
+    }
 )
 
 @Serializable
@@ -62,4 +88,22 @@ internal fun StoredWorkRecords.toWorkRecords() = WorkRecords(
     wage,
     streak,
     errors
+)
+
+@Serializable
+internal data class StoredPicking(
+    val id: String,
+    val required: Map<com.lastpaycheck.domain.model.ShelfItem, Int>,
+    val basket: Map<com.lastpaycheck.domain.model.ShelfItem, Int>,
+    val deadline: Long
+)
+
+@Serializable
+internal data class StoredFlows(
+    val lanes: List<List<StoredWorkBox>>,
+    val selected: Int,
+    val priority: Set<String>,
+    val paused: Int?,
+    val pausedUntil: Long,
+    val pauseReadyAt: Long
 )

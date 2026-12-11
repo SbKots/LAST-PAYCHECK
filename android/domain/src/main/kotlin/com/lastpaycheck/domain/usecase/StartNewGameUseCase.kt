@@ -54,7 +54,14 @@ class StartNewGameUseCase(
                 dailyRentMinor = initial.dailyRentMinor,
                 randomState = randomSeed
             )
-            coordinator.start(session, replaceSessionId)
+            coordinator.start(
+                if (scenario.id == "training-rus") {
+                    session.copy(market = com.lastpaycheck.domain.model.MarketState.pin(session))
+                } else {
+                    session
+                },
+                replaceSessionId
+            )
         }
     }
 }

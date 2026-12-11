@@ -95,6 +95,7 @@ internal fun WorkContent(
             onHardware?.let {
                 LpButton(stringResource(R.string.hardware_title), it, Modifier.fillMaxWidth())
             }
+            ReferencePanel(game, com.lastpaycheck.domain.model.ReferenceProvider.ONET)
             if (jobs.isEmpty()) LpBody(stringResource(R.string.game_no_jobs))
             if (effect is GameEffect.ShiftFinished) ShiftSummary(effect.result)
             SectionCard(stringResource(R.string.work_records)) {
@@ -268,10 +269,15 @@ private fun ActiveShift(
     tilt: WorkTiltViewModel,
     onBack: () -> Unit
 ) {
+    if (shift.work.picking != null) {
+        PickingShiftScreen(session, shift, busy, effect, game, onBack)
+        return
+    }
     var finishing by rememberSaveable(shift.id) { mutableStateOf(false) }
     val boxId = shift.selectedBox.id
     val enabled = !busy && !session.clock.isPaused
-    val ready = session.clock.gameMillis >= shift.boxReadyAtGameMillis
+    val ready = session.clock.gameMillis >= shift.boxReadyAtGameMillis &&
+        (shift.work.flows?.let { it.lanes[it.selected].isNotEmpty() } != false)
     val tiltState by tilt.state.collectAsStateWithLifecycle()
     SectionPage(
         stringResource(R.string.game_warehouse),
@@ -329,19 +335,23 @@ private fun ActiveShift(
                         )
                     }
                 }
-                WorkKind.STREAMS -> SectionCard(stringResource(R.string.work_streams)) {
-                    LpCaption(
-                        stringResource(
-                            R.string.work_queue_hint,
-                            shift.work.queue.size,
-                            shift.work.overflow
+                WorkKind.STREAMS -> if (shift.work.flows != null) {
+                    CargoFlowPanel(session, shift, checkNotNull(shift.work.flows), enabled, game)
+                } else {
+                    SectionCard(stringResource(R.string.work_streams)) {
+                        LpCaption(
+                            stringResource(
+                                R.string.work_queue_hint,
+                                shift.work.queue.size,
+                                shift.work.overflow
+                            )
                         )
-                    )
-                    shift.work.queue.forEach { box ->
-                        LpBody(
-                            (if (box.id in shift.work.priorityIds) "! " else "• ") +
-                                stringResource(sortLabel(box.category))
-                        )
+                        shift.work.queue.forEach { box ->
+                            LpBody(
+                                (if (box.id in shift.work.priorityIds) "! " else "• ") +
+                                    stringResource(sortLabel(box.category))
+                            )
+                        }
                     }
                 }
                 WorkKind.SORTING -> LpCaption(stringResource(R.string.work_speed_hint))

@@ -16,8 +16,8 @@
     <string name="hardware_prepared">Direction prepared · Sequence %1$d</string>
     <string name="hardware_enable">Enable tilt input</string>
     <string name="hardware_stop">Disable tilt input</string>
-    <string name="hardware_camera">Warehouse camera check</string>
-    <string name="hardware_camera_rationale">The camera lets you check an image of a work badge. This version takes a real frame without recognizing QR codes. Images stay in memory, are not saved or sent to a server. Camera use is optional.</string>
+    <string name="hardware_camera">Camera · Diagnostic frame</string>
+    <string name="hardware_camera_rationale">Camera testing. To redeem a signed QR reward, open Promo codes in your profile. Images stay in memory and are not uploaded.</string>
     <string name="hardware_permission_request">Allow camera</string>
     <string name="hardware_permission_denied">Camera permission was not granted. The game remains available. You can retry if Android allows another request.</string>
     <string name="hardware_no_camera">No camera available. Warehouse work does not require it.</string>
@@ -26,4 +26,6 @@
     <string name="hardware_camera_error">Could not capture a frame. The camera has been released. Try again.</string>
     <string name="hardware_frame">Frame received from the camera</string>
     <string name="hardware_frame_hint">Real camera image · Kept only until leaving this screen</string>
+    <string name="hardware_calibrate">Calibration · Hold the phone comfortably</string>
+    <string name="hardware_diagnostics">Diagnostics · Debug</string>
 </resources>

@@ -189,8 +189,8 @@ object StyleCatalog {
         item.kind.isCar && session.vehicles.garage.isEmpty() -> GameError.InvalidInput(
             "carRequired"
         )
-        session.player.moneyMinor < item.priceMinor ->
-            GameError.InsufficientFunds(item.priceMinor, session.player.moneyMinor)
+        session.player.moneyMinor < session.stylePrice(item) ->
+            GameError.InsufficientFunds(session.stylePrice(item), session.player.moneyMinor)
         else -> null
     }
 

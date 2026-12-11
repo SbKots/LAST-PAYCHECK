@@ -65,6 +65,13 @@ class SupabaseAccountRepository internal constructor(
     private val mutex = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
 
+    suspend fun providerToken(): String? {
+        val account = current()
+        if (account !is AuthResult.Success || account.value == null) return null
+        val result = guarded { AuthResult.Success(readSession()?.accessToken) }
+        return (result as? AuthResult.Success)?.value
+    }
+
     override suspend fun current(): AuthResult<Account?> = guarded {
         val saved = readSession()
             ?: return@guarded AuthResult.Success(null)

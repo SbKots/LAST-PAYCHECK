@@ -31,6 +31,7 @@ import com.lastpaycheck.domain.model.GameSession
 import com.lastpaycheck.domain.model.TimedActivity
 import com.lastpaycheck.domain.model.TransactionCategory
 import com.lastpaycheck.domain.model.ValidationIssue
+import com.lastpaycheck.domain.model.marketPrice
 import com.lastpaycheck.domain.usecase.GetCourseAvailabilityUseCase
 import com.lastpaycheck.presentation.R
 import com.lastpaycheck.presentation.ui.components.LpBody
@@ -77,6 +78,7 @@ internal fun FinanceScreen(
                 LpButton(stringResource(R.string.catalog_retry), { viewModel.load(sessionId) })
             }
             is DomainResult.Success -> overview?.let { data ->
+                MarketPanel(data.session)
                 SectionCard(stringResource(R.string.progress_balance)) {
                     MoneyValue(data.session.player.moneyMinor, Modifier.testTag("finance.balance"))
                     LpCaption(
@@ -201,6 +203,7 @@ private fun transactionLabel(category: TransactionCategory): Int = when (categor
     TransactionCategory.RENT -> R.string.progress_rent
     TransactionCategory.DEBT_PAYMENT -> R.string.progress_debt_payment
     TransactionCategory.EVENT -> R.string.progress_event
+    TransactionCategory.CAR_SALE -> R.string.vehicle_sale_income
     TransactionCategory.CAR_PURCHASE -> R.string.vehicle_journal_purchase
     TransactionCategory.CAR_UPGRADE -> R.string.vehicle_journal_upgrade
     TransactionCategory.CAR_REPAIR -> R.string.vehicle_journal_repair
@@ -254,6 +257,7 @@ internal fun HeroScreen(
         LpCaption(stringResource(R.string.character_age_value, session.player.age))
         CharacterArtwork(session.customization)
         PromoPanel(session, game, hardware)
+        ReferencePanel(game)
         LpButton(stringResource(R.string.exp_title), onProgression, Modifier.fillMaxWidth())
         LpButton(stringResource(R.string.style_title), onCustomization, Modifier.fillMaxWidth())
         NeedsPanel(session.player.needs, compact = true)
@@ -402,7 +406,7 @@ internal fun TrainingScreen(session: GameSession, game: MainViewModel, onBack: (
                         LpBody(
                             stringResource(
                                 R.string.progress_course_details,
-                                gameMoney(course.priceMinor),
+                                gameMoney(session.marketPrice(course.priceMinor)),
                                 course.durationHours,
                                 course.experienceGain
                             )

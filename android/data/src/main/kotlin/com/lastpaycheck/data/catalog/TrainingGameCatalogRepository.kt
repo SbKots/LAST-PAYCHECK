@@ -15,11 +15,13 @@ import com.lastpaycheck.domain.model.WorkBankEconomy
 import com.lastpaycheck.domain.repository.CatalogRepository
 import java.math.BigDecimal
 
-class TrainingGameCatalogRepository : CatalogRepository {
+class TrainingGameCatalogRepository(
+    private val references: com.lastpaycheck.domain.repository.ReferenceDataRepository? = null
+) : CatalogRepository {
     override suspend fun getVersion(): String = current.version
 
-    override suspend fun get(version: String?): DomainResult<GameCatalog> =
-        if (version == null || version == current.version) {
+    override suspend fun get(version: String?): DomainResult<GameCatalog> {
+        val result = if (version == null || version == current.version) {
             DomainResult.Success(current)
         } else if (version == economy.version) {
             DomainResult.Success(economy)
@@ -28,6 +30,24 @@ class TrainingGameCatalogRepository : CatalogRepository {
         } else {
             DomainResult.Failure(GameError.CatalogUnavailable)
         }
+
+        val reference = (references?.get() as? DomainResult.Success)?.value?.inflation
+        return if (result is DomainResult.Success && reference != null) {
+            DomainResult.Success(
+                result.value.copy(
+                    scenarios = result.value.scenarios.map {
+                        it.copy(
+                            annualInflationPercent = reference.annualPercent,
+                            year = reference.year,
+                            inflationSource = "worldbank:FP.CPI.TOTL.ZG:published-copy"
+                        )
+                    }
+                )
+            )
+        } else {
+            result
+        }
+    }
 
     override suspend fun refresh(): DomainResult<GameCatalog> = get()
 

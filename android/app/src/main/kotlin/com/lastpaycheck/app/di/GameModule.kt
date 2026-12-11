@@ -48,6 +48,10 @@ import dagger.hilt.android.scopes.ViewModelScoped
 @InstallIn(ViewModelComponent::class)
 object GameModule {
     @Provides
+    fun workScenario(coordinator: GameSessionCoordinator) =
+        com.lastpaycheck.domain.usecase.WorkScenarioUseCase(coordinator)
+
+    @Provides
     fun redeemPromo(
         coordinator: GameSessionCoordinator,
         promos: com.lastpaycheck.domain.repository.PromoRepository
@@ -66,7 +70,8 @@ object GameModule {
             RepairVehicleUseCase(coordinator),
             StartRaceUseCase(catalog, coordinator),
             DriveRaceUseCase(coordinator),
-            AbandonRaceUseCase(coordinator)
+            AbandonRaceUseCase(coordinator),
+            sell = com.lastpaycheck.domain.usecase.SellVehicleUseCase(coordinator)
         )
     }
 
@@ -88,7 +93,9 @@ object GameModule {
     fun finances(repository: GameSessionRepository) = GetFinancialOverviewUseCase(repository)
 
     @Provides
-    fun catalog(): CatalogRepository = TrainingGameCatalogRepository()
+    fun catalog(
+        references: com.lastpaycheck.domain.repository.ReferenceDataRepository
+    ): CatalogRepository = TrainingGameCatalogRepository(references)
 
     @Provides
     @ViewModelScoped

@@ -103,19 +103,41 @@ class Work21Test {
     @Test fun pickerBuildsLongerOrdersAndSeniorQueueCanOverflow() = runTest {
         val picker = Setup("warehouse-picker")
         picker.open()
-        repeat(7) { picker.place() }
+        repeat(3) {
+            val order = checkNotNull(picker.shift.work.picking)
+            val work = WorkScenarioUseCase(picker.coordinator)
+            for ((item, quantity) in order.required) {
+                repeat(quantity) {
+                    work(
+                        picker.key(),
+                        picker.shift.id,
+                        com.lastpaycheck.domain.model.WorkAction.Pick(order.id, item, 1)
+                    )
+                }
+            }
+            work(
+                picker.key(),
+                picker.shift.id,
+                com.lastpaycheck.domain.model.WorkAction.ConfirmOrder(order.id)
+            )
+        }
         assertEquals(3, picker.shift.work.completedOrders)
-        assertEquals(3, picker.shift.work.order.size)
-        picker.place(false)
-        assertEquals(0, picker.shift.work.orderPosition)
+        assertEquals(3, picker.shift.work.picking!!.required.size)
+        val order = picker.shift.work.picking!!
+        WorkScenarioUseCase(picker.coordinator)(
+            picker.key(),
+            picker.shift.id,
+            com.lastpaycheck.domain.model.WorkAction.ConfirmOrder(order.id)
+        )
+        assertEquals(1, picker.shift.errors)
         val senior = Setup("warehouse-senior")
         senior.open()
-        senior.tick(12_000)
-        assertEquals(5, senior.shift.work.queue.size)
+        senior.tick(40_000)
+        assertEquals(3, senior.shift.work.flows!!.lanes.size)
         assertTrue(senior.shift.work.overflow > 0)
-        val count = senior.shift.work.queue.size
+        val count = senior.shift.work.flows!!.lanes.sumOf { it.size }
         senior.place()
-        assertTrue(senior.shift.work.queue.size < count)
+        assertTrue(senior.shift.work.flows!!.lanes.sumOf { it.size } < count)
         assertTrue(senior.saved.isValid())
     }
 

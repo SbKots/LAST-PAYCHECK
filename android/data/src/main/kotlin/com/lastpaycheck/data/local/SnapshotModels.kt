@@ -88,7 +88,8 @@ internal data class StoredEconomicScenario(
     val country: String,
     val year: Int,
     val annualInflationPercent: String,
-    val source: CatalogSource
+    val source: CatalogSource,
+    val inflationSource: String = "training-fallback"
 )
 
 private fun EconomicScenario.toStored() = StoredEconomicScenario(
@@ -97,7 +98,8 @@ private fun EconomicScenario.toStored() = StoredEconomicScenario(
     country = country,
     year = year,
     annualInflationPercent = annualInflationPercent.toString(),
-    source = source
+    source = source,
+    inflationSource = inflationSource
 )
 
 private fun StoredEconomicScenario.toDomain() = EconomicScenario(
@@ -106,7 +108,8 @@ private fun StoredEconomicScenario.toDomain() = EconomicScenario(
     country = country,
     year = year,
     annualInflationPercent = annualInflationPercent.toBigDecimal(),
-    source = source
+    source = source,
+    inflationSource = inflationSource
 )
 
 @Serializable
@@ -309,10 +312,22 @@ internal data class StoredGameSession(
     val bank: StoredBank = StoredBank(),
     val workRecords: StoredWorkRecords = StoredWorkRecords(),
     val lastPuzzleResult: StoredPuzzleResult? = null,
-    val redeemedPromos: Set<String> = emptySet()
+    val redeemedPromos: Set<String> = emptySet(),
+    val market: StoredMarket? = null
 )
 
 internal fun GameSession.toStored() = StoredGameSession(
+    market = market?.let {
+        StoredMarket(
+            it.anchorDay,
+            it.annualPercent.toString(),
+            it.source,
+            it.year,
+            it.legacyDays,
+            it.weeksApplied,
+            it.scale
+        )
+    },
     bank = bank.toStoredBank(),
     workRecords = workRecords.toStoredRecords(),
     lastPuzzleResult = lastPuzzleResult?.toStoredResult(),
@@ -351,6 +366,17 @@ internal fun GameSession.toStored() = StoredGameSession(
 )
 
 internal fun StoredGameSession.toDomain() = GameSession(
+    market = market?.let {
+        com.lastpaycheck.domain.model.MarketState(
+            it.anchorDay,
+            it.annualPercent.toBigDecimal(),
+            it.source,
+            it.year,
+            it.legacyDays,
+            it.weeksApplied,
+            it.scale
+        )
+    },
     bank = bank.toBank(),
     workRecords = workRecords.toWorkRecords(),
     lastPuzzleResult = lastPuzzleResult?.toResult(),
@@ -545,4 +571,15 @@ internal data class StoredCustomization(
     val character: Map<String, String> = CustomizationState().character,
     val cars: Map<String, Map<String, String>> = emptyMap(),
     val finishes: Map<String, String> = CustomizationState().finishes
+)
+
+@kotlinx.serialization.Serializable
+internal data class StoredMarket(
+    val anchorDay: Long,
+    val annualPercent: String,
+    val source: String,
+    val year: Int,
+    val legacyDays: Long,
+    val weeksApplied: Long,
+    val scale: Int
 )

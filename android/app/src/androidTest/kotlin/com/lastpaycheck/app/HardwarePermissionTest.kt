@@ -47,6 +47,7 @@ class HardwarePermissionTest {
             .performScrollTo().performClick()
         compose.waitUntil(10_000) { exists("screen.hardware") }
         compose.onNodeWithTag("hardware.motion.toggle").performScrollTo().performClick()
+        compose.onNodeWithTag("hardware.diagnostics").performScrollTo().performClick()
         compose.waitUntil(10_000) { exists("hardware.axes") }
         saveScreen("sensor")
         compose.onNodeWithTag("hardware.motion.toggle").performScrollTo().performClick()

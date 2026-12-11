@@ -78,7 +78,9 @@ class WorkBankScenarioTest {
         val avd = ParcelFileDescriptor.AutoCloseInputStream(
             ui.automation.executeShellCommand("getprop ro.boot.qemu.avd_name")
         ).bufferedReader().use { it.readText().trim() }
-        check(avd in setOf("Practice23_Phone", "Practice21_Phone", "Practice23_Tablet"))
+        check(
+            avd in setOf("Practice23_Phone", "Practice21_Phone", "Practice23_Tablet", "LP22_Tablet")
+        )
         check(ui.context.packageName.endsWith(".hardwaretest"))
         check(ui.saved().id.startsWith("adaptive-qa-"))
         ui.openExistingOrFirstGame()
@@ -170,6 +172,7 @@ class WorkBankScenarioTest {
         ui.click("tab.${PresentationR.string.game_work_section}")
         ui.waitFor("screen.work")
         val wages = ui.wageCount()
+        text(PresentationR.string.game_warehouse_helper).performScrollTo().performClick()
         text(PresentationR.string.game_shift_requirements).performScrollTo().performClick()
         text(PresentationR.string.game_start_shift).performScrollTo().performClick()
         ui.waitFor("work.box")

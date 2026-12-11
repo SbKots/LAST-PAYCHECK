@@ -58,6 +58,7 @@ internal class HardwareScenarioUi(
                 else -> "furniture"
             }
             compose.onNodeWithTag("style.category.$category").performScrollTo().performClick()
+            compose.onNodeWithTag("style.items").performScrollTo()
             compose.onNodeWithTag("style.items").performScrollToNode(hasTestTag(tag))
         }
         val node = compose.onNodeWithTag(tag)

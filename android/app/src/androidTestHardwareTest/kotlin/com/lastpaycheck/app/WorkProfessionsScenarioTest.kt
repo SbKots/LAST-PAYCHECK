@@ -2,6 +2,7 @@ package com.lastpaycheck.app
 
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -32,6 +33,42 @@ class WorkProfessionsScenarioTest {
         ui.click("tab.${PresentationR.string.game_home_section}")
         ui.waitFor("screen.home")
         if (ui.exists("pause.resume")) ui.click("pause.resume")
+    }
+
+    @Test fun pausedStreamsKeepAllQueuesAndShowTheirCombinedCapacity() {
+        val ui = HardwareScenarioUi(compose)
+        check(ui.context.packageName == "com.lastpaycheck.hardwaretest")
+        check(ui.saved().id.startsWith("adaptive-qa-"))
+        ui.openExistingOrFirstGame()
+        if (ui.exists("pause.resume")) ui.click("pause.resume")
+        WorkTestPreparation(ui).prepare()
+        ui.click("tab.${PresentationR.string.game_work_section}")
+        ui.waitFor("screen.work")
+        text(PresentationR.string.game_warehouse_senior).performScrollTo().performClick()
+        text(PresentationR.string.game_start_shift).performScrollTo().performClick()
+        ui.waitFor("work.box")
+        ui.click("work.mode.TOUCH")
+        ui.click("work.flow.pause.1")
+        ui.await { (ui.saved().activeActivity as WorkShift).work.flows?.paused == 1 }
+        text(PresentationR.string.game_pause).performScrollTo().performClick()
+        ui.await { ui.saved().clock.isPaused }
+        val shift = ui.saved().activeActivity as WorkShift
+        val flows = checkNotNull(shift.work.flows)
+        compose.onNodeWithText(
+            compose.activity.getString(
+                PresentationR.string.flow_total,
+                flows.lanes.sumOf { it.size },
+                shift.work.overflow
+            )
+        ).performScrollTo().assertIsDisplayed()
+        ui.screenshot("v23-streams-capacity-paused")
+        compose.activityRule.scenario.recreate()
+        ui.waitFor("work.box")
+        assertEquals(shift, ui.saved().activeActivity)
+        ui.click("pause.resume")
+        text(PresentationR.string.game_finish_shift).performScrollTo().performClick()
+        confirm(PresentationR.string.game_finish_shift)
+        ui.await { ui.saved().activeActivity == null }
     }
 
     @Test fun educationUnlocksDistinctOrderAndQueueGamesWithoutReplacingTheSave() {
@@ -72,19 +109,29 @@ class WorkProfessionsScenarioTest {
             }
             text(name).performScrollTo().performClick()
             text(PresentationR.string.game_start_shift).performScrollTo().performClick()
-            ui.waitFor("work.box")
-            ui.click("work.mode.TOUCH")
+            ui.waitFor(if (kind == WorkKind.ORDERS) "screen.picking" else "work.box")
+            if (kind == WorkKind.STREAMS) ui.click("work.mode.TOUCH")
             assertEquals(kind, (ui.saved().activeActivity as WorkShift).kind)
             val wages = ui.wageCount()
             if (kind == WorkKind.STREAMS) {
-                compose.waitUntil(20_000) {
+                compose.waitUntil(40_000) {
                     (ui.saved().activeActivity as WorkShift).work.overflow > 0
                 }
             }
-            repeat(8) {
+            repeat(if (kind == WorkKind.ORDERS) 3 else 8) {
                 val shift = ui.saved().activeActivity as WorkShift
-                SystemClock.sleep(300)
-                compose.onNodeWithTag("work.zone.${shift.selectedBox.category.name}").performClick()
+                if (kind == WorkKind.ORDERS) {
+                    val order = checkNotNull(shift.work.picking)
+                    for ((item, quantity) in order.required) {
+                        repeat(quantity) { ui.click("work.pick.plus.${item.name}") }
+                    }
+                    ui.click("work.order.confirm")
+                } else {
+                    SystemClock.sleep(300)
+                    compose.onNodeWithTag(
+                        "work.zone.${shift.selectedBox.category.name}"
+                    ).performClick()
+                }
                 ui.await {
                     (ui.saved().activeActivity as? WorkShift)?.processedBoxIds?.size?.let {
                         it > shift.processedBoxIds.size

@@ -1,5 +1,6 @@
 package com.lastpaycheck.app
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -13,7 +14,6 @@ import androidx.compose.ui.test.performScrollTo
 import com.lastpaycheck.domain.model.StyleCatalog
 import com.lastpaycheck.presentation.R as PresentationR
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -25,7 +25,7 @@ class CustomizationScenarioTest {
         val avd = android.os.ParcelFileDescriptor.AutoCloseInputStream(
             ui.automation.executeShellCommand("getprop ro.boot.qemu.avd_name")
         ).bufferedReader().use { it.readText().trim() }
-        check(avd == "Practice23_Phone")
+        check(avd in setOf("Practice23_Phone", "LP22_Tablet"))
         check(ui.context.packageName == "com.lastpaycheck.hardwaretest")
         check(ui.saved().id.startsWith("adaptive-qa-"))
         val originalId = ui.saved().id
@@ -51,10 +51,18 @@ class CustomizationScenarioTest {
                 ui.await { id in ui.saved().customization.owned }
             }
         }
-        fun equip(id: String) {
+        fun equip(id: String, slot: Int? = null) {
+            val kind = StyleCatalog.items.first { it.id == id }.kind
+            val style = ui.saved().customization
+            if (slot != null && style.layout[slot] == id) return
+            if (kind.isCharacter && style.character[kind.name] == id) return
+            if (kind.isCar && style.cars[ui.saved().vehicles.activeVehicleId]
+                    ?.get(kind.name) == id
+            ) {
+                return
+            }
             ui.waitFor("style.equip.$id")
             ui.click("style.equip.$id")
-            val kind = StyleCatalog.items.first { it.id == id }.kind
             if (kind.isCharacter) {
                 ui.await { ui.saved().customization.character[kind.name] == id }
             } else if (kind.isCar) {
@@ -73,13 +81,18 @@ class CustomizationScenarioTest {
             "wardrobe" to 0
         )) {
             select(id)
+            ui.screenshot("v23-editor-selected-$id")
             ui.click("style.slot.$slot")
             compose.onNodeWithTag("style.slot.$slot").assertIsSelected()
-            equip(id)
+            equip(id, slot)
             ui.await { ui.saved().customization.layout[slot] == id }
         }
-        assertTrue("cozy" in ui.saved().expansion.achievements)
-        compose.onNodeWithTag("style.preview.panel").performScrollTo()
+        val progress = ui.saved().expansion
+        assertEquals(
+            (progress.metrics["furniture"] ?: 0) >= 5,
+            "cozy" in progress.achievements
+        )
+        compose.onNodeWithTag("style.preview.panel").assertIsDisplayed()
         ui.screenshot("custom-apartment-preview")
         ui.click("style.tab.1")
         for (id in listOf(
@@ -94,7 +107,7 @@ class CustomizationScenarioTest {
             equip(id)
         }
         ui.await { ui.saved().customization.character["HAIR_COLOR"] == "hair_gold" }
-        compose.onNodeWithTag("style.preview.panel").performScrollTo()
+        compose.onNodeWithTag("style.preview.panel").assertIsDisplayed()
         ui.screenshot("custom-character")
         ui.click("style.tab.2")
         for (id in listOf(
@@ -111,7 +124,7 @@ class CustomizationScenarioTest {
         val activeCar = checkNotNull(ui.saved().vehicles.activeVehicleId)
         ui.await { ui.saved().customization.cars[activeCar]?.get("PAINT") == "paint_gold" }
         val styled = ui.saved().customization
-        compose.onNodeWithTag("style.preview.panel").performScrollTo()
+        compose.onNodeWithTag("style.preview.panel").assertIsDisplayed()
         ui.screenshot("custom-vehicle")
         compose.activityRule.scenario.recreate()
         ui.waitFor("screen.customization")

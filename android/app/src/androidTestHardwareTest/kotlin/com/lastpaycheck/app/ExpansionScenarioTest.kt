@@ -21,7 +21,7 @@ class ExpansionScenarioTest {
         val avd = android.os.ParcelFileDescriptor.AutoCloseInputStream(
             ui.automation.executeShellCommand("getprop ro.boot.qemu.avd_name")
         ).bufferedReader().use { it.readText().trim() }
-        check(avd in setOf("Practice23_Phone", "Practice23_Tablet"))
+        check(avd in setOf("Practice23_Phone", "Practice23_Tablet", "LP22_Tablet"))
         check(ui.context.packageName == "com.lastpaycheck.hardwaretest")
         check(ui.saved().id.startsWith("adaptive-qa-"))
         val identity = ui.saved().id

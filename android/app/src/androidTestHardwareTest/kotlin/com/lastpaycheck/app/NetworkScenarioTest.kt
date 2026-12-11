@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -176,6 +177,14 @@ class NetworkScenarioTest {
     @Test fun eOfflineGarageAndSavedSessionSurviveActivityRecreation() {
         val ui = HardwareScenarioUi(compose)
         ui.openExistingOrFirstGame()
+        if (!ui.saved().clock.isPaused) {
+            compose.onNodeWithContentDescription(
+                compose.activity.getString(PresentationR.string.game_apartment_actions)
+            ).performClick()
+            compose.onNodeWithText(compose.activity.getString(PresentationR.string.game_pause))
+                .performClick()
+            ui.await { ui.saved().clock.isPaused }
+        }
         val before = ui.saved()
         ui.click("home.city")
         ui.waitFor("screen.city")

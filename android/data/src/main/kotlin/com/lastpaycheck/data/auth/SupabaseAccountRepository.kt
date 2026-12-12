@@ -85,10 +85,10 @@ class SupabaseAccountRepository internal constructor(
                 )
             ) {
                 is HttpResult.Ok -> saveSession(refreshed.body)
-                is HttpResult.Error -> return@guarded AuthResult.Failure(
-                    refreshed.reason,
-                    refreshed.detail
-                )
+                is HttpResult.Error -> {
+                    if (refreshed.reason == AuthError.AUTH_REQUIRED) clearSession()
+                    return@guarded AuthResult.Failure(refreshed.reason, refreshed.detail)
+                }
             }
         } else {
             saved
@@ -228,12 +228,18 @@ class SupabaseAccountRepository internal constructor(
                     .getOrDefault(buildJsonObject {})
             }
             if (response.isSuccessful) return@use HttpResult.Ok(objectBody)
-            val code = (objectBody["error_code"] as? JsonPrimitive)?.contentOrNull
+            val code = ((objectBody["code"] ?: objectBody["error_code"]) as? JsonPrimitive)
+                ?.contentOrNull
             val reason = when {
                 code == "email_not_confirmed" -> AuthError.UNCONFIRMED
-                response.code == 400 &&
-                    path.startsWith("token?grant_type=password") -> AuthError.CREDENTIALS
-                response.code == 429 -> AuthError.RATE_LIMIT
+                code == "invalid_credentials" || (
+                    response.code == 400 &&
+                        path.startsWith("token?grant_type=password") && code == null
+                    ) ->
+                    AuthError.CREDENTIALS
+                response.code == 429 || code in setOf(
+                    "over_email_send_rate_limit", "over_request_rate_limit"
+                ) -> AuthError.RATE_LIMIT
                 response.code == 401 || (
                     response.code == 400 &&
                         path.contains("refresh_token")
@@ -254,6 +260,15 @@ class SupabaseAccountRepository internal constructor(
                     GameError.Remote(httpFailure(response.code), response.code)
                 }
             )
+        }
+    }
+
+    private fun clearSession() {
+        try {
+            store.clear()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            throw AuthStorageException(e)
         }
     }
 

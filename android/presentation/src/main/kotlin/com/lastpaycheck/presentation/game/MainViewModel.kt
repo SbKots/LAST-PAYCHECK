@@ -139,6 +139,12 @@ class MainViewModel @Inject constructor(
     internal val sectionEffect = mutableEffect.asStateFlow()
     private val mutableBusy = MutableStateFlow(false)
     internal val sectionBusy = mutableBusy.asStateFlow()
+    private val mutableActionError = MutableStateFlow<GameError?>(null)
+    internal val actionError = mutableActionError.asStateFlow()
+
+    internal fun dismissActionError() {
+        mutableActionError.value = null
+    }
     private val mutableVehicles = MutableStateFlow<DomainResult<VehicleCatalog>?>(null)
     internal val vehicleCatalog = mutableVehicles.asStateFlow()
     private val mutableVehicleError = MutableStateFlow<GameError?>(null)
@@ -574,6 +580,11 @@ class MainViewModel @Inject constructor(
     }
 
     private fun showError(error: GameError) {
+        if (error == GameError.Busy) {
+            mutableActionError.value = error
+            publish(playerStatus())
+            return
+        }
         mutableState.value = MainUiState.Error(error, currentSession())
     }
 

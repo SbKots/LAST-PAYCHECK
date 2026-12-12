@@ -77,6 +77,28 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
     @Test
+    fun busyActionIsConsumableAndDoesNotReplaceTheApartment() = verify { model, _ ->
+        createSession(model)
+        if ((model.state.value as MainUiState.Content).session.clock.isPaused) {
+            model.togglePause()
+            runCurrent()
+        }
+        assertNull(model.actionError.value)
+        model.start(ActivityRequest.Sleep)
+        runCurrent()
+        model.start(ActivityRequest.Sleep)
+        runCurrent()
+        assertEquals(GameError.Busy, model.actionError.value)
+        assertTrue(model.state.value is MainUiState.Content)
+        model.dismissActionError()
+        assertNull(model.actionError.value)
+        model.togglePause()
+        runCurrent()
+        assertNull(model.actionError.value)
+        assertTrue(model.state.value is MainUiState.Content)
+    }
+
+    @Test
     fun vehicleCommandWaitsForClockCheckpointInsteadOfBeingDropped() = verify { model, store ->
         createSession(model)
         model.setHomeVisible(true)
@@ -297,7 +319,7 @@ class MainViewModelTest {
         runCurrent()
         model.startShift(session.id, session.player.selectedJobId)
         runCurrent()
-        assertEquals(GameError.Busy, (model.state.value as MainUiState.Error).reason)
+        assertEquals(GameError.Busy, model.actionError.value)
         model.retry()
         runCurrent()
         store.writeError = true

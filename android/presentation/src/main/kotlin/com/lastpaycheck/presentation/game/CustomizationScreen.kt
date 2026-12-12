@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +37,7 @@ import com.lastpaycheck.domain.model.StyleItem
 import com.lastpaycheck.domain.model.StyleKind
 import com.lastpaycheck.domain.model.stylePrice
 import com.lastpaycheck.presentation.R
+import com.lastpaycheck.presentation.ui.components.AdaptiveActionRow
 import com.lastpaycheck.presentation.ui.components.LpBody
 import com.lastpaycheck.presentation.ui.components.LpButton
 import com.lastpaycheck.presentation.ui.components.LpButtonStyle
@@ -154,11 +156,13 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
         },
         footer = {
             StyleTabs(section, sections) { section = it }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AdaptiveActionRow(
+                listOf(stringResource(R.string.game_back), stringResource(R.string.style_equipped))
+            ) { actionModifier ->
                 LpButton(
                     stringResource(R.string.game_back),
                     back,
-                    Modifier.weight(1f),
+                    actionModifier,
                     LpButtonStyle.Secondary
                 )
                 LpButton(
@@ -178,9 +182,9 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
                             )
                         }
                     },
-                    Modifier.weight(
-                        1f
-                    ).testTag(if (!owned) "style.buy.${item.id}" else "style.equip.${item.id}"),
+                    actionModifier.testTag(
+                        if (!owned) "style.buy.${item.id}" else "style.equip.${item.id}"
+                    ),
                     enabled = !busy && !session.clock.isPaused && !installed &&
                         (
                             if (owned) {
@@ -260,7 +264,7 @@ internal fun CustomizationScreen(session: GameSession, game: MainViewModel, back
         ) {
             items(items.size, key = { items[it].id }) { index ->
                 val candidate = items[index]
-                Column(Modifier.width(160.dp)) {
+                Column(Modifier.width(200.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))) {
                     val thumbnail = StyleCatalog.preview(
                         session.customization,
                         candidate,

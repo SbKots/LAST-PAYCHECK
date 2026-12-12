@@ -4,7 +4,11 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
@@ -108,11 +112,10 @@ fun AdaptiveColumn(
 @Composable
 fun AdaptiveNavigation(content: @Composable ColumnScope.() -> Unit) {
     val rail = gameWindow() != GameWindow.Compact
-    val fontScale = LocalDensity.current.fontScale
-    Column {
+    Column(Modifier.safeDrawingPadding().consumeWindowInsets(WindowInsets.safeDrawing)) {
         Layout(content = { content() }, modifier = Modifier.testTag("navigation.$rail")) {
                 children, constraints ->
-            val navWidth = (104.dp * fontScale.coerceAtLeast(1f)).roundToPx()
+            val navWidth = 80.dp.roundToPx().coerceAtMost(constraints.maxWidth)
             val navigation = children.getOrNull(1)?.measure(
                 if (rail) {
                     Constraints.fixed(navWidth, constraints.maxHeight)

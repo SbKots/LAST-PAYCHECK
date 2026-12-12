@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.lastpaycheck.presentation.ui.components.GameWindow
@@ -37,22 +39,38 @@ internal fun EditorLayout(
     Surface(Modifier.fillMaxSize(), color = LastPaycheckTheme.colors.background) {
         Column(Modifier.safeDrawingPadding().imePadding().padding(12.dp).testTag(tag)) {
             LpHeading(title, LpHeadingLevel.Card)
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            BoxWithConstraints(
+                Modifier.weight(1f).fillMaxWidth().clipToBounds().testTag("editor.viewport")
+            ) {
                 val previewLimit = maxHeight * 0.38f
                 if (wide && maxWidth >= 580.dp) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Box(Modifier.weight(0.9f)) { preview() }
+                    Row(
+                        Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Box(
+                            Modifier.weight(
+                                0.9f
+                            ).fillMaxHeight().verticalScroll(rememberScrollState())
+                        ) { preview() }
                         Column(
-                            Modifier.weight(1.1f).verticalScroll(rememberScrollState()),
+                            Modifier.weight(
+                                1.1f
+                            ).fillMaxHeight().verticalScroll(rememberScrollState())
+                                .padding(bottom = 16.dp).testTag("editor.controls"),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             content = content
                         )
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         Box(Modifier.fillMaxWidth().heightIn(max = previewLimit)) { preview() }
                         Column(
-                            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                            Modifier.weight(1f).verticalScroll(rememberScrollState())
+                                .padding(bottom = 16.dp).testTag("editor.controls"),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             content = content
                         )
@@ -60,7 +78,8 @@ internal fun EditorLayout(
                 }
             }
             Column(
-                Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().heightIn(max = 160.dp).clipToBounds()
+                    .verticalScroll(rememberScrollState()).testTag("editor.footer"),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 content = footer
             )

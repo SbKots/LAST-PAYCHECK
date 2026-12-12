@@ -43,13 +43,14 @@ data class PlayerState(
     val rentDebtMinor: Long = 0,
     val experience: Int = 0,
     val taskRemainder: Int = 0,
-    val name: String = ""
+    val name: String = "",
+    val age: Int = 25
 ) {
     val level: Int get() = experience / 100
 
     internal fun isValid() = moneyMinor >= 0 && rentDebtMinor >= 0 && experience >= 0 &&
         taskRemainder in 0..9 && selectedJobId.isNotBlank() && needs.isValid() &&
-        (name.isEmpty() || ValidateCharacterName()(name) == null)
+        age in 18..65 && (name.isEmpty() || ValidateCharacterName()(name) == null)
 }
 
 enum class PauseReason { MANUAL, BACKGROUND, FOCUS_LOST, STORAGE_FAILURE }
@@ -83,6 +84,10 @@ enum class FinishReason { HEALTH_DEPLETED }
 
 data class SessionRevision(val sessionId: String, val revision: Long)
 
+/**
+ * Immutable aggregate persisted as a versioned snapshot. Money uses minor units; needs use fixed-point
+ * units. A revision identifies a confirmed write, not a UI frame. Mutations go through the coordinator.
+ */
 data class GameSession(
     val id: String,
     val catalogVersion: String,
@@ -100,7 +105,15 @@ data class GameSession(
     val randomState: Long = 0,
     val events: List<GameEvent> = emptyList(),
     val lastShiftResult: ShiftResult? = null,
-    val vehicles: VehicleProgress = VehicleProgress()
+    val vehicles: VehicleProgress = VehicleProgress(),
+    val expansion: ExpansionProgress = ExpansionProgress(),
+    val customization: CustomizationState = CustomizationState(),
+    val bank: BankingState = BankingState(),
+    val workRecords: WorkRecords = WorkRecords(),
+    val lastPuzzleResult: PuzzleResult? = null,
+    val redeemedPromos: Set<String> = emptySet(),
+    val market: MarketState? = null,
+    val wageIndexation: WageIndexation? = null
 ) {
     val identity: SessionRevision get() = SessionRevision(id, revision)
     val speed: Int get() = if (activeActivity is TimedActivity.Sleep) 4 else 1
@@ -109,7 +122,24 @@ data class GameSession(
     fun isValid(): Boolean {
         val finished = status == SessionStatus.FINISHED
         val active = activeActivity
-        return id.isNotBlank() && revision >= 0 && catalogVersion == scenario.version &&
+        return (
+            wageIndexation == null || wageIndexation.isValid() &&
+                market != null && wageIndexation.period == market.weeksApplied / 2
+            ) && (
+            market == null || market.isValid() && market.anchorDay <= clock.day &&
+                market.weeksApplied == (clock.day - market.anchorDay) / 7
+            ) && redeemedPromos.all { it.matches(Regex("[A-Za-z0-9_-]{1,80}")) } && (
+            lastPuzzleResult == null || lastPuzzleResult.let {
+                it.activityId.isNotBlank() && it.score in 0..1_000_000 &&
+                    it.mood in 0..12 && it.energy in 0..4
+            }
+            ) && workRecords.isValid() && bank.isValid() &&
+            bank.debtMinor <= Long.MAX_VALUE - player.rentDebtMinor &&
+            bank.balanceMinor <= Long.MAX_VALUE - player.moneyMinor &&
+            customization.isValid() && customization.cars.keys.all { id ->
+                vehicles.garage.any { it.definition.id == id }
+            } && expansion.isValid() && id.isNotBlank() && revision >= 0 &&
+            catalogVersion == scenario.version &&
             scenario.isValid() && player.isValid() && dailyRentMinor >= 0 && workMillis >= 0 &&
             clock.gameMillis >= workMillis && clock.fractionalRemainder in 0..3 &&
             lastRentDay == clock.day &&

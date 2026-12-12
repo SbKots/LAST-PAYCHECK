@@ -31,7 +31,11 @@ class AndroidMotionSensorSource(context: Context) : MotionSensorSource {
         var lastTimestamp = -1L
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                if (event.values.size < 3 || event.timestamp - lastTimestamp < 100_000_000) return
+                if (event.values.size < 3 ||
+                    lastTimestamp >= 0 && event.timestamp - lastTimestamp < 40_000_000
+                ) {
+                    return
+                }
                 lastTimestamp = event.timestamp
                 @Suppress("DEPRECATION")
                 val rotation = (windows?.defaultDisplay?.rotation ?: 0) * 90

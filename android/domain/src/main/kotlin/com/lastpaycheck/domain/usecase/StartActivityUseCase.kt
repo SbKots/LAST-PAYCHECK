@@ -11,6 +11,10 @@ import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.map
 import com.lastpaycheck.domain.repository.CatalogRepository
 
+/**
+ * Starts one food, course, rest or sleep request through the coordinator. Food/course identifiers
+ * resolve against the session catalog; costs and inventory consumption are committed with the receipt.
+ */
 class StartActivityUseCase(
     private val catalog: CatalogRepository,
     private val coordinator: GameSessionCoordinator

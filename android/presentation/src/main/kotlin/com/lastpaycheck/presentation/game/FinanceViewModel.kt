@@ -12,6 +12,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/**
+ * Loads revision-consistent financial summaries for a session. Observing or reopening a result is
+ * read-only and must not settle shifts, pay prizes or apply rent again.
+ */
 @HiltViewModel
 class FinanceViewModel @Inject constructor(
     private val overview: GetFinancialOverviewUseCase

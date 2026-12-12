@@ -6,12 +6,12 @@
     <string name="finance_preserved">Сохранение игры осталось на месте. Попробуй загрузить финансовый журнал ещё раз.</string>
     <string name="sorting_title">Сопоставь маркировку</string>
     <string name="sorting_intro">Посмотри на коробку. Выбери внизу зону с такой же буквой и символом, затем размести коробку. Неверная зона считается ошибкой.</string>
-    <string name="sorting_round">24 коробки · около 1–1½ минуты · максимум 90 секунд. Новая коробка подъезжает каждые 2½ секунды.</string>
+    <string name="sorting_round">90 реальных секунд. Распредели как можно больше коробок: нажатие категории сразу отправляет груз.</string>
     <string name="sorting_box">%1$s</string>
     <string name="sorting_food">A ■ Продукты</string>
     <string name="sorting_fragile">B ◆ Хрупкое</string>
     <string name="sorting_general">C ● Обычное</string>
-    <string name="sorting_choose">Выбери соответствующую зону внизу ↓</string>
+    <string name="sorting_choose">Сразу нажми нужную категорию — таймер продолжает идти ↓</string>
     <string name="sorting_transit">Следующая коробка подъезжает…</string>
     <string name="sorting_correct">Верно! %1$s → соответствующая зона.</string>
     <string name="sorting_wrong">Для коробки %1$s нужна зона с такой же меткой. Выбрана %2$s.</string>
@@ -35,4 +35,10 @@
     <string name="race_token_result">Подобрано %1$d · серия на финише %2$d</string>
     <string name="race_controls_short">Объезжай оранжевые барьеры, собирай золотые жетоны. Тормоз действует до нажатия «Газ».</string>
     <string name="vehicle_processing">Завершается предыдущее действие…</string>
+
+    <string name="polish_try_on">Примерить</string>
+    <string name="polish_career">Карьера · Логистика</string>
+    <string name="polish_level">Уровень %1$d</string>
+    <string name="polish_actual_transactions">Операции этой игры по категориям</string>
+    <string name="polish_actual_transactions_hint">Фактические суммы из финансового журнала твоего сохранения.</string>
 </resources>

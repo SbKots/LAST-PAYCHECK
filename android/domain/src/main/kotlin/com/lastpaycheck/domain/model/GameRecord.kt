@@ -1,6 +1,13 @@
 package com.lastpaycheck.domain.model
 
 enum class TransactionCategory {
+    LOAN_RECEIVED,
+    LOAN_PRINCIPAL,
+    LOAN_INTEREST,
+    REWARD,
+    FURNITURE,
+    COSMETIC,
+    CAR_STYLE,
     PURCHASE,
     COURSE,
     WAGE,
@@ -8,6 +15,7 @@ enum class TransactionCategory {
     DEBT_PAYMENT,
     EVENT,
     CAR_PURCHASE,
+    CAR_SALE,
     CAR_UPGRADE,
     CAR_REPAIR,
     RACE_ENTRY,
@@ -84,7 +92,8 @@ data class GameSettings(
     val theme: ThemePreference = ThemePreference.SYSTEM,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val calibrationRotation: Int? = null,
-    val cameraPermissionRequested: Boolean = false
+    val cameraPermissionRequested: Boolean = false,
+    val raceTilt: Boolean = false
 )
 
 data class OperationKey(val sessionId: String, val id: String)
@@ -109,7 +118,8 @@ data class OperationReceipt(
 data class GameTransition(
     val session: GameSession,
     val transactions: List<FinancialTransaction> = emptyList(),
-    val effect: GameEffect = GameEffect.Applied
+    val effect: GameEffect = GameEffect.Applied,
+    val promoCampaignId: String? = null
 )
 
 data class CommittedOperation(val session: GameSession, val receipt: OperationReceipt)

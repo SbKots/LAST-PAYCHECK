@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="style_front_original">Factory front bumper</string>
+    <string name="style_rear_original">Factory rear bumper</string>
+    <string name="style_wheels_original">Factory wheels</string>
+    <string name="style_spoiler_none">No spoiler</string>
+</resources>

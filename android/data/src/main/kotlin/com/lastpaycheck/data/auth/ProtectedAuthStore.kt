@@ -17,6 +17,10 @@ internal interface AuthStore {
     fun clear()
 }
 
+/**
+ * Stores an encrypted Auth payload in noBackupFilesDir using AES-GCM and an Android Keystore key.
+ * AtomicFile protects replacement writes; decryption errors are surfaced to the repository, not logged.
+ */
 internal class ProtectedAuthStore(context: Context) : AuthStore {
     private val file = AtomicFile(File(context.noBackupFilesDir, "account-session"))
 

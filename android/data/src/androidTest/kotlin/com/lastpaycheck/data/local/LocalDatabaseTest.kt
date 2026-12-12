@@ -5,14 +5,18 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lastpaycheck.data.catalog.CachedManifest
 import com.lastpaycheck.data.catalog.DemoVehicleCatalogRepository
+import com.lastpaycheck.data.catalog.TrainingGameCatalogRepository
 import com.lastpaycheck.data.remote.dto.CatalogManifestDto
 import com.lastpaycheck.data.remote.dto.SourceMetadataDto
 import com.lastpaycheck.domain.engine.GameEngine
 import com.lastpaycheck.domain.engine.GameSessionCoordinator
+import com.lastpaycheck.domain.model.BankAction
 import com.lastpaycheck.domain.model.CatalogSource
 import com.lastpaycheck.domain.model.Course
+import com.lastpaycheck.domain.model.CustomizationAction
 import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.EconomicScenario
+import com.lastpaycheck.domain.model.ExpansionAction
 import com.lastpaycheck.domain.model.FinancialTransaction
 import com.lastpaycheck.domain.model.GameCatalog
 import com.lastpaycheck.domain.model.GameError
@@ -25,17 +29,22 @@ import com.lastpaycheck.domain.model.Product
 import com.lastpaycheck.domain.model.RaceOutcome
 import com.lastpaycheck.domain.model.TransactionCategory
 import com.lastpaycheck.domain.model.VehicleUpgrade
+import com.lastpaycheck.domain.model.WorkShift
 import com.lastpaycheck.domain.repository.CatalogRepository
 import com.lastpaycheck.domain.repository.CheckpointChoice
 import com.lastpaycheck.domain.usecase.AbandonRaceUseCase
+import com.lastpaycheck.domain.usecase.BankUseCase
 import com.lastpaycheck.domain.usecase.BuyProductUseCase
 import com.lastpaycheck.domain.usecase.BuyVehicleUseCase
 import com.lastpaycheck.domain.usecase.ContinueGameUseCase
+import com.lastpaycheck.domain.usecase.ExpansionUseCase
 import com.lastpaycheck.domain.usecase.GetVehicleCatalogUseCase
+import com.lastpaycheck.domain.usecase.PlaceBoxUseCase
 import com.lastpaycheck.domain.usecase.RenameCharacterUseCase
 import com.lastpaycheck.domain.usecase.SaveProgressUseCase
 import com.lastpaycheck.domain.usecase.StartNewGameUseCase
 import com.lastpaycheck.domain.usecase.StartRaceUseCase
+import com.lastpaycheck.domain.usecase.StartShiftUseCase
 import com.lastpaycheck.domain.usecase.UpgradeVehicleUseCase
 import java.math.BigDecimal
 import java.time.Instant
@@ -50,6 +59,161 @@ import org.junit.Rule
 import org.junit.Test
 
 class LocalDatabaseTest {
+    @Test fun bankLoanTransferAndActiveWorkSurviveRoomReopenAndReceiptReplay() = runBlocking {
+        withDatabase { db ->
+            val repository = RoomGameSessionRepository(db)
+            val coordinator = GameSessionCoordinator(GameEngine(), repository) { 0L }
+            val catalog = TrainingGameCatalogRepository()
+            val game = StartNewGameUseCase(catalog, coordinator)(
+                "bank-room",
+                "training-rus",
+                catalog.getVersion()
+            ).value()
+            val bank = BankUseCase(coordinator)
+            bank(OperationKey(game.id, "open"), BankAction.Open).value()
+            bank(OperationKey(game.id, "deposit"), BankAction.Deposit(1000)).value()
+            bank(OperationKey(game.id, "loan"), BankAction.Borrow(10_000, 4, 150)).value()
+            StartShiftUseCase(catalog, coordinator)(
+                OperationKey(game.id, "shift"),
+                "warehouse-helper"
+            ).value()
+            val shift = coordinator.session.value!!.activeActivity as WorkShift
+            PlaceBoxUseCase(coordinator)(
+                OperationKey(game.id, "box"),
+                shift.selectedBox.id,
+                shift.selectedBox.category
+            ).value()
+        }
+        withDatabase { db ->
+            val repository = RoomGameSessionRepository(db)
+            val coordinator = GameSessionCoordinator(GameEngine(), repository) { 0L }
+            val saved = ContinueGameUseCase(coordinator)().value()
+            assertEquals(4000L, saved.player.moneyMinor)
+            assertEquals(11_000L, saved.bank.balanceMinor)
+            assertEquals(1, saved.bank.loans.size)
+            assertEquals(
+                listOf(8L, 15L, 22L, 29L),
+                saved.bank.loans.single().payments.map { it.dueDay }
+            )
+            assertEquals(1, (saved.activeActivity as WorkShift).work.streak)
+            BankUseCase(coordinator)(
+                OperationKey(saved.id, "loan"),
+                BankAction.Borrow(10_000, 4, 150)
+            ).value()
+            val replayed = repository.load(CheckpointChoice.LATEST).value()
+            assertEquals(saved.bank, replayed.bank)
+            assertEquals(
+                1,
+                repository.readTransactions(replayed.identity).value()
+                    .count { it.category == TransactionCategory.LOAN_RECEIVED }
+            )
+        }
+    }
+
+    @Test
+    fun furnitureAndAppearanceSurviveRoomReopenWithoutDuplicatePayment() = runBlocking {
+        withDatabase { db ->
+            val repository = RoomGameSessionRepository(db)
+            val coordinator = GameSessionCoordinator(GameEngine(), repository) { 0L }
+            val initial = StartNewGameUseCase(FixtureCatalog(), coordinator)(
+                "style-reopen",
+                "scenario",
+                "training-1"
+            ).value()
+            repository.checkpoint(
+                initial.identity,
+                initial.copy(player = initial.player.copy(moneyMinor = 100_000))
+            ).value()
+            ContinueGameUseCase(coordinator)().value()
+            val useCase = ExpansionUseCase(coordinator)
+            useCase(
+                OperationKey(initial.id, "bed"),
+                ExpansionAction.Customize(
+                    CustomizationAction.Buy("bed_comfort")
+                )
+            ).value()
+            useCase(
+                OperationKey(initial.id, "place"),
+                ExpansionAction.Customize(
+                    CustomizationAction.Equip("bed_comfort", 2)
+                )
+            ).value()
+            useCase(
+                OperationKey(initial.id, "hair"),
+                ExpansionAction.Customize(
+                    CustomizationAction.Buy("hair_long")
+                )
+            ).value()
+            useCase(
+                OperationKey(initial.id, "wear"),
+                ExpansionAction.Customize(
+                    CustomizationAction.Equip("hair_long")
+                )
+            ).value()
+        }
+        withDatabase { db ->
+            val repository = RoomGameSessionRepository(db)
+            val coordinator = GameSessionCoordinator(GameEngine(), repository) { 0L }
+            val loaded = ContinueGameUseCase(coordinator)().value()
+            assertEquals("bed_comfort", loaded.customization.layout[2])
+            assertEquals("hair_long", loaded.customization.character["HAIR"])
+            assertEquals(94_000L, loaded.player.moneyMinor)
+            ExpansionUseCase(coordinator)(
+                OperationKey(loaded.id, "bed"),
+                ExpansionAction.Customize(CustomizationAction.Buy("bed_comfort"))
+            ).value()
+            val saved = repository.load(CheckpointChoice.LATEST).value()
+            assertEquals(94_000L, saved.player.moneyMinor)
+            assertEquals(1, repository.readTransactions(saved.identity).value().size)
+        }
+    }
+
+    @Test
+    fun economyUpgradeRetainsJournalAndReceiptsAcrossReopen() = runBlocking {
+        withDatabase { db ->
+            val repository = RoomGameSessionRepository(db)
+            val coordinator = GameSessionCoordinator(GameEngine(), repository) { 0L }
+            val session = StartNewGameUseCase(TrainingGameCatalogRepository(), coordinator)(
+                "economy-migration",
+                "training-rus",
+                "training-1"
+            ).value()
+            val key = OperationKey(session.id, "legacy-purchase")
+            val record = FinancialTransaction(
+                "purchase",
+                key.id,
+                session.id,
+                0,
+                TransactionCategory.PURCHASE,
+                -100
+            )
+            repository.commit(
+                session.identity,
+                key,
+                GameTransition(
+                    session.copy(player = session.player.copy(moneyMinor = 99_900)),
+                    listOf(record)
+                )
+            ).value()
+        }
+        withDatabase { db ->
+            val repository = RoomGameSessionRepository(db)
+            val coordinator = GameSessionCoordinator(GameEngine(), repository) { 0L }
+            val upgraded = ContinueGameUseCase(coordinator)().value()
+            assertEquals("training-3", upgraded.catalogVersion)
+            assertEquals(99_900L, upgraded.player.moneyMinor)
+            assertEquals(1, repository.readTransactions(upgraded.identity).value().size)
+            assertNotEquals(
+                null,
+                repository.findReceipt(
+                    OperationKey(upgraded.id, "legacy-purchase")
+                ).value()
+            )
+            val revision = upgraded.revision
+            assertEquals(revision, ContinueGameUseCase(coordinator)().value().revision)
+        }
+    }
+
     @Test
     fun vehicleOwnershipUpgradesAndRacePersistAcrossDatabaseReopen() = runBlocking {
         withDatabase { db ->
@@ -64,7 +228,7 @@ class LocalDatabaseTest {
             org.junit.Assert.assertFalse(payload.contains("\"vehicles\""))
             repository.checkpoint(
                 original.identity,
-                original.copy(player = original.player.copy(moneyMinor = 100_000))
+                original.copy(player = original.player.copy(moneyMinor = 300_000))
             ).value()
             ContinueGameUseCase(coordinator)().value()
             val catalog = GetVehicleCatalogUseCase(
@@ -101,7 +265,7 @@ class LocalDatabaseTest {
                 RaceOutcome.ABANDONED,
                 saved.vehicles.history.single().outcome
             )
-            assertEquals(93_400L, saved.player.moneyMinor)
+            assertEquals(135_000L, saved.player.moneyMinor)
             assertEquals(2, repository.readTransactions(saved.identity).value().size)
         }
     }

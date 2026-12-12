@@ -45,7 +45,8 @@ data class EconomicScenario(
     val country: String,
     val year: Int,
     val annualInflationPercent: BigDecimal,
-    val source: CatalogSource
+    val source: CatalogSource,
+    val inflationSource: String = "training-fallback"
 ) {
     internal fun isValid() = id.isNotBlank() && version.isNotBlank() &&
         country.length == 3 && country.all { it in 'A'..'Z' } && year > 0 &&

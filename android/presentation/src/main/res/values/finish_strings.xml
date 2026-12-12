@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="style_wall_beige">Light beige</string>
+    <string name="style_wall_blue_gray">Blue gray</string>
+    <string name="style_wall_mint">Mint</string>
+    <string name="style_wall_warm_gray">Warm gray</string>
+    <string name="style_wall_dark_green">Dark green</string>
+    <string name="style_wall_graphite">Graphite</string>
+    <string name="style_floor_light_wood">Light wood</string>
+    <string name="style_floor_dark_wood">Dark wood</string>
+    <string name="style_floor_gray_laminate">Gray laminate</string>
+    <string name="style_floor_light_tile">Light tile</string>
+    <string name="style_floor_dark_tile">Dark tile</string>
+    <string name="style_wall_category">Renovation · Walls</string>
+    <string name="style_floor_category">Renovation · Floor</string>
+</resources>

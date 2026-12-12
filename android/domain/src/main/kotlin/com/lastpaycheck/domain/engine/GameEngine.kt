@@ -4,6 +4,7 @@ import com.lastpaycheck.domain.model.Activity
 import com.lastpaycheck.domain.model.ActivityRequest
 import com.lastpaycheck.domain.model.BoxCategory
 import com.lastpaycheck.domain.model.DomainResult
+import com.lastpaycheck.domain.model.ExpansionAction
 import com.lastpaycheck.domain.model.FinancialTransaction
 import com.lastpaycheck.domain.model.FinishReason
 import com.lastpaycheck.domain.model.GAME_DAY_MILLIS
@@ -17,14 +18,24 @@ import com.lastpaycheck.domain.model.OperationKey
 import com.lastpaycheck.domain.model.SessionStatus
 import com.lastpaycheck.domain.model.TimedActivity
 import com.lastpaycheck.domain.model.TransactionCategory
+import com.lastpaycheck.domain.model.WageIndexation
 import com.lastpaycheck.domain.model.WarehouseBox
 import com.lastpaycheck.domain.model.WorkShift
 import com.lastpaycheck.domain.model.checkedArithmetic
+import com.lastpaycheck.domain.model.courseExperienceRate
+import com.lastpaycheck.domain.model.currentWageIndexation
 import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.flatMap
+import com.lastpaycheck.domain.model.map
+import com.lastpaycheck.domain.model.marketPrice
+import com.lastpaycheck.domain.model.sleepBonusPercent
 import com.lastpaycheck.domain.repository.RandomSource
 import com.lastpaycheck.domain.usecase.GetCourseAvailabilityUseCase
 
+/**
+ * Pure transition calculator. It validates commands and returns a snapshot, effects and ledger entries
+ * without performing I/O. Checked arithmetic reports LimitExceeded rather than wrapping money values.
+ */
 class GameEngine(
     private val random: RandomSource = SeededRandomSource,
     private val events: EventPolicy = NoEventsPolicy
@@ -34,35 +45,66 @@ class GameEngine(
     private val needs = NeedsPolicy()
     private val rent = RentPolicy(prices)
     private val vehicles = VehicleRules()
+    private val work = WorkRules(random)
 
     internal fun handle(
         session: GameSession,
         key: OperationKey,
         command: GameCommand
-    ): DomainResult<GameTransition> = checkedArithmetic {
-        if (session.status == SessionStatus.FINISHED) return failure(GameError.GameFinished)
-        if (session.clock.isPaused) return failure(GameError.Paused)
-        val ledger = Ledger(key)
-        if (session.vehicles.race != null && command !is GameCommand.Vehicle) {
-            return failure(GameError.Busy)
-        }
-        when (command) {
-            is GameCommand.Vehicle -> vehicles.handle(session, key, command, ledger)
-            is GameCommand.Buy -> buy(session, command, ledger)
-            is GameCommand.SelectJob -> selectJob(session, command.jobId, command.catalog.jobs)
-            is GameCommand.StartShift -> startShift(
-                session,
-                key.id,
-                command.jobId,
-                command.catalog.jobs
-            )
-            is GameCommand.MoveBox -> moveBox(session, command.direction)
-            is GameCommand.PlaceBox -> placeBox(session, command, ledger)
-            GameCommand.FinishShift -> withShift(session) { shift ->
-                DomainResult.Success(finishShift(session, shift, ledger))
+    ): DomainResult<GameTransition> = if (
+        command is GameCommand.Expansion && command.action is ExpansionAction.PuzzleFinish
+    ) {
+        finishPuzzle(session, key, command.action.activityId)
+    } else {
+        checkedArithmetic {
+            if (session.status == SessionStatus.FINISHED) return failure(GameError.GameFinished)
+            if (session.clock.isPaused) return failure(GameError.Paused)
+            val ledger = Ledger(key)
+            if (session.vehicles.race != null && command !is GameCommand.Vehicle) {
+                return failure(GameError.Busy)
             }
-            is GameCommand.StartActivity -> startActivity(session, key.id, command, ledger)
-        }
+            when (command) {
+                is GameCommand.RedeemPromo -> {
+                    val promo = command.campaign
+                    if (promo.id in session.redeemedPromos) {
+                        return failure(
+                            GameError.InvalidInput("promo:ALREADY_USED")
+                        )
+                    }
+                    if (session.activeActivity != null) return failure(GameError.Busy)
+                    val money = Math.addExact(session.player.moneyMinor, promo.amountMinor)
+                    ledger.record(session, TransactionCategory.REWARD, promo.amountMinor)
+                    DomainResult.Success(
+                        GameTransition(
+                            session.copy(
+                                player = session.player.copy(moneyMinor = money),
+                                redeemedPromos = session.redeemedPromos + promo.id
+                            ),
+                            ledger.transactions,
+                            promoCampaignId = promo.id
+                        )
+                    )
+                }
+                is GameCommand.Work -> work.interact(session, command.shiftId, command.action)
+                is GameCommand.Bank -> BankRules.handle(session, key, command.action, ledger)
+                is GameCommand.Expansion -> ExpansionRules.handle(session, command.action, ledger)
+                is GameCommand.Vehicle -> vehicles.handle(session, key, command, ledger)
+                is GameCommand.Buy -> buy(session, command, ledger)
+                is GameCommand.SelectJob -> selectJob(session, command.jobId, command.catalog.jobs)
+                is GameCommand.StartShift -> startShift(
+                    session,
+                    key.id,
+                    command.jobId,
+                    command.catalog.jobs
+                )
+                is GameCommand.MoveBox -> moveBox(session, command.direction)
+                is GameCommand.PlaceBox -> placeBox(session, command, ledger)
+                GameCommand.FinishShift -> withShift(session) { shift ->
+                    DomainResult.Success(finishShift(session, shift, ledger))
+                }
+                is GameCommand.StartActivity -> startActivity(session, key.id, command, ledger)
+            }
+        }.map { ExpansionRules.track(session, it) }
     }
 
     internal fun advance(
@@ -103,7 +145,13 @@ class GameEngine(
             } else {
                 0
             }
-            val advanced = needs.advance(current.player.needs, active, chunk, eventLoad)
+            val advanced = needs.advance(
+                current.player.needs,
+                active,
+                chunk,
+                eventLoad,
+                current.sleepBonusPercent()
+            )
             val elapsed = advanced.elapsedGameMillis
             current = current.copy(
                 clock = current.clock.copy(
@@ -117,6 +165,13 @@ class GameEngine(
                     current.workMillis
                 }
             ).finishIfDead()
+            val market = current.market?.at(current.clock.day)
+            current = current.copy(
+                market = market,
+                wageIndexation = market?.let {
+                    (current.wageIndexation ?: WageIndexation()).at(it)
+                }
+            )
             budget -= elapsed * unitCost
 
             if (current.clock.day > current.lastRentDay) {
@@ -130,6 +185,7 @@ class GameEngine(
                     }
                 }
             }
+            current = work.advance(BankRules.advance(current, ledger))
             val ending = current.activeActivity
             if (ending?.remainingGameMillis == 0L) {
                 val completed = completeActivity(current, ending, ledger)
@@ -153,7 +209,7 @@ class GameEngine(
                 effect
             )
         )
-    }
+    }.map { ExpansionRules.track(session, it) }
 
     private fun buy(
         session: GameSession,
@@ -163,11 +219,7 @@ class GameEngine(
         if (session.activeActivity != null) return failure(GameError.Busy)
         val product = command.catalog.products.find { it.id == command.productId }
             ?: return failure(GameError.NotFound(command.productId))
-        val price = prices.price(
-            product.basePriceMinor,
-            session.scenario,
-            session.clock.day - 1
-        )
+        val price = session.marketPrice(product.basePriceMinor, legacyCategory = true)
         if (price != command.quotedUnitPriceMinor) return failure(GameError.PriceChanged(price))
         val cost = Math.multiplyExact(price, command.quantity.toLong())
         return debit(session, cost).mapSession { next ->
@@ -201,17 +253,25 @@ class GameEngine(
         if (session.player.needs.energyUnits == 0L) return failure(GameError.InsufficientEnergy)
         return availableJob(session, jobId, jobs).flatMap { job ->
             val (box, state) = nextBox(session.randomState, shiftId, 0)
+            val initial =
+                WorkShift(
+                    shiftId,
+                    job,
+                    box,
+                    targetBoxes = minOf(24, job.plan),
+                    compact = true,
+                    wageFactor = session.currentWageIndexation().factor
+                )
+            val (shift, nextState) = if (job.id.startsWith("warehouse-")) {
+                work.initialize(initial, state, session.clock.gameMillis)
+            } else {
+                initial to state
+            }
             transition(
                 session.copy(
                     player = session.player.copy(selectedJobId = job.id),
-                    activeActivity = WorkShift(
-                        shiftId,
-                        job,
-                        box,
-                        targetBoxes = minOf(24, job.plan),
-                        compact = true
-                    ),
-                    randomState = state
+                    activeActivity = shift,
+                    randomState = nextState
                 )
             )
         }
@@ -247,6 +307,12 @@ class GameEngine(
             if (shift.compact && session.clock.gameMillis < shift.boxReadyAtGameMillis) {
                 return@withShift failure(GameError.Busy)
             }
+            if (shift.work.version == 2) {
+                return@withShift work.placeScenario(session, shift, command.zone)
+            }
+            if (shift.work.version > 0) {
+                return@withShift DomainResult.Success(work.place(session, shift, command.zone))
+            }
             val correct = shift.selectedBox.category == command.zone
             val processed = shift.processedBoxIds + command.boxId
             val (box, state) = nextBox(session.randomState, shift.id, processed.size)
@@ -257,7 +323,7 @@ class GameEngine(
                 processedBoxIds = processed,
                 boxPosition = 0.0,
                 boxReadyAtGameMillis = if (shift.compact) {
-                    session.clock.gameMillis + shift.job.durationHours * GAME_HOUR_MILLIS / 36
+                    session.clock.gameMillis + shift.job.durationHours * GAME_HOUR_MILLIS / 45
                 } else {
                     0
                 }
@@ -285,14 +351,61 @@ class GameEngine(
         shift: WorkShift,
         ledger: Ledger
     ): GameTransition {
-        val (player, result) = wages.settle(shift, session.player)
+        val (basePlayer, baseResult) = wages.settle(shift, session.player)
+        val extra = if ("veteran" in session.expansion.achievements) {
+            baseResult.wageMinor / 10
+        } else {
+            0
+        }
+        val debt = minOf(extra, basePlayer.rentDebtMinor)
+        val player = basePlayer.copy(
+            moneyMinor = Math.addExact(basePlayer.moneyMinor, extra - debt),
+            rentDebtMinor = basePlayer.rentDebtMinor - debt
+        )
+        val result = baseResult.copy(
+            wageMinor = Math.addExact(baseResult.wageMinor, extra),
+            debtPaidMinor = baseResult.debtPaidMinor + debt
+        )
         ledger.record(session, TransactionCategory.WAGE, result.wageMinor)
         ledger.record(session, TransactionCategory.DEBT_PAYMENT, -result.debtPaidMinor)
         return GameTransition(
-            session.copy(player = player, activeActivity = null, lastShiftResult = result),
+            session.copy(
+                player = player,
+                activeActivity = null,
+                lastShiftResult = result,
+                workRecords = session.workRecords.let { records ->
+                    if (shift.work.version > 0 && shift.remainingGameMillis > 0) {
+                        records
+                    } else {
+                        records.copy(
+                            shifts = Math.addExact(records.shifts, 1),
+                            mostCorrect = maxOf(records.mostCorrect, shift.correct),
+                            highestWageMinor = maxOf(records.highestWageMinor, result.wageMinor),
+                            bestStreak = maxOf(records.bestStreak, shift.work.peakStreak),
+                            fewestErrors = minOf(
+                                records.fewestErrors ?: Int.MAX_VALUE,
+                                shift.errors
+                            )
+                        )
+                    }
+                }
+            ),
             ledger.transactions,
             GameEffect.ShiftFinished(result)
         )
+    }
+
+    private fun finishPuzzle(
+        session: GameSession,
+        key: OperationKey,
+        activityId: String
+    ): DomainResult<GameTransition> {
+        if (session.status == SessionStatus.FINISHED) return failure(GameError.GameFinished)
+        if (session.clock.isPaused) return failure(GameError.Paused)
+        val puzzle = (session.activeActivity as? TimedActivity.Puzzle)
+            ?.takeIf { it.id == activityId }
+            ?: return failure(GameError.InvalidInput("puzzleActivity"))
+        return advance(session, key, (puzzle.remainingGameMillis + 143) / 144)
     }
 
     private fun startActivity(
@@ -306,6 +419,18 @@ class GameEngine(
             ActivityRequest.Sleep -> transition(
                 session.copy(activeActivity = TimedActivity.Sleep(activityId))
             )
+            ActivityRequest.Puzzle -> {
+                val board = com.lastpaycheck.domain.usecase.MatchThreeGame.generate(
+                    session.randomState
+                )
+                transition(
+                    session.copy(
+                        activeActivity = TimedActivity.Puzzle(activityId, board),
+                        randomState = board.seed,
+                        lastPuzzleResult = null
+                    )
+                )
+            }
             ActivityRequest.Rest -> transition(
                 session.copy(activeActivity = TimedActivity.Rest(activityId))
             )
@@ -324,8 +449,12 @@ class GameEngine(
                     ?: return failure(GameError.NotFound(request.courseId))
                 GetCourseAvailabilityUseCase()(session, course)
                     ?.let { return failure(it) }
-                debit(session, course.priceMinor).mapSession { next ->
-                    ledger.record(next, TransactionCategory.COURSE, -course.priceMinor)
+                debit(session, session.marketPrice(course.priceMinor)).mapSession { next ->
+                    ledger.record(
+                        next,
+                        TransactionCategory.COURSE,
+                        -session.marketPrice(course.priceMinor)
+                    )
                     GameTransition(
                         next.copy(activeActivity = TimedActivity.Course(activityId, course)),
                         ledger.transactions
@@ -343,6 +472,28 @@ class GameEngine(
         if (activity is WorkShift) return finishShift(session, activity, ledger)
         var next = session.copy(activeActivity = null)
         when (activity) {
+            is TimedActivity.Puzzle -> {
+                val reward = com.lastpaycheck.domain.usecase.MatchThreeGame.reward(
+                    activity.board.score
+                )
+                val old = next.player.needs
+                val updated = old.copy(
+                    moodUnits = (old.moodUnits + reward.mood * GAME_HOUR_MILLIS).coerceAtMost(
+                        100 * GAME_HOUR_MILLIS
+                    ),
+                    energyUnits = (old.energyUnits + reward.energy * GAME_HOUR_MILLIS).coerceAtMost(
+                        100 * GAME_HOUR_MILLIS
+                    )
+                )
+                next = next.copy(
+                    player = next.player.copy(needs = updated),
+                    lastPuzzleResult = com.lastpaycheck.domain.model.PuzzleResult(
+                        activity.id, activity.board.score,
+                        ((updated.moodUnits - old.moodUnits) / GAME_HOUR_MILLIS).toInt(),
+                        ((updated.energyUnits - old.energyUnits) / GAME_HOUR_MILLIS).toInt()
+                    )
+                )
+            }
             is TimedActivity.Food -> {
                 val player = next.player
                 next = next.copy(
@@ -354,11 +505,14 @@ class GameEngine(
             }
             is TimedActivity.Course -> {
                 val player = next.player
+                val rate = session.courseExperienceRate()
                 next = next.copy(
                     player = player.copy(
                         experience = Math.addExact(
                             player.experience,
-                            activity.course.experienceGain
+                            Math.toIntExact(
+                                activity.course.experienceGain * rate / 100
+                            )
                         )
                     )
                 )
@@ -413,6 +567,7 @@ class GameEngine(
         is TimedActivity.Food -> copy(remainingGameMillis = millis)
         is TimedActivity.Sleep -> copy(remainingGameMillis = millis)
         is TimedActivity.Rest -> copy(remainingGameMillis = millis)
+        is TimedActivity.Puzzle -> copy(remainingGameMillis = millis)
         is TimedActivity.Course -> copy(remainingGameMillis = millis)
     }
 

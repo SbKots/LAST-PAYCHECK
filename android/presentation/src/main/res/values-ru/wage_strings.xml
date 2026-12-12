@@ -1,0 +1,8 @@
+<resources>
+    <string name="wage_base_current">Базовая ставка: %1$s · текущая: %2$s</string>
+    <string name="wage_review">Коэффициент зарплаты ×%1$s · последнее повышение: %2$s · следующий через %3$d игровых дн.</string>
+    <string name="wage_explanation">Пересмотр раз в две игровые недели компенсирует 70% накопленного роста цен. Опыт и профессиональные бонусы учитываются отдельно. Смена сохраняет начальный коэффициент; дефляция не снижает оплату.</string>
+    <string name="wage_last_raise">игровой день %1$d</string>
+    <string name="wage_not_raised">ещё не было</string>
+    <string name="wage_details">Как растёт зарплата</string>
+</resources>

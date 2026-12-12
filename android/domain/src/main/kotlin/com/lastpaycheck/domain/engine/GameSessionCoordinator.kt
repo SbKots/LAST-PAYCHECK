@@ -7,6 +7,7 @@ import com.lastpaycheck.domain.model.GameTransition
 import com.lastpaycheck.domain.model.OperationKey
 import com.lastpaycheck.domain.model.OperationReceipt
 import com.lastpaycheck.domain.model.PauseReason
+import com.lastpaycheck.domain.model.ProgressionEconomy
 import com.lastpaycheck.domain.model.SessionStatus
 import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.flatMap
@@ -22,6 +23,11 @@ import kotlinx.coroutines.sync.withLock
 private const val CHECKPOINT_INTERVAL_MILLIS = 10_000L
 private const val CLOCK_OPERATION_PREFIX = "@clock:"
 
+/**
+ * Serializes commands, clock advancement and checkpoints with a mutex. Operation keys are durable
+ * idempotency identifiers: retries must reuse the same key. Publishes confirmed writes; storage failures
+ * restore the last confirmed state and pause the clock. Requires a monotonic millisecond time source.
+ */
 class GameSessionCoordinator(
     private val engine: GameEngine,
     private val repository: GameSessionRepository,
@@ -63,12 +69,53 @@ class GameSessionCoordinator(
             loaded.flatMap { snapshot ->
                 if (!snapshot.isValid()) return@flatMap invalidSnapshot()
                 if (choice == CheckpointChoice.PREVIOUS) {
-                    repository.restorePrevious(snapshot.identity).flatMap(::open)
+                    repository.restorePrevious(snapshot.identity).flatMap { upgradeAndOpen(it) }
                 } else {
-                    open(snapshot)
+                    upgradeAndOpen(snapshot)
                 }
             }
         }
+
+    private suspend fun upgradeAndOpen(snapshot: GameSession): DomainResult<GameSession> {
+        var upgraded = com.lastpaycheck.domain.model.WorkBankEconomy.upgrade(
+            ProgressionEconomy.upgrade(snapshot)
+        )
+        if (upgraded.scenario.id == "training-rus" &&
+            upgraded.scenario.source == com.lastpaycheck.domain.model.CatalogSource.TRAINING &&
+            upgraded.expansion.metrics["history-restored"] != 1L
+        ) {
+            when (val journal = repository.readTransactions(snapshot.identity)) {
+                is DomainResult.Success -> {
+                    upgraded = ExpansionRules.restore(upgraded, journal.value)
+                }
+                is DomainResult.Failure -> return journal
+            }
+        }
+        if (upgraded.market == null && upgraded.scenario.id == "training-rus") {
+            upgraded = upgraded.copy(
+                market = com.lastpaycheck.domain.model.MarketState.pin(upgraded)
+            )
+        }
+        upgraded.market?.let { market ->
+            upgraded = upgraded.copy(
+                wageIndexation = (
+                    upgraded.wageIndexation
+                        ?: com.lastpaycheck.domain.model.WageIndexation()
+                    ).at(market)
+            )
+        }
+        upgraded = ExpansionRules.reconcile(upgraded)
+        if (upgraded == snapshot) return open(snapshot)
+        return repository.checkpoint(snapshot.identity, upgraded).flatMap { saved ->
+            if (saved != upgraded.copy(revision = saved.revision) ||
+                saved.revision <= snapshot.revision
+            ) {
+                invalidSnapshot()
+            } else {
+                open(saved)
+            }
+        }
+    }
 
     internal suspend fun submit(
         key: OperationKey,
@@ -180,6 +227,7 @@ class GameSessionCoordinator(
             timeMark = now
             val next = transition.session
             val durableEffect = transition.transactions.isNotEmpty() ||
+                snapshot.bank != next.bank ||
                 snapshot.activeActivity?.id != next.activeActivity?.id ||
                 snapshot.lastRentDay != next.lastRentDay || snapshot.status != next.status ||
                 (snapshot.vehicles.race != null && next.vehicles.race == null)

@@ -24,6 +24,12 @@ kotlin {
     jvmToolchain(17)
 }
 
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree("src/main/res") { include("values/*.xml", "values-ru/*.xml") })
+        .withPropertyName("localizationContractXml")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(project(":domain"))
 

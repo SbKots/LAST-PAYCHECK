@@ -31,11 +31,34 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object CatalogModule {
     @Provides
+    fun qrDecoder(): com.lastpaycheck.domain.repository.QrImageDecoder =
+        com.lastpaycheck.data.promo.AndroidQrImageDecoder()
+
+    @Provides
+    fun promos(local: LocalPersistence): com.lastpaycheck.domain.repository.PromoRepository =
+        local.promos
+
+    @Provides
     @Singleton
-    fun account(@ApplicationContext context: Context): AccountRepository =
+    fun account(@ApplicationContext context: Context): SupabaseAccountRepository =
         SupabaseAccountRepository(
             context,
             "https://mmuytwyhdwttzxuredfm.supabase.co/",
+            BuildConfig.SUPABASE_PUBLISHABLE_KEY
+        )
+
+    @Provides
+    fun accountContract(repository: SupabaseAccountRepository): AccountRepository = repository
+
+    @Provides
+    @Singleton
+    fun references(
+        @ApplicationContext context: Context,
+        account: SupabaseAccountRepository
+    ): com.lastpaycheck.domain.repository.ReferenceDataRepository =
+        com.lastpaycheck.data.providers.DefaultReferenceDataRepository(
+            context,
+            { account.providerToken() },
             BuildConfig.SUPABASE_PUBLISHABLE_KEY
         )
 
@@ -49,7 +72,17 @@ object CatalogModule {
     fun signOut(repository: AccountRepository) = SignOutUseCase(repository)
 
     @Provides
-    fun provideTokenProvider(): TokenProvider = TokenProvider { null }
+    fun provideTokenProvider(account: SupabaseAccountRepository): TokenProvider =
+        TokenProvider { kotlinx.coroutines.runBlocking { account.providerToken() } }
+
+    @Provides
+    @Singleton
+    fun cloudBackups(
+        local: LocalPersistence,
+        network: SupabaseNetwork,
+        account: SupabaseAccountRepository
+    ): com.lastpaycheck.domain.repository.CloudBackupRepository =
+        com.lastpaycheck.data.remote.SupabaseCloudBackupRepository(local, network, account)
 
     @Provides
     @Singleton

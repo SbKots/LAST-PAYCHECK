@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_rates_label">База / за верный груз</string>
+    <string name="work_rates">%1$s / от %2$s ед.</string>
+    <string name="work_base_pay">База за смену %1$s · за верный груз от %2$s, без бонусов серии и приоритета</string>
+    <string name="work_contract_xp">Награда опыта: +%1$d</string>
+    <string name="work_promotion_notice">Новый карьерный уровень! Проверь доступные профессии.</string>
+    <string name="work_record_notice">Новый рекорд заработка за смену!</string>
+    <string name="work_contract_streak">15 отправок подряд без ошибки</string>
+    <string name="work_contract_orders">Собрать 3 заказа подряд</string>
+    <string name="work_contract_double">Закончить смену с серией ×2</string>
+    <string name="work_contract_speed">10 верных отправок за 10 секунд</string>
+    <string name="work_contract_promotion">Получить новый карьерный уровень</string>
+    <string name="work_records">Рекорды работы</string>
+    <string name="work_record_values">Смен %1$d · верно %2$d · рекорд оплаты %3$s · серия %4$d · минимум ошибок %5$s</string>
+    <string name="work_combo">Серия %1$d · премия ×%2$s · заработано %3$s</string>
+    <string name="work_orders">Сбор заказов</string>
+    <string name="work_order_hint">Выбирай товары в указанном порядке. Заказов собрано: %1$d</string>
+    <string name="work_streams">Грузовые потоки</string>
+    <string name="work_queue_hint">Очередь %1$d / 5 · переполнений %2$d. Отправляй первый груз; ! — приоритетный груз с повышенной оплатой.</string>
+    <string name="work_speed_hint">90 секунд. Верный ответ приносит оплату; ошибка сбрасывает только серию. Множитель премии ограничен ×2.</string>
+</resources>

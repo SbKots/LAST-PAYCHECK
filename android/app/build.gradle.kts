@@ -10,6 +10,10 @@ val supabasePublishableKey = providers.gradleProperty("supabasePublishableKey")
     .orElse(providers.environmentVariable("SUPABASE_PUBLISHABLE_KEY"))
     .getOrElse("")
 val publishableKeyPattern = Regex("sb_publishable_[A-Za-z0-9_-]+")
+val buildCommit = providers.exec {
+    workingDir(rootDir.parentFile)
+    commandLine("git", "rev-parse", "--short=12", "HEAD")
+}.standardOutput.asText.map { it.trim() }
 require(supabasePublishableKey.isEmpty() || supabasePublishableKey.matches(publishableKeyPattern)) {
     "Only a Supabase publishable key is accepted"
 }
@@ -22,10 +26,17 @@ android {
         applicationId = "com.lastpaycheck"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 15
+        versionName = "2.3.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabasePublishableKey\"")
+        buildConfigField("String", "GIT_COMMIT", "\"${buildCommit.get()}\"")
+    }
+
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     buildFeatures {

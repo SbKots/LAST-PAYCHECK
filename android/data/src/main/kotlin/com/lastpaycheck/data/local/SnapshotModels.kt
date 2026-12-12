@@ -4,6 +4,7 @@ import com.lastpaycheck.domain.model.Activity
 import com.lastpaycheck.domain.model.BoxCategory
 import com.lastpaycheck.domain.model.CatalogSource
 import com.lastpaycheck.domain.model.Course
+import com.lastpaycheck.domain.model.CustomizationState
 import com.lastpaycheck.domain.model.EconomicScenario
 import com.lastpaycheck.domain.model.FinishReason
 import com.lastpaycheck.domain.model.GameClock
@@ -54,7 +55,8 @@ internal data class StoredPlayerState(
     val rentDebtMinor: Long,
     val experience: Int,
     val taskRemainder: Int,
-    val name: String = ""
+    val name: String = "",
+    val age: Int = 25
 )
 
 private fun PlayerState.toStored() = StoredPlayerState(
@@ -64,7 +66,8 @@ private fun PlayerState.toStored() = StoredPlayerState(
     rentDebtMinor = rentDebtMinor,
     experience = experience,
     taskRemainder = taskRemainder,
-    name = name
+    name = name,
+    age = age
 )
 
 private fun StoredPlayerState.toDomain() = PlayerState(
@@ -74,7 +77,8 @@ private fun StoredPlayerState.toDomain() = PlayerState(
     rentDebtMinor = rentDebtMinor,
     experience = experience,
     taskRemainder = taskRemainder,
-    name = name
+    name = name,
+    age = age
 )
 
 @Serializable
@@ -84,7 +88,8 @@ internal data class StoredEconomicScenario(
     val country: String,
     val year: Int,
     val annualInflationPercent: String,
-    val source: CatalogSource
+    val source: CatalogSource,
+    val inflationSource: String = "training-fallback"
 )
 
 private fun EconomicScenario.toStored() = StoredEconomicScenario(
@@ -93,7 +98,8 @@ private fun EconomicScenario.toStored() = StoredEconomicScenario(
     country = country,
     year = year,
     annualInflationPercent = annualInflationPercent.toString(),
-    source = source
+    source = source,
+    inflationSource = inflationSource
 )
 
 private fun StoredEconomicScenario.toDomain() = EconomicScenario(
@@ -102,7 +108,8 @@ private fun StoredEconomicScenario.toDomain() = EconomicScenario(
     country = country,
     year = year,
     annualInflationPercent = annualInflationPercent.toBigDecimal(),
-    source = source
+    source = source,
+    inflationSource = inflationSource
 )
 
 @Serializable
@@ -277,6 +284,10 @@ private fun StoredWarehouseBox.toDomain() = WarehouseBox(
     category = category
 )
 
+/**
+ * Serialization schema separate from domain models. Defaults preserve older valid snapshots; decoding
+ * and validation must complete before a snapshot can be used or promoted to the latest slot.
+ */
 @Serializable
 internal data class StoredGameSession(
     val id: String,
@@ -295,10 +306,42 @@ internal data class StoredGameSession(
     val randomState: Long,
     val events: List<StoredGameEvent>,
     val lastShiftResult: StoredShiftResult?,
-    val vehicles: StoredVehicles = StoredVehicles()
+    val vehicles: StoredVehicles = StoredVehicles(),
+    val expansion: StoredExpansion = StoredExpansion(),
+    val customization: StoredCustomization = StoredCustomization(),
+    val bank: StoredBank = StoredBank(),
+    val workRecords: StoredWorkRecords = StoredWorkRecords(),
+    val lastPuzzleResult: StoredPuzzleResult? = null,
+    val redeemedPromos: Set<String> = emptySet(),
+    val market: StoredMarket? = null,
+    val wageIndexation: StoredWageIndexation? = null
 )
 
+@Serializable
+internal data class StoredWageIndexation(val period: Long, val factor: String)
+
 internal fun GameSession.toStored() = StoredGameSession(
+    wageIndexation = wageIndexation?.let {
+        StoredWageIndexation(
+            it.period,
+            it.factor.toPlainString()
+        )
+    },
+    market = market?.let {
+        StoredMarket(
+            it.anchorDay,
+            it.annualPercent.toString(),
+            it.source,
+            it.year,
+            it.legacyDays,
+            it.weeksApplied,
+            it.scale
+        )
+    },
+    bank = bank.toStoredBank(),
+    workRecords = workRecords.toStoredRecords(),
+    lastPuzzleResult = lastPuzzleResult?.toStoredResult(),
+    redeemedPromos = redeemedPromos,
     id = id,
     catalogVersion = catalogVersion,
     player = player.toStored(),
@@ -315,10 +358,42 @@ internal fun GameSession.toStored() = StoredGameSession(
     randomState = randomState,
     events = events.map(GameEvent::toStored),
     lastShiftResult = lastShiftResult?.toStored(),
-    vehicles = vehicles.toStoredVehicles()
+    vehicles = vehicles.toStoredVehicles(),
+    customization = StoredCustomization(
+        customization.owned,
+        customization.layout,
+        customization.character,
+        customization.cars,
+        customization.finishes
+    ),
+    expansion = StoredExpansion(
+        expansion.metrics,
+        expansion.claimedQuests,
+        expansion.achievements,
+        expansion.lastGiftDay,
+        expansion.lastGiftReward
+    )
 )
 
 internal fun StoredGameSession.toDomain() = GameSession(
+    wageIndexation = wageIndexation?.let {
+        com.lastpaycheck.domain.model.WageIndexation(it.period, it.factor.toBigDecimal())
+    },
+    market = market?.let {
+        com.lastpaycheck.domain.model.MarketState(
+            it.anchorDay,
+            it.annualPercent.toBigDecimal(),
+            it.source,
+            it.year,
+            it.legacyDays,
+            it.weeksApplied,
+            it.scale
+        )
+    },
+    bank = bank.toBank(),
+    workRecords = workRecords.toWorkRecords(),
+    lastPuzzleResult = lastPuzzleResult?.toResult(),
+    redeemedPromos = redeemedPromos,
     id = id,
     catalogVersion = catalogVersion,
     player = player.toDomain(),
@@ -335,7 +410,21 @@ internal fun StoredGameSession.toDomain() = GameSession(
     randomState = randomState,
     events = events.map(StoredGameEvent::toDomain),
     lastShiftResult = lastShiftResult?.toDomain(),
-    vehicles = vehicles.toVehicleProgress()
+    vehicles = vehicles.toVehicleProgress(),
+    customization = CustomizationState(
+        customization.owned,
+        customization.layout,
+        customization.character,
+        customization.cars,
+        customization.finishes
+    ),
+    expansion = com.lastpaycheck.domain.model.ExpansionProgress(
+        expansion.metrics,
+        expansion.claimedQuests,
+        expansion.achievements,
+        expansion.lastGiftDay,
+        expansion.lastGiftReward
+    )
 )
 
 @Serializable
@@ -353,7 +442,9 @@ internal sealed interface StoredActivity {
         val boxPosition: Double,
         val targetBoxes: Int = job.plan,
         val compact: Boolean = false,
-        val boxReadyAtGameMillis: Long = 0
+        val boxReadyAtGameMillis: Long = 0,
+        val work: StoredWorkProgress = StoredWorkProgress(),
+        val wageFactor: String = "1"
     ) : StoredActivity
 
     @Serializable
@@ -371,6 +462,14 @@ internal sealed interface StoredActivity {
     @Serializable
     @SerialName("rest")
     data class Rest(val id: String, val remainingGameMillis: Long) : StoredActivity
+
+    @Serializable
+    @SerialName("puzzle")
+    data class Puzzle(
+        val id: String,
+        val board: StoredMatchBoard,
+        val remainingGameMillis: Long
+    ) : StoredActivity
 
     @Serializable
     @SerialName("course")
@@ -393,11 +492,18 @@ private fun Activity.toStored(): StoredActivity = when (this) {
         boxPosition,
         targetBoxes,
         compact,
-        boxReadyAtGameMillis
+        boxReadyAtGameMillis,
+        work.toStoredWork(),
+        wageFactor.toPlainString()
     )
     is TimedActivity.Food -> StoredActivity.Food(id, product.toStored(), remainingGameMillis)
     is TimedActivity.Sleep -> StoredActivity.Sleep(id, remainingGameMillis)
     is TimedActivity.Rest -> StoredActivity.Rest(id, remainingGameMillis)
+    is TimedActivity.Puzzle -> StoredActivity.Puzzle(
+        id,
+        board.toStoredPuzzle(),
+        remainingGameMillis
+    )
     is TimedActivity.Course -> StoredActivity.Course(id, course.toStored(), remainingGameMillis)
 }
 
@@ -413,11 +519,14 @@ private fun StoredActivity.toDomain(): Activity = when (this) {
         boxPosition,
         targetBoxes,
         compact,
-        boxReadyAtGameMillis
+        boxReadyAtGameMillis,
+        work.toWork(),
+        wageFactor.toBigDecimal()
     )
     is StoredActivity.Food -> TimedActivity.Food(id, product.toDomain(), remainingGameMillis)
     is StoredActivity.Sleep -> TimedActivity.Sleep(id, remainingGameMillis)
     is StoredActivity.Rest -> TimedActivity.Rest(id, remainingGameMillis)
+    is StoredActivity.Puzzle -> TimedActivity.Puzzle(id, board.toPuzzle(), remainingGameMillis)
     is StoredActivity.Course -> TimedActivity.Course(id, course.toDomain(), remainingGameMillis)
 }
 
@@ -461,3 +570,32 @@ internal fun StoredEffect.toDomain(): GameEffect = when (this) {
     is StoredEffect.Placement -> GameEffect.Placement(correct, expected, actual)
     is StoredEffect.Shift -> GameEffect.ShiftFinished(result.toDomain())
 }
+
+@Serializable
+internal data class StoredExpansion(
+    val metrics: Map<String, Long> = emptyMap(),
+    val claimedQuests: Set<String> = emptySet(),
+    val achievements: Map<String, Long> = emptyMap(),
+    val lastGiftDay: Long = -1,
+    val lastGiftReward: String = ""
+)
+
+@Serializable
+internal data class StoredCustomization(
+    val owned: Set<String> = CustomizationState().owned,
+    val layout: Map<Int, String> = CustomizationState().layout,
+    val character: Map<String, String> = CustomizationState().character,
+    val cars: Map<String, Map<String, String>> = emptyMap(),
+    val finishes: Map<String, String> = CustomizationState().finishes
+)
+
+@kotlinx.serialization.Serializable
+internal data class StoredMarket(
+    val anchorDay: Long,
+    val annualPercent: String,
+    val source: String,
+    val year: Int,
+    val legacyDays: Long,
+    val weeksApplied: Long,
+    val scale: Int
+)

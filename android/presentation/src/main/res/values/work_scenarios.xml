@@ -1,0 +1,22 @@
+<resources>
+    <string name="picking_confirm">Confirm order</string>
+    <string name="picking_order">Order list</string>
+    <string name="picking_hint">Collect the exact quantities, then confirm. Extra items and missing items count as a mistake.</string>
+    <string name="picking_deadline">Order time left: %1$d seconds</string>
+    <string name="picking_quantity">%1$s: %2$d / %3$d</string>
+    <string name="picking_shelves">Shelves · Basket</string>
+    <string name="picking_bolts">Bolts</string>
+    <string name="picking_gloves">Gloves</string>
+    <string name="picking_tape">Tape</string>
+    <string name="picking_completed">Completed orders: %1$d · Mistakes: %2$d</string>
+    <string name="flow_title">Flow %1$d · Queue %2$d / 4</string>
+    <string name="flow_hint">Choose a flow, then sort its first cargo into A/B/C. Stars mark priority cargo with a double premium. A full queue loses its oldest cargo.</string>
+    <string name="flow_selected">Selected flow</string>
+    <string name="flow_select">Select flow</string>
+    <string name="flow_paused">Arrival paused</string>
+    <string name="flow_pause">Hold arrivals · 9 s</string>
+    <string name="flow_total">Queues: %1$d / 12 · Lost cargo: %2$d</string>
+    <string name="picking_shift_left">Shift time left: %1$d seconds</string>
+    <string name="picking_ok">Order complete</string>
+    <string name="picking_wrong">Wrong order · Check the exact quantities</string>
+</resources>

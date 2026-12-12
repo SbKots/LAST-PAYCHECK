@@ -1,0 +1,9 @@
+{
+  "id": "welcome100-v1",
+  "code": "WELCOME100",
+  "amountMinor": 10000,
+  "currency": "GAME_CREDITS",
+  "validFromMillis": 1767225600000,
+  "expiresAtMillis": 1893456000000,
+  "scope": "installation"
+}

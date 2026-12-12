@@ -1,8 +1,9 @@
 package com.lastpaycheck.app.di
 
+import android.content.Context
 import android.os.SystemClock
-import com.lastpaycheck.data.catalog.DemoVehicleCatalogRepository
 import com.lastpaycheck.data.catalog.TrainingGameCatalogRepository
+import com.lastpaycheck.data.providers.CarsBaseVehicleCatalogRepository
 import com.lastpaycheck.domain.engine.GameEngine
 import com.lastpaycheck.domain.engine.GameSessionCoordinator
 import com.lastpaycheck.domain.repository.ActiveGameClock
@@ -38,15 +39,33 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ViewModelComponent
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ViewModelScoped
 
+/**
+ * ViewModel-scoped wiring for the pure engine, session coordinator and gameplay use cases.
+ * The gameplay owner shares one coordinator across its commands instead of creating engines per screen.
+ */
 @Module
 @InstallIn(ViewModelComponent::class)
 object GameModule {
     @Provides
-    fun vehicleActions(coordinator: GameSessionCoordinator): VehicleActions {
+    fun workScenario(coordinator: GameSessionCoordinator) =
+        com.lastpaycheck.domain.usecase.WorkScenarioUseCase(coordinator)
+
+    @Provides
+    fun redeemPromo(
+        coordinator: GameSessionCoordinator,
+        promos: com.lastpaycheck.domain.repository.PromoRepository
+    ) = com.lastpaycheck.domain.usecase.RedeemPromoUseCase(coordinator, promos)
+
+    @Provides
+    fun vehicleActions(
+        coordinator: GameSessionCoordinator,
+        @ApplicationContext context: Context
+    ): VehicleActions {
         val catalog = GetVehicleCatalogUseCase(
-            DemoVehicleCatalogRepository()
+            CarsBaseVehicleCatalogRepository(context.applicationContext)
         )
         return VehicleActions(
             catalog,
@@ -56,12 +75,21 @@ object GameModule {
             RepairVehicleUseCase(coordinator),
             StartRaceUseCase(catalog, coordinator),
             DriveRaceUseCase(coordinator),
-            AbandonRaceUseCase(coordinator)
+            AbandonRaceUseCase(coordinator),
+            sell = com.lastpaycheck.domain.usecase.SellVehicleUseCase(coordinator)
         )
     }
 
     @Provides
     fun foodPreview() = GetFoodPreviewUseCase()
+
+    @Provides
+    fun expansion(coordinator: GameSessionCoordinator) =
+        com.lastpaycheck.domain.usecase.ExpansionUseCase(coordinator)
+
+    @Provides
+    fun bank(coordinator: GameSessionCoordinator) =
+        com.lastpaycheck.domain.usecase.BankUseCase(coordinator)
 
     @Provides
     fun rename(coordinator: GameSessionCoordinator) = RenameCharacterUseCase(coordinator)
@@ -70,7 +98,9 @@ object GameModule {
     fun finances(repository: GameSessionRepository) = GetFinancialOverviewUseCase(repository)
 
     @Provides
-    fun catalog(): CatalogRepository = TrainingGameCatalogRepository()
+    fun catalog(
+        references: com.lastpaycheck.domain.repository.ReferenceDataRepository
+    ): CatalogRepository = TrainingGameCatalogRepository(references)
 
     @Provides
     @ViewModelScoped

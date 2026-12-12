@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_repayment">Loan payment completed</string>
+    <string name="bank_due_tomorrow">Loan payment is due tomorrow. Fund your bank account.</string>
+    <string name="bank_due_today">Loan payment is due today. Check your bank account.</string>
+    <string name="bank_terms_hint">Interest is assessed every 7 game days. Early principal repayment cancels future interest; before the first payment date, no interest has accrued.</string>
+    <string name="bank_load_hint">Current debt temporarily lowers the displayed score by up to 40 points. Repayment removes this deduction.</string>
+    <string name="bank_early_quote">Full early payoff today: %1$s. Future unearned interest is waived.</string>
+    <string name="bank_buy_cash">Pay cash</string>
+    <string name="bank_buy_account">Pay from bank account</string>
+    <string name="bank_title">LAST BANK</string>
+    <string name="bank_deposit">Deposit cash</string>
+    <string name="bank_withdraw">Withdraw cash</string>
+    <string name="bank_borrow">Apply for loan</string>
+    <string name="bank_schedule">Payment schedule</string>
+    <string name="bank_history">Account transactions</string>
+    <string name="bank_credit_history">Credit history</string>
+    <string name="bank_repay">Early repayment</string>
+    <string name="bank_open_hint">Open a free game account. Existing cash stays in your wallet. No real banking services.</string>
+    <string name="bank_open">Open account</string>
+    <string name="bank_balances">Wallet and account</string>
+    <string name="bank_cash">Cash: %1$s</string>
+    <string name="bank_account">Bank account: %1$s</string>
+    <string name="bank_total">Total funds: %1$s</string>
+    <string name="bank_debt">Loan debt: %1$s</string>
+    <string name="bank_net">Net cash assets: %1$s</string>
+    <string name="bank_score">Credit score: %1$d / 850</string>
+    <string name="bank_payment">Day %1$d · payment %2$s</string>
+    <string name="bank_payment_warning">Payments use bank funds every 7 game days. Insufficient funds cause arrears and lower your score.</string>
+    <string name="bank_source">Available at source: %1$s</string>
+    <string name="bank_amount">Amount (up to 2 decimal places)</string>
+    <string name="bank_transfer_hint">Own-account transfers are not income or expenses. Early repayment reduces future interest.</string>
+    <string name="bank_limit">Loan limit: %1$s</string>
+    <string name="bank_weeks">%1$d game weeks</string>
+    <string name="bank_quote">%1$d weekly payments · %2$s%% of initial principal per week · total repayment %3$s</string>
+    <string name="bank_no_loan">No active loan</string>
+    <string name="bank_overdue">Overdue · deposit funds to recover</string>
+    <string name="bank_paid">Paid</string>
+    <string name="bank_pending">Scheduled</string>
+    <string name="bank_closed">Loan closed</string>
+    <string name="bank_score_hint">On-time payments: %1$d · arrears: %2$d · closed loans: %3$d. Timely payments improve your score; arrears lower it. Recovery remains possible.</string>
+    <string name="bank_loan_received">Loan received (financing)</string>
+    <string name="bank_principal">Principal repayment</string>
+    <string name="bank_interest">Loan interest</string>
+    <string name="bank_confirm">Confirm</string>
+</resources>

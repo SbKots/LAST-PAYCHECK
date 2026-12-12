@@ -7,6 +7,7 @@ import com.lastpaycheck.data.remote.interceptor.ProtectedRpc
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 
 internal interface CatalogApi {
@@ -17,9 +18,14 @@ internal interface CatalogApi {
 internal interface SaveApi {
     @ProtectedRpc
     @GET("rest/v1/user_save?select=*")
-    suspend fun readOwnSave(): Response<List<UserSaveDto>>
+    suspend fun readOwnSave(
+        @Header("X-Lastpay-Owner") owner: String? = null
+    ): Response<List<UserSaveDto>>
 
     @ProtectedRpc
     @POST("rest/v1/rpc/save_game")
-    suspend fun saveGame(@Body request: SaveRequestDto): Response<UserSaveDto>
+    suspend fun saveGame(
+        @Body request: SaveRequestDto,
+        @Header("X-Lastpay-Owner") owner: String? = null
+    ): Response<UserSaveDto>
 }

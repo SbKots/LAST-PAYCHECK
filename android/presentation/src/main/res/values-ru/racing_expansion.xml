@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="race_courier">Курьерский рывок</string>
+    <string name="race_precision">Точный заезд</string>
+    <string name="race_time_short">30–60 секунд</string>
+    <string name="race_challenge_missed">Финиш · условия испытания не выполнены</string>
+    <string name="race_precision_rules">Без столкновений · лучшая серия %1$d · минимум %2$d перестроений</string>
+    <string name="race_record">Лучшая победа: %1$s с · жетоны %2$d · серия %3$d · перестроения %4$d · попытки %5$d</string>
+    <string name="race_record_none">—</string>
+    <string name="race_smooth_hint">Плавно наклоняй телефон для управления. Верни его в центр для движения посередине. Кнопки тоже доступны.</string>
+</resources>

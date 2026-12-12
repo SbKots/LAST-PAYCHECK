@@ -21,6 +21,10 @@ private const val LATEST = 0
 private const val PREVIOUS = 1
 private const val FORMAT = 1
 
+/**
+ * Room implementation of optimistic revision checks and durable operation receipts. Snapshot, receipt
+ * and journal writes share one transaction. Decode/checksum failures retain the original stored payload.
+ */
 internal class RoomGameSessionRepository(private val db: LocalDatabase) : GameSessionRepository {
     private val dao = db.sessions()
 
@@ -101,6 +105,23 @@ internal class RoomGameSessionRepository(private val db: LocalDatabase) : GameSe
         }
         if (mismatchedRecord) {
             return@transaction failure(GameError.InvalidInput("transactions"))
+        }
+        val promoId = transition.promoCampaignId
+        if (promoId != null) {
+            if (db.promos().find(promoId) != null) {
+                return@transaction failure(
+                    GameError.InvalidInput("promo:ALREADY_USED")
+                )
+            }
+            val amount = transition.transactions.filter {
+                it.category == TransactionCategory.REWARD
+            }.sumOf { it.amountMinor }
+            if (amount <= 0 || promoId !in session.redeemedPromos) {
+                return@transaction failure(
+                    GameError.InvalidInput("promo:transaction")
+                )
+            }
+            db.promos().insert(PromoRow(promoId, session.id, amount, session.clock.gameMillis))
         }
         val receipt = OperationReceipt(key, session.revision, transition.effect)
         dao.insertTransactions(

@@ -9,6 +9,7 @@ import androidx.room.Query
 import androidx.room.Upsert
 
 @Entity(tableName = "session_snapshot")
+@kotlinx.serialization.Serializable
 internal data class SnapshotRow(
     @PrimaryKey val slot: Int,
     val sessionId: String,
@@ -23,6 +24,7 @@ internal data class SnapshotRow(
     primaryKeys = ["sessionId", "id"],
     indices = [Index(value = ["sessionId", "revision", "position"], unique = true)]
 )
+@kotlinx.serialization.Serializable
 internal data class TransactionRow(
     val sessionId: String,
     val id: String,
@@ -39,6 +41,7 @@ internal data class TransactionRow(
     primaryKeys = ["sessionId", "operationId"],
     indices = [Index(value = ["sessionId", "revision"])]
 )
+@kotlinx.serialization.Serializable
 internal data class ReceiptRow(
     val sessionId: String,
     val operationId: String,
@@ -60,6 +63,9 @@ internal interface SessionDao {
 
     @Query("SELECT * FROM operation_receipt WHERE sessionId = :id AND operationId = :key")
     suspend fun receipt(id: String, key: String): ReceiptRow?
+
+    @Query("SELECT * FROM operation_receipt WHERE sessionId = :id ORDER BY revision, operationId")
+    suspend fun receipts(id: String): List<ReceiptRow>
 
     @Insert
     suspend fun insertReceipt(row: ReceiptRow)

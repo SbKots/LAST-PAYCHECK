@@ -3,14 +3,13 @@ package com.lastpaycheck.app
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.filter
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.accessibility.disableAccessibilityChecks
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -35,6 +34,11 @@ import org.junit.Test
 class GameplayResizeTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private fun text(id: Int) = compose.onNodeWithText(compose.activity.getString(id))
+    private fun awaitEnabled(tag: String) {
+        compose.waitUntil(20_000) {
+            SemanticsProperties.Disabled !in compose.onNodeWithTag(tag).fetchSemanticsNode().config
+        }
+    }
     private fun turn(orientation: Int) {
         compose.activityRule.scenario.onActivity { it.requestedOrientation = orientation }
         val expected = if (orientation == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE) {
@@ -48,8 +52,10 @@ class GameplayResizeTest {
         compose.waitForIdle()
     }
     private fun confirm(id: Int) {
-        compose.onAllNodesWithText(compose.activity.getString(id))
-            .filter(hasClickAction()).onLast().performClick()
+        compose.onNode(
+            hasText(compose.activity.getString(id)) and hasClickAction() and
+                hasAnyAncestor(isDialog())
+        ).performClick()
     }
 
     private fun shell(command: String): String {
@@ -63,7 +69,7 @@ class GameplayResizeTest {
         val ui = HardwareScenarioUi(compose)
         check(
             shell("getprop ro.boot.qemu.avd_name") in
-                setOf("Practice23_Phone", "Practice23_Tablet")
+                setOf("Practice23_Phone", "Practice23_Tablet", "Practice21_Phone")
         )
         ui.openExistingOrFirstGame()
         if (!ui.exists("pause.notice")) {
@@ -150,13 +156,9 @@ class GameplayResizeTest {
         }
         ui.waitFor("work.box")
         val category = (ui.saved().activeActivity as WorkShift).selectedBox.category
-        ui.click("work.zone.${category.name}")
+        awaitEnabled("work.zone.${category.name}")
         val boxId = (ui.saved().activeActivity as WorkShift).selectedBox.id
-        compose.waitUntil(20_000) {
-            SemanticsProperties.Disabled !in compose.onNodeWithTag("work.place")
-                .fetchSemanticsNode().config
-        }
-        ui.click("work.place")
+        ui.click("work.zone.${category.name}")
         ui.await { (ui.saved().activeActivity as WorkShift).selectedBox.id != boxId }
         val nextCategory = (ui.saved().activeActivity as WorkShift).selectedBox.category
         compose.waitUntil(20_000) {
@@ -169,7 +171,6 @@ class GameplayResizeTest {
         val shift = ui.saved().activeActivity as WorkShift
         turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
         ui.waitFor("work.box")
-        compose.onNodeWithTag("work.zone.${nextCategory.name}").assertIsSelected()
         assertEquals(shift, ui.saved().activeActivity)
         ui.screenshot("sorting-landscape")
         val backBounds = compose.onNodeWithContentDescription(
@@ -187,6 +188,7 @@ class GameplayResizeTest {
         ui.screenshot("tilt-portrait")
         ui.click("work.mode.TOUCH")
         text(PresentationR.string.game_unpause).performScrollTo().performClick()
+        ui.await { !ui.saved().clock.isPaused }
         text(PresentationR.string.game_finish_shift).performScrollTo().performClick()
         confirm(PresentationR.string.game_finish_shift)
         ui.await { ui.saved().activeActivity == null }
@@ -196,12 +198,49 @@ class GameplayResizeTest {
     @Test fun activeRaceKeepsTokensComboVehicleAndPhysicsStateAcrossRotation() {
         val ui = HardwareScenarioUi(compose)
         check(ui.saved().id.startsWith("adaptive-qa-"))
-        ui.openExistingOrFirstGame()
-        ui.click("home.city")
-        ui.waitFor("screen.city")
-        ui.click("city.${PresentationR.string.city_garage}")
+        if (ui.saved().vehicles.race != null) {
+            ui.waitFor("start.continue")
+            ui.click("start.continue")
+            ui.waitFor("race.pause")
+            if (ui.saved().clock.isPaused) ui.click("race.pause")
+            ui.await { !ui.saved().clock.isPaused }
+            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            confirm(PresentationR.string.race_abandon)
+            ui.await { ui.saved().vehicles.race == null }
+            text(PresentationR.string.city_garage).performScrollTo().performClick()
+        } else {
+            ui.openExistingOrFirstGame()
+            ui.click("home.city")
+            ui.waitFor("screen.city")
+            ui.click("city.${PresentationR.string.city_garage}")
+        }
         ui.waitFor("garage.races")
+        val car = checkNotNull(ui.saved().vehicles.activeVehicle)
+        if (car.condition < 100 && ui.saved().vehicles.race == null) {
+            ui.click("garage.car.${car.definition.id}")
+            if (ui.exists("pause.resume")) ui.click("pause.resume")
+            ui.await { !ui.saved().clock.isPaused }
+            compose.onNodeWithText(
+                compose.activity.getString(PresentationR.string.vehicle_repair, "").trim(),
+                substring = true
+            ).performScrollTo().performClick()
+            confirm(PresentationR.string.vehicle_confirm)
+            ui.await { ui.saved().vehicles.activeVehicle?.condition == 100 }
+            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            ui.waitFor("garage.races")
+        }
         ui.click("garage.races")
+        if (ui.saved().vehicles.race != null) {
+            text(PresentationR.string.race_resume).performScrollTo().performClick()
+            ui.waitFor("race.pause")
+            if (ui.saved().clock.isPaused) ui.click("race.pause")
+            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            confirm(PresentationR.string.race_abandon)
+            ui.await { ui.saved().vehicles.race == null }
+            text(PresentationR.string.city_garage).performScrollTo().performClick()
+            ui.waitFor("garage.races")
+            ui.click("garage.races")
+        }
         ui.waitFor("race.prepare.night-standard")
         ui.click("race.prepare.night-standard")
         if (ui.exists("pause.resume")) ui.click("pause.resume")
@@ -212,7 +251,16 @@ class GameplayResizeTest {
         }
         ui.click("race.start")
         ui.waitFor("race.pause")
-        ui.click("race.right")
+        ui.click("race.mode.true")
+        ui.motion()
+        awaitEnabled("race.tilt.calibrate")
+        ui.click("race.tilt.calibrate")
+        ui.motion()
+        android.os.SystemClock.sleep(900)
+        ui.motion(-4.0)
+        ui.await { (ui.saved().vehicles.race?.targetPosition ?: 0.0) > 1.5 }
+        ui.click("race.mode.false")
+        ui.screenshot("race-tilt-steered")
         compose.waitUntil(25_000) {
             ui.saved().vehicles.race?.collectedPickupIds?.isNotEmpty() == true
         }
@@ -226,6 +274,7 @@ class GameplayResizeTest {
         ui.waitFor("race.track")
         assertEquals(before.vehicles, ui.saved().vehicles)
         assertEquals(before.player, ui.saved().player)
+        compose.onNodeWithTag("race.track").performScrollTo()
         val bounds = compose.onNodeWithTag("race.track").fetchSemanticsNode().boundsInRoot
         assertTrue(kotlin.math.abs(bounds.width / bounds.height - 100f / 170) < 0.02f)
         ui.screenshot("race-landscape")

@@ -1,6 +1,5 @@
 package com.lastpaycheck.presentation.game
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,6 +75,7 @@ import kotlin.math.roundToInt
 internal fun GameHomeScreen(
     state: MainUiState,
     onAction: (ActivityRequest) -> Unit,
+    onPuzzle: () -> Unit,
     onPause: () -> Unit,
     onSave: () -> Unit,
     onRetry: () -> Unit,
@@ -110,6 +110,7 @@ internal fun GameHomeScreen(
                     is MainUiState.Content -> HomeContent(
                         state.session,
                         onAction,
+                        onPuzzle,
                         onCity,
                         onTraining,
                         onFridge
@@ -237,18 +238,35 @@ private fun SectionLink(
 private fun HomeContent(
     session: GameSession,
     onAction: (ActivityRequest) -> Unit,
+    onPuzzle: () -> Unit,
     onCity: (() -> Unit)?,
     onTraining: () -> Unit,
     onFridge: () -> Unit
 ) {
     var confirmation by rememberSaveable { mutableStateOf(false) }
     var sleeping by rememberSaveable { mutableStateOf(false) }
+    LpCaption(
+        stringResource(
+            R.string.exp_home,
+            session.expansion.count("boxes"),
+            session.expansion.claimedQuests.size
+        )
+    )
     NeedsPanel(session.player.needs, compact = true)
     Box(
         Modifier.padding(top = LpSpacing.base, bottom = LpSpacing.md)
             .background(Color(0xFF435D58))
     ) {
-        ApartmentArtwork(aspectRatio = 1.56f)
+        androidx.compose.foundation.layout.Spacer(Modifier.fillMaxWidth().aspectRatio(354f / 202))
+        ApartmentOverlay(
+            session.customization,
+            Modifier.matchParentSize(),
+            when (session.activeActivity) {
+                is TimedActivity.Sleep -> ApartmentMode.SLEEP
+                is TimedActivity.Rest -> ApartmentMode.REST
+                else -> ApartmentMode.HOME
+            }
+        )
         Surface(
             Modifier.padding(LpSpacing.md),
             shape = MaterialTheme.shapes.small,
@@ -261,6 +279,11 @@ private fun HomeContent(
             )
         }
     }
+    LpButton(
+        stringResource(R.string.puzzle_title),
+        onPuzzle,
+        Modifier.fillMaxWidth().testTag("home.puzzle")
+    )
     val activity = session.activeActivity
     val canAct = session.status == SessionStatus.ACTIVE && !session.clock.isPaused
     val ready = canAct && activity == null
@@ -572,11 +595,7 @@ internal fun GamePage(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 internal fun ApartmentArtwork(aspectRatio: Float = 16f / 9) {
-    Image(
-        painterResource(R.drawable.apartment),
-        contentDescription = null,
-        modifier = Modifier.fillMaxWidth().aspectRatio(aspectRatio)
-    )
+    ApartmentPreview(com.lastpaycheck.domain.model.CustomizationState())
 }
 
 @Composable
@@ -632,6 +651,7 @@ internal fun gameAmount(amount: Long): String {
 
 internal fun formatGameAmount(amount: Long, locale: java.util.Locale): String {
     val format = NumberFormat.getNumberInstance(locale)
+    format.maximumFractionDigits = 2
     return format.format(BigDecimal.valueOf(amount, 2))
 }
 

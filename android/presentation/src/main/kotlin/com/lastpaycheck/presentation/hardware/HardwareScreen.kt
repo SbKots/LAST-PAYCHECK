@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -42,6 +44,7 @@ import com.lastpaycheck.presentation.ui.components.LpCaption
 @Composable
 internal fun HardwareScreen(session: GameSession, model: HardwareViewModel, onBack: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
+    var diagnostics by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val activity = LocalActivity.current
     val refreshPermission = {
@@ -96,32 +99,47 @@ internal fun HardwareScreen(session: GameSession, model: HardwareViewModel, onBa
                 ),
                 Modifier.testTag("hardware.motion.status")
             )
-            state.reading?.let { reading ->
-                LpCaption(
-                    stringResource(
-                        R.string.hardware_axes,
-                        reading.sample.x,
-                        reading.sample.y,
-                        reading.sample.z,
-                        reading.sample.rotationDegrees
-                    ),
-                    Modifier.testTag("hardware.axes")
-                )
-                LpBody(
-                    stringResource(
-                        when (reading.direction) {
-                            TiltDirection.LEFT -> R.string.hardware_left
-                            TiltDirection.NEUTRAL -> R.string.hardware_neutral
-                            TiltDirection.RIGHT -> R.string.hardware_right
-                        }
-                    ),
-                    Modifier.testTag("hardware.direction")
-                )
-                LpCaption(stringResource(R.string.hardware_normalized, reading.horizontal))
+            if (diagnostics) {
+                state.reading?.let { reading ->
+                    LpCaption(
+                        stringResource(
+                            R.string.hardware_axes,
+                            reading.sample.x,
+                            reading.sample.y,
+                            reading.sample.z,
+                            reading.sample.rotationDegrees
+                        ),
+                        Modifier.testTag("hardware.axes")
+                    )
+                    LpBody(
+                        stringResource(
+                            when (reading.direction) {
+                                TiltDirection.LEFT -> R.string.hardware_left
+                                TiltDirection.NEUTRAL -> R.string.hardware_neutral
+                                TiltDirection.RIGHT -> R.string.hardware_right
+                            }
+                        ),
+                        Modifier.testTag("hardware.direction")
+                    )
+                    LpCaption(stringResource(R.string.hardware_normalized, reading.horizontal))
+                }
             }
-            state.prepared?.let {
-                LpCaption(stringResource(R.string.hardware_prepared, it.sequence))
+            if (diagnostics) {
+                state.prepared?.let {
+                    LpCaption(stringResource(R.string.hardware_prepared, it.sequence))
+                }
             }
+            LpButton(
+                stringResource(R.string.hardware_calibrate),
+                model::calibrate,
+                Modifier.fillMaxWidth(),
+                enabled = state.reading != null
+            )
+            LpButton(
+                stringResource(R.string.hardware_diagnostics),
+                { diagnostics = !diagnostics },
+                Modifier.fillMaxWidth().testTag("hardware.diagnostics")
+            )
             val enabled = state.motionStatus == MotionStatus.ACTIVE ||
                 state.motionStatus == MotionStatus.STARTING
             LpButton(
@@ -202,7 +220,7 @@ internal fun HardwareScreen(session: GameSession, model: HardwareViewModel, onBa
 }
 
 @Composable
-private fun CameraImage(frame: CameraResult.Frame) {
+internal fun CameraImage(frame: CameraResult.Frame) {
     val bitmap = remember(frame) {
         BitmapFactory.decodeByteArray(frame.jpeg, 0, frame.jpeg.size)?.let { raw ->
             Bitmap.createBitmap(

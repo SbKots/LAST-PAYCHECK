@@ -1,11 +1,9 @@
 package com.lastpaycheck.presentation.game
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -44,11 +42,7 @@ internal fun CityScreen(
         footer = {},
         screenTag = "screen.city"
     ) {
-        Image(
-            painterResource(R.drawable.street),
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth().aspectRatio(5f / 3f)
-        )
+        StreetArtwork(session.customization, session.vehicles.activeVehicleId)
         Column(verticalArrangement = Arrangement.spacedBy(LpSpacing.sm)) {
             CityDestination(
                 R.string.city_warehouse,

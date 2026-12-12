@@ -1,10 +1,18 @@
 package com.lastpaycheck.domain.model
 
+/**
+ * Typed success or expected domain failure. Coroutine cancellation is not a business failure and must
+ * propagate through adapters rather than being converted to this result.
+ */
 sealed interface DomainResult<out T> {
     data class Success<T>(val value: T) : DomainResult<T>
     data class Failure(val error: GameError) : DomainResult<Nothing>
 }
 
+/**
+ * Failures safe to interpret at the presentation boundary. Remote status/code contain sanitized
+ * metadata, not response bodies or credentials. InvalidSnapshot permits explicit recovery decisions.
+ */
 sealed interface GameError {
     data class Vehicle(val reason: VehicleFailure) : GameError
     data class Remote(

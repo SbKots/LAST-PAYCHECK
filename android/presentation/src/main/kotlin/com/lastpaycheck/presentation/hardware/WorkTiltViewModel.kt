@@ -44,6 +44,10 @@ data class WorkTiltState(
         motion != MotionStatus.UNAVAILABLE && motion != MotionStatus.ERROR
 }
 
+/**
+ * Coordinates motion collection and warehouse tilt control within ViewModel lifecycle. Collection
+ * and calibration follow control mode; input events do not bypass domain box/idempotency validation.
+ */
 @HiltViewModel
 class WorkTiltViewModel @Inject constructor(
     private val source: MotionSensorSource,
@@ -56,6 +60,8 @@ class WorkTiltViewModel @Inject constructor(
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
     val placements = events.asSharedFlow()
+    val diagnostics = MotionDiagnostics()
+    fun debug(enabled: Boolean) = diagnostics.enable(enabled, source.available)
     private val gesture = TiltSortingGesture()
     private var preferences: GameSettings? = null
     private var motionJob: Job? = null
@@ -143,6 +149,7 @@ class WorkTiltViewModel @Inject constructor(
         ) {
             return false
         }
+        diagnostics.command("sort:${event.zone}")
         delivered = event.operationId
         return true
     }
@@ -190,6 +197,10 @@ class WorkTiltViewModel @Inject constructor(
                         MotionEvent.Failure -> fail(MotionStatus.ERROR)
                         is MotionEvent.Sample -> {
                             val reading = gesture.sample(event.value, ready)
+                            diagnostics.sample(
+                                event.value, prefs.calibration, prefs.calibrationRotation,
+                                reading.direction
+                            )
                             mutable.value = state.value.copy(
                                 calibrated = reading.calibrated,
                                 canCalibrate = reading.canCalibrate,

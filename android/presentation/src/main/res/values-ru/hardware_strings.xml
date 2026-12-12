@@ -1,5 +1,5 @@
 <resources>
-    <string name="hardware_title">Оборудование склада</string>
+    <string name="hardware_title">Управление и датчики</string>
     <string name="hardware_subtitle">Наклон и проверка камеры</string>
     <string name="hardware_motion">Управление наклоном</string>
     <string name="hardware_motion_hint">Здесь можно проверить акселерометр. Во время смены выбери управление наклоном: влево — A, вправо — C, для B нужно отдельное подтверждение в нейтрали. Экранные кнопки остаются доступны.</string>
@@ -16,8 +16,8 @@
     <string name="hardware_prepared">Направление подготовлено · Номер %1$d</string>
     <string name="hardware_enable">Включить управление наклоном</string>
     <string name="hardware_stop">Выключить управление наклоном</string>
-    <string name="hardware_camera">Проверка камеры склада</string>
-    <string name="hardware_camera_rationale">Камера позволяет проверить изображение рабочего пропуска. В этой версии получается настоящий кадр без распознавания QR-кодов. Изображения остаются в памяти, не сохраняются и не отправляются на сервер. Камера необязательна для игры.</string>
+    <string name="hardware_camera">Камера · Проверочный кадр</string>
+    <string name="hardware_camera_rationale">Проверка камеры. Для активации подписанного QR открой «Промокоды» в профиле. Изображения остаются в памяти и не отправляются на сервер.</string>
     <string name="hardware_permission_request">Разрешить камеру</string>
     <string name="hardware_permission_denied">Разрешение камеры не выдано. Игра остаётся доступной. Запрос можно повторить, если Android разрешает его показать.</string>
     <string name="hardware_no_camera">Камера недоступна. Для работы на складе она не требуется.</string>
@@ -26,4 +26,6 @@
     <string name="hardware_camera_error">Не удалось получить кадр. Камера освобождена. Попробуй снова.</string>
     <string name="hardware_frame">Настоящий кадр с камеры</string>
     <string name="hardware_frame_hint">Изображение с камеры · Только до выхода с экрана</string>
+    <string name="hardware_calibrate">Калибровка · Держи телефон удобно</string>
+    <string name="hardware_diagnostics">Диагностика · Debug</string>
 </resources>

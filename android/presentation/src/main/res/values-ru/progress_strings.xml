@@ -61,7 +61,7 @@
     <string name="progress_confirmation">Повтори пароль</string>
     <string name="progress_sign_out">Выйти из аккаунта</string>
     <string name="progress_forget_session">Сбросить вход на этом устройстве</string>
-    <string name="progress_email_sent">Проверь почту. Подтверди адрес перед входом.</string>
+    <string name="progress_email_sent">Запрос принят. Если для адреса требуется подтверждение, проверь почту. Если аккаунт уже существует, войди или восстанови доступ.</string>
     <string name="progress_recovery_sent">Запрос отправлен. Если адрес зарегистрирован, инструкция придёт на почту. Заверши восстановление по ссылке.</string>
     <string name="progress_signed_in">Вход выполнен</string>
     <string name="progress_auth_network">Нет связи с Supabase. Введённые данные сохранены. Повтори запрос.</string>

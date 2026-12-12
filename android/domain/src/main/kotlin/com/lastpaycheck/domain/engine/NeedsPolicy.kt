@@ -10,10 +10,12 @@ internal class NeedsPolicy {
         needs: Needs,
         activity: Activity?,
         requestedMillis: Long,
-        extraWorkEnergyPerHour: Int
+        extraWorkEnergyPerHour: Int,
+        sleepBonus: Int = 0
     ): NeedsAdvance {
         val energyRate = when (activity) {
             is TimedActivity.Sleep -> 10L
+            is TimedActivity.Puzzle -> 0L
             is WorkShift -> -2L - activity.job.extraEnergyPerHour - extraWorkEnergyPerHour
             else -> -2L
         }
@@ -35,7 +37,10 @@ internal class NeedsPolicy {
         return NeedsAdvance(
             Needs(
                 satietyUnits = clamp(needs.satietyUnits - 3 * elapsed),
-                energyUnits = clamp(needs.energyUnits + energyRate * elapsed),
+                energyUnits = clamp(
+                    needs.energyUnits + energyRate * elapsed +
+                        (if (activity is TimedActivity.Sleep) elapsed * sleepBonus / 10 else 0)
+                ),
                 moodUnits = clamp(needs.moodUnits + moodRate * elapsed),
                 healthUnits = clamp(needs.healthUnits - 5 * damagedMillis)
             ),

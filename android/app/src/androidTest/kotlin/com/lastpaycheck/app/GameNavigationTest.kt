@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import com.lastpaycheck.presentation.R as PresentationR
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +29,11 @@ class GameNavigationTest {
             compose.onNodeWithTag("start.new").performScrollTo().performClick()
             waitFor("newgame.start")
             compose.onNodeWithTag("newgame.start").performScrollTo().performClick()
+            compose.waitUntil(20_000) { exists("character.name") }
+            compose.onNodeWithContentDescription(
+                compose.activity.getString(PresentationR.string.progress_character_name)
+            ).performScrollTo().performTextInput("Alex")
+            compose.onNodeWithTag("character.confirm").performClick()
         }
         waitFor("screen.home")
         compose.onNodeWithTag("home.city").performScrollTo().performClick()
@@ -86,6 +92,11 @@ class GameNavigationTest {
             compose.onNodeWithTag("start.new").performScrollTo().performClick()
             waitFor("newgame.start")
             compose.onNodeWithTag("newgame.start").performScrollTo().performClick()
+            compose.waitUntil(20_000) { exists("character.name") }
+            compose.onNodeWithContentDescription(
+                compose.activity.getString(PresentationR.string.progress_character_name)
+            ).performScrollTo().performTextInput("Alex")
+            compose.onNodeWithTag("character.confirm").performClick()
         }
         waitFor("screen.home")
         pauseAtHome()

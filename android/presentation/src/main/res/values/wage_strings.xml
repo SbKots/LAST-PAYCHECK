@@ -1,0 +1,8 @@
+<resources>
+    <string name="wage_base_current">Base rate: %1$s · current rate: %2$s</string>
+    <string name="wage_review">Wage factor ×%1$s · latest increase: %2$s · next in %3$d game days</string>
+    <string name="wage_explanation">Reviewed every two game weeks, covering 70% of accumulated price growth. Experience and professional bonuses are separate. A shift keeps its starting factor; deflation does not cut pay.</string>
+    <string name="wage_last_raise">game day %1$d</string>
+    <string name="wage_not_raised">not yet</string>
+    <string name="wage_details">How wages grow</string>
+</resources>

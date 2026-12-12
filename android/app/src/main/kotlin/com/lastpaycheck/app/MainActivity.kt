@@ -12,6 +12,7 @@ import com.lastpaycheck.presentation.game.FinanceViewModel
 import com.lastpaycheck.presentation.game.GameNavigation
 import com.lastpaycheck.presentation.game.MainViewModel
 import com.lastpaycheck.presentation.hardware.HardwareViewModel
+import com.lastpaycheck.presentation.hardware.RaceTiltViewModel
 import com.lastpaycheck.presentation.hardware.WorkTiltViewModel
 import com.lastpaycheck.presentation.reminders.ReminderViewModel
 import com.lastpaycheck.presentation.startup.StartupViewModel
@@ -30,6 +31,7 @@ class MainActivity : ComponentActivity() {
             this
         )[ReminderViewModel::class.java]
         val tiltViewModel = ViewModelProvider(this)[WorkTiltViewModel::class.java]
+        val raceTiltViewModel = ViewModelProvider(this)[RaceTiltViewModel::class.java]
         setContent {
             GameNavigation(
                 gameViewModel,
@@ -39,7 +41,11 @@ class MainActivity : ComponentActivity() {
                 hardwareViewModel,
                 tiltViewModel,
                 reminderViewModel,
-                onThemeChanged = ::updateSystemBars
+                onThemeChanged = ::updateSystemBars,
+                raceTilt = raceTiltViewModel,
+                buildInfo = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · " +
+                    "${BuildConfig.BUILD_TYPE} · ${BuildConfig.GIT_COMMIT}\n" +
+                    BuildConfig.APPLICATION_ID
             )
         }
     }

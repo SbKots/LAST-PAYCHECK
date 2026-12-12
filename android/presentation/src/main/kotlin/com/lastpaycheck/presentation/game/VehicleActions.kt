@@ -19,15 +19,29 @@ class VehicleActions(
     private val repair: RepairVehicleUseCase,
     private val start: StartRaceUseCase,
     private val drive: DriveRaceUseCase,
-    private val abandon: AbandonRaceUseCase
+    private val abandon: AbandonRaceUseCase,
+    private val sell: com.lastpaycheck.domain.usecase.SellVehicleUseCase? = null
 ) {
     suspend fun execute(key: OperationKey, action: VehicleAction) = when (action) {
-        is VehicleAction.Buy -> buy(key, action.modelId)
+        is VehicleAction.Sell -> sell?.invoke(
+            key, action.modelId, action.quotedPayoutMinor, action.purchaseId
+        )
+            ?: com.lastpaycheck.domain.model.DomainResult.Failure(
+                com.lastpaycheck.domain.model.GameError.CatalogUnavailable
+            )
+        is VehicleAction.Buy -> buy(key, action.modelId, action.source, action.quotedPriceMinor)
         is VehicleAction.Select -> select(key, action.modelId)
-        is VehicleAction.Upgrade -> upgrade(key, action.modelId, action.part)
-        is VehicleAction.Repair -> repair(key, action.modelId)
+        is VehicleAction.Upgrade -> upgrade(
+            key,
+            action.modelId,
+            action.part,
+            action.source,
+            action.quotedPriceMinor
+        )
+        is VehicleAction.Repair -> repair(key, action.modelId, action.quotedPriceMinor)
         is VehicleAction.StartRace -> start(key, action.eventId)
         is VehicleAction.Drive -> drive(key, action.raceId, action.laneDelta, action.braking)
+        is VehicleAction.Steer -> drive.steer(key, action.raceId, action.normalized)
         is VehicleAction.Abandon -> abandon(key, action.raceId)
     }
 }

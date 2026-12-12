@@ -22,7 +22,9 @@ import com.lastpaycheck.domain.repository.ActiveGameClock
 import com.lastpaycheck.domain.repository.CatalogRepository
 import com.lastpaycheck.domain.repository.CheckpointChoice
 import com.lastpaycheck.domain.repository.GameSessionRepository
+import com.lastpaycheck.domain.usecase.BankUseCase
 import com.lastpaycheck.domain.usecase.ContinueGameUseCase
+import com.lastpaycheck.domain.usecase.ExpansionUseCase
 import com.lastpaycheck.domain.usecase.GetFoodPreviewUseCase
 import com.lastpaycheck.domain.usecase.GetPlayerStatusUseCase
 import com.lastpaycheck.domain.usecase.PreviewNewGameUseCase
@@ -42,6 +44,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/**
+ * Presentation snapshot of loading, empty, current game or recoverable failure. Error may retain
+ * the last game snapshot so a transient failure does not replace the game with an empty screen.
+ */
 internal sealed interface MainUiState {
     data object Loading : MainUiState
     data object Empty : MainUiState
@@ -49,6 +55,12 @@ internal sealed interface MainUiState {
     data class Error(val reason: GameError, val session: GameSession? = null) : MainUiState
 }
 
+/**
+ * Owns gameplay flows for the navigation lifetime and delegates mutations to domain use cases.
+ * UI recomposition must observe state rather than repeat monetary commands; lifecycle controls the clock.
+ * Clock writes run outside the user-command slot, serialized by the coordinator. Stopping the ticker
+ * does not cancel an in-flight write; its job remains owned by this ViewModel until completion/clear.
+ */
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val sessions: GameSessionRepository,
@@ -65,8 +77,58 @@ class MainViewModel @Inject constructor(
     private val sections: SectionActions,
     private val renameCharacter: RenameCharacterUseCase,
     private val getFoodPreview: GetFoodPreviewUseCase = GetFoodPreviewUseCase(),
-    private val vehicleActions: VehicleActions? = null
+    private val vehicleActions: VehicleActions? = null,
+    private val progressionActions: ExpansionUseCase? = null,
+    private val banking: BankUseCase? = null,
+    private val promo: com.lastpaycheck.domain.usecase.RedeemPromoUseCase? = null,
+    private val qrDecoder: com.lastpaycheck.domain.repository.QrImageDecoder? = null,
+    private val promoRepository: com.lastpaycheck.domain.repository.PromoRepository? = null,
+    private val workScenario: com.lastpaycheck.domain.usecase.WorkScenarioUseCase? = null,
+    private val references: com.lastpaycheck.domain.repository.ReferenceDataRepository? = null
 ) : ViewModel() {
+    private val external =
+        MutableStateFlow<DomainResult<com.lastpaycheck.domain.model.ReferenceData>?>(null)
+    internal val referenceData = external.asStateFlow()
+    private val externalBusy = MutableStateFlow(false)
+    internal val referencesBusy = externalBusy.asStateFlow()
+    internal fun loadReferences(refresh: Boolean = false) {
+        if (externalBusy.value || (!refresh && external.value != null)) return
+        externalBusy.value = true
+        viewModelScope.launch {
+            try {
+                external.value = if (refresh) references?.refresh() else references?.get()
+            } finally {
+                externalBusy.value = false
+            }
+        }
+    }
+
+    private val redeemed = MutableStateFlow<
+        DomainResult<List<com.lastpaycheck.domain.repository.PromoRedemption>>?
+        >(null)
+    internal val promoHistory = redeemed.asStateFlow()
+    internal fun loadPromos() {
+        viewModelScope.launch { redeemed.value = promoRepository?.history() }
+    }
+    private val scanned = MutableStateFlow<String?>(null)
+    internal val scannedPromo = scanned.asStateFlow()
+    internal fun decodePromo(jpeg: ByteArray) {
+        viewModelScope.launch { scanned.value = qrDecoder?.decode(jpeg) ?: "" }
+    }
+    private val promoResult = MutableStateFlow<DomainResult<OperationReceipt>?>(null)
+    internal val promoFeedback = promoResult.asStateFlow()
+    internal fun redeemPromo(raw: String, operationId: String) = perform {
+        val current = currentSession() ?: return@perform
+        mutableBusy.value = true
+        try {
+            promoResult.value = promo?.invoke(OperationKey(current.id, operationId), raw)
+                ?: DomainResult.Failure(GameError.CatalogUnavailable)
+            publish(playerStatus())
+            loadPromos()
+        } finally {
+            mutableBusy.value = false
+        }
+    }
     private val mutableState = MutableStateFlow<MainUiState>(MainUiState.Loading)
     internal val state = mutableState.asStateFlow()
     private val mutablePreview = MutableStateFlow<DomainResult<NewGamePreview>?>(null)
@@ -82,9 +144,13 @@ class MainViewModel @Inject constructor(
     private val mutableVehicleError = MutableStateFlow<GameError?>(null)
     internal val vehicleError = mutableVehicleError.asStateFlow()
 
-    internal fun loadVehicles() {
+    internal fun loadVehicles() = fetchVehicles(false)
+
+    internal fun refreshVehicles() = fetchVehicles(true)
+
+    private fun fetchVehicles(refresh: Boolean) {
         viewModelScope.launch {
-            mutableVehicles.value = vehicleActions?.catalog?.invoke()
+            mutableVehicles.value = vehicleActions?.catalog?.invoke(refresh)
                 ?: DomainResult.Failure(GameError.CatalogUnavailable)
         }
     }
@@ -114,7 +180,43 @@ class MainViewModel @Inject constructor(
             mutableBusy.value = false
         }
     }
+    internal fun expansion(action: com.lastpaycheck.domain.model.ExpansionAction) = perform {
+        val current = currentSession() ?: return@perform
+        mutableBusy.value = true
+        try {
+            when (
+                val result = progressionActions?.invoke(
+                    OperationKey(current.id, UUID.randomUUID().toString()),
+                    action
+                )
+            ) {
+                is DomainResult.Success -> publish(playerStatus())
+                is DomainResult.Failure -> showError(result.error)
+                null -> showError(GameError.CatalogUnavailable)
+            }
+        } finally {
+            mutableBusy.value = false
+        }
+    }
     private var operation: Job? = null
+    internal fun bank(action: com.lastpaycheck.domain.model.BankAction) = perform {
+        val current = currentSession() ?: return@perform
+        mutableBusy.value = true
+        try {
+            when (
+                val result = banking?.invoke(
+                    OperationKey(current.id, UUID.randomUUID().toString()),
+                    action
+                )
+            ) {
+                is DomainResult.Success -> publish(playerStatus())
+                is DomainResult.Failure -> showError(result.error)
+                null -> showError(GameError.CatalogUnavailable)
+            }
+        } finally {
+            mutableBusy.value = false
+        }
+    }
     private var ticker: Job? = null
     private var homeVisible = false
     private var activeSessionId: String? = null
@@ -185,7 +287,10 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    internal fun createGame(onOpened: (GameSession) -> Unit) = perform {
+    internal fun createGame(
+        character: com.lastpaycheck.domain.model.CharacterCreation,
+        onOpened: (GameSession) -> Unit
+    ) = perform {
         val selection = (mutablePreview.value as? DomainResult.Success)?.value ?: return@perform
         val existingId = (state.value as? MainUiState.Content)?.session?.id
         val sessionId = UUID.randomUUID().toString()
@@ -193,7 +298,13 @@ class MainViewModel @Inject constructor(
         mutableState.value = MainUiState.Loading
         retryAction = ::loadSavedGame
         val result =
-            startGame(sessionId, selection.scenario.id, selection.scenario.version, existingId)
+            startGame(
+                sessionId,
+                selection.scenario.id,
+                selection.scenario.version,
+                existingId,
+                character = character
+            )
         if (result is DomainResult.Failure) {
             mutablePreview.value = result
             publish(sessions.load(CheckpointChoice.LATEST))
@@ -271,6 +382,15 @@ class MainViewModel @Inject constructor(
             }
         }
 
+    internal fun workAction(
+        sessionId: String,
+        shiftId: String,
+        action: com.lastpaycheck.domain.model.WorkAction
+    ) = sectionCommand(sessionId) { key, _ ->
+        workScenario?.invoke(key, shiftId, action)
+            ?: DomainResult.Failure(GameError.CatalogUnavailable)
+    }
+
     internal fun finishShift(sessionId: String) = sectionCommand(sessionId) { key, _ ->
         sections.finishShift(key)
     }
@@ -286,6 +406,31 @@ class MainViewModel @Inject constructor(
             DomainResult.Failure(GameError.BoxAlreadyPlaced)
         } else {
             sections.placeBox(key, boxId, zone)
+        }
+    }
+
+    private val mutablePuzzleError = MutableStateFlow<GameError?>(null)
+    internal val puzzleError = mutablePuzzleError.asStateFlow()
+    internal fun puzzleAction(
+        sessionId: String,
+        action: com.lastpaycheck.domain.model.ExpansionAction
+    ) {
+        if (mutableBusy.value || activeSessionId != sessionId) return
+        mutableBusy.value = true
+        mutablePuzzleError.value = null
+        val running = operation
+        operation = viewModelScope.launch {
+            try {
+                running?.join()
+                val result = progressionActions?.invoke(
+                    OperationKey(sessionId, UUID.randomUUID().toString()), action
+                )
+                    ?: DomainResult.Failure(GameError.CatalogUnavailable)
+                if (result is DomainResult.Failure) mutablePuzzleError.value = result.error
+                publish(playerStatus())
+            } finally {
+                mutableBusy.value = false
+            }
         }
     }
 
@@ -400,11 +545,13 @@ class MainViewModel @Inject constructor(
                     val compactShift = (current?.activeActivity as? WorkShift)?.compact == true
                     delay(if (current?.vehicles?.race != null || compactShift) 100 else 1000)
                     val content = state.value as? MainUiState.Content ?: continue
-                    if (content.session.status == SessionStatus.ACTIVE) {
-                        perform {
+                    if (content.session.status == SessionStatus.ACTIVE &&
+                        operation?.isActive != true
+                    ) {
+                        viewModelScope.launch {
                             retryAction = ::save
                             publish(updateTime())
-                        }
+                        }.join()
                     }
                 }
             }

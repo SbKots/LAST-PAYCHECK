@@ -11,6 +11,7 @@ import com.lastpaycheck.domain.model.AuthResult
 import com.lastpaycheck.domain.model.FormField
 import com.lastpaycheck.domain.model.GameError
 import com.lastpaycheck.domain.model.ValidationIssue
+import com.lastpaycheck.domain.repository.CloudBackupRepository
 import com.lastpaycheck.domain.usecase.GetAccountUseCase
 import com.lastpaycheck.domain.usecase.SignOutUseCase
 import com.lastpaycheck.domain.usecase.SubmitAuthFormUseCase
@@ -32,18 +33,65 @@ data class AccountUiState(
     val canRetry: Boolean = true
 )
 
+/**
+ * Exposes account state and validated form actions. Credentials remain input to the repository,
+ * not navigation arguments or log output; cancellation follows the ViewModel lifetime.
+ */
 @HiltViewModel
 class AccountViewModel @Inject constructor(
     private val getAccount: GetAccountUseCase,
     private val submit: SubmitAuthFormUseCase,
-    private val signOut: SignOutUseCase
+    private val signOut: SignOutUseCase,
+    private val cloud: CloudBackupRepository? = null
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(AccountUiState())
     val state = mutableState.asStateFlow()
     private var retryAction: (() -> Unit)? = ::reload
 
+    val backupState = MutableStateFlow(CloudUiState())
+
     init {
         reload()
+    }
+
+    fun refreshCloud() = cloudRequest {
+        when (val result = cloud?.preview()) {
+            is com.lastpaycheck.domain.repository.CloudBackupResult.Success ->
+                backupState.value = CloudUiState(review = result.value)
+            is com.lastpaycheck.domain.repository.CloudBackupResult.Failure ->
+                backupState.value = CloudUiState(issue = result.issue)
+            null -> Unit
+        }
+    }
+
+    fun uploadCloud() = cloudAction(false)
+    fun restoreCloud() = cloudAction(true)
+    fun acknowledgeRestore() {
+        backupState.value = backupState.value.copy(restored = false)
+    }
+
+    private fun cloudAction(restore: Boolean) = cloudRequest {
+        val review = backupState.value.review ?: return@cloudRequest
+        val result = if (restore) cloud?.restore(review) else cloud?.upload(review)
+        when (result) {
+            is com.lastpaycheck.domain.repository.CloudBackupResult.Success ->
+                backupState.value = CloudUiState(completed = true, restored = restore)
+            is com.lastpaycheck.domain.repository.CloudBackupResult.Failure ->
+                backupState.value = CloudUiState(issue = result.issue)
+            null -> Unit
+        }
+    }
+
+    private fun cloudRequest(block: suspend () -> Unit) {
+        if (backupState.value.busy || state.value.loading) return
+        backupState.value = backupState.value.copy(busy = true, issue = null, completed = false)
+        viewModelScope.launch {
+            try {
+                block()
+            } finally {
+                backupState.value = backupState.value.copy(busy = false)
+            }
+        }
     }
 
     fun edit(form: AuthForm) {
@@ -96,7 +144,8 @@ class AccountViewModel @Inject constructor(
     }
 
     fun signInAgain() {
-        if (!state.value.loading) {
+        if (!state.value.loading && !backupState.value.busy) {
+            backupState.value = CloudUiState()
             mutableState.value = state.value.copy(
                 account = null, mode = AuthMode.SIGN_IN, error = null, detail = null,
                 canRetry = false
@@ -105,6 +154,8 @@ class AccountViewModel @Inject constructor(
     }
 
     fun logout() = runRequest {
+        if (backupState.value.busy) return@runRequest
+        backupState.value = CloudUiState()
         retryAction = null
         mutableState.value = state.value.copy(canRetry = false)
         when (val result = signOut()) {
@@ -118,10 +169,21 @@ class AccountViewModel @Inject constructor(
 
     private suspend fun loadAccount() {
         when (val result = getAccount()) {
-            is AuthResult.Success -> mutableState.value = state.value.copy(account = result.value)
-            is AuthResult.Failure -> mutableState.value = state.value.copy(
-                error = result.reason, detail = result.detail
-            )
+            is AuthResult.Success -> {
+                if (state.value.account?.id != result.value?.id) backupState.value = CloudUiState()
+                mutableState.value = state.value.copy(account = result.value)
+            }
+            is AuthResult.Failure -> {
+                if (result.reason == AuthError.AUTH_REQUIRED) backupState.value = CloudUiState()
+                mutableState.value = state.value.copy(
+                    account = if (result.reason == AuthError.AUTH_REQUIRED) {
+                        null
+                    } else {
+                        state.value.account
+                    },
+                    error = result.reason, detail = result.detail
+                )
+            }
             is AuthResult.Invalid -> Unit
         }
     }

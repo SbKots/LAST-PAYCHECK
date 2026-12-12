@@ -7,6 +7,10 @@ import com.lastpaycheck.domain.model.flatMap
 import com.lastpaycheck.domain.repository.CheckpointChoice
 import com.lastpaycheck.domain.repository.GameSessionRepository
 
+/**
+ * Reads the session and its journal at one confirmed revision. Revision mismatches are failures,
+ * preventing a summary built from a new balance and an older set of transactions.
+ */
 class GetFinancialOverviewUseCase(private val repository: GameSessionRepository) {
     suspend operator fun invoke(sessionId: String): DomainResult<FinancialOverview> {
         repeat(3) {

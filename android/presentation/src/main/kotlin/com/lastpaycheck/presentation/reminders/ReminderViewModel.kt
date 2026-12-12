@@ -20,6 +20,10 @@ data class ReminderUiState(
     val error: GameError? = null
 )
 
+/**
+ * Coordinates opt-in preferences with the current platform notification permission. Rechecking access
+ * on lifecycle resume does not imply consent to enable reminders.
+ */
 @HiltViewModel
 class ReminderViewModel @Inject constructor(
     private val repository: ReminderRepository

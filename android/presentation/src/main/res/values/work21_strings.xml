@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="work_rates_label">Base / per correct cargo</string>
+    <string name="work_rates">%1$s / from %2$s units</string>
+    <string name="work_base_pay">Shift base %1$s · each correct cargo from %2$s, before streak and priority bonuses</string>
+    <string name="work_contract_xp">Experience reward: +%1$d</string>
+    <string name="work_promotion_notice">New career level! Check the available professions.</string>
+    <string name="work_record_notice">New shift earnings record!</string>
+    <string name="work_contract_streak">15 correct dispatches in a row</string>
+    <string name="work_contract_orders">Complete 3 orders in a row</string>
+    <string name="work_contract_double">Finish with a ×2 streak</string>
+    <string name="work_contract_speed">10 correct dispatches within 10 seconds</string>
+    <string name="work_contract_promotion">Reach a new career level</string>
+    <string name="work_records">Work records</string>
+    <string name="work_record_values">Shifts %1$d · correct %2$d · best wage %3$s · streak %4$d · fewest errors %5$s</string>
+    <string name="work_combo">Streak %1$d · premium ×%2$s · earned %3$s</string>
+    <string name="work_orders">Order picking</string>
+    <string name="work_order_hint">Select items in the listed order. Completed orders: %1$d</string>
+    <string name="work_streams">Cargo streams</string>
+    <string name="work_queue_hint">Queue %1$d / 5 · overflow %2$d. Dispatch the front item; ! marks a priority cargo with extra pay.</string>
+    <string name="work_speed_hint">90 seconds. Correct answers earn pay; mistakes reset only the streak. Premium multiplier is capped at ×2.</string>
+</resources>

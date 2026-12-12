@@ -10,6 +10,10 @@ import com.lastpaycheck.domain.model.failure
 import com.lastpaycheck.domain.model.map
 import com.lastpaycheck.domain.repository.CatalogRepository
 
+/**
+ * Validates a positive quantity and quoted minor-unit price, then submits a catalog-validated purchase.
+ * Reuse the OperationKey on retry; price changes and insufficient funds are typed failures, not partial buys.
+ */
 class BuyProductUseCase(
     private val catalog: CatalogRepository,
     private val coordinator: GameSessionCoordinator

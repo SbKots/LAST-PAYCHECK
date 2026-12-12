@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -19,13 +21,20 @@ import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.GameError
 import com.lastpaycheck.domain.model.GameSession
 import com.lastpaycheck.domain.model.OwnedVehicle
+import com.lastpaycheck.domain.model.PaymentSource
+import com.lastpaycheck.domain.model.RaceDefinition
 import com.lastpaycheck.domain.model.RaceOutcome
 import com.lastpaycheck.domain.model.VehicleAction
 import com.lastpaycheck.domain.model.VehicleCatalog
 import com.lastpaycheck.domain.model.VehicleDefinition
 import com.lastpaycheck.domain.model.VehicleFailure
 import com.lastpaycheck.domain.model.VehicleUpgrade
+import com.lastpaycheck.domain.model.marketPrice
+import com.lastpaycheck.domain.model.repairCost
+import com.lastpaycheck.domain.model.upgradeCost
 import com.lastpaycheck.presentation.R
+import com.lastpaycheck.presentation.hardware.RaceTiltControls
+import com.lastpaycheck.presentation.hardware.RaceTiltViewModel
 import com.lastpaycheck.presentation.ui.components.LpBody
 import com.lastpaycheck.presentation.ui.components.LpButton
 import com.lastpaycheck.presentation.ui.components.LpButtonStyle
@@ -84,11 +93,13 @@ internal fun DealershipScreen(
     game,
     onBack
 ) { catalog, _ ->
-    VehicleArtwork(catalog.vehicles.first().id)
-    LpCaption(stringResource(R.string.vehicle_catalog_source, catalog.version))
+    VehicleArtwork(catalog.vehicles.first().id, customization = session.customization)
+    LpCaption(stringResource(R.string.cars_game_values))
+    CarsBaseStatus(catalog)
     catalog.vehicles.forEach { car ->
         SectionCard(vehicleName(car.id)) {
-            LpBody(gameMoney(car.priceMinor))
+            VehicleIdentityDetails(catalog.identities[car.id])
+            LpBody(gameMoney(session.marketPrice(car.priceMinor)))
             VehicleStats(car, null)
             LpButton(
                 stringResource(R.string.vehicle_details),
@@ -97,9 +108,10 @@ internal fun DealershipScreen(
             )
         }
     }
+    CarsBaseSource(catalog, game::refreshVehicles)
     SectionCard(stringResource(R.string.vehicle_compare)) {
         catalog.vehicles.forEach { car ->
-            LpCaption(vehicleName(car.id) + " · " + gameMoney(car.priceMinor))
+            LpCaption(vehicleName(car.id) + " · " + gameMoney(session.marketPrice(car.priceMinor)))
             LpCaption(
                 stringResource(
                     R.string.vehicle_specs,
@@ -132,14 +144,18 @@ internal fun GarageScreen(
     onBack
 ) { _, _ ->
     val progress = session.vehicles
-    VehicleArtwork(progress.activeVehicleId.orEmpty(), garage = true)
+    VehicleArtwork(
+        progress.activeVehicleId.orEmpty(),
+        garage = true,
+        customization = session.customization
+    )
     if (progress.garage.isEmpty()) {
         SectionCard(stringResource(R.string.vehicle_empty)) {
             LpCaption(stringResource(R.string.vehicle_empty_hint))
             LpButton(
                 stringResource(R.string.stores_open_dealership),
                 onDealer,
-                Modifier.fillMaxWidth().testTag("garage.dealership")
+                Modifier.fillMaxWidth().testTag("garage.empty.dealership")
             )
         }
     } else {
@@ -151,6 +167,7 @@ internal fun GarageScreen(
                     )
                 }
                 LpBody(stringResource(R.string.vehicle_condition, car.condition))
+                VehicleSalePanel(session, car, game)
                 LpButton(
                     stringResource(R.string.vehicle_details),
                     { onCar(car.definition.id) },
@@ -168,7 +185,7 @@ internal fun GarageScreen(
     LpButton(
         stringResource(R.string.stores_open_dealership),
         onDealer,
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().testTag("garage.dealership"),
         LpButtonStyle.Secondary
     )
     LpButton(
@@ -196,7 +213,7 @@ internal fun VehicleDetailScreen(
     val car = catalog.vehicles.find { it.id == modelId }
     val owned = session.vehicles.garage.find { it.definition.id == modelId }
     var pending by remember(modelId) { mutableStateOf<VehicleAction?>(null) }
-    var price by remember(modelId) { mutableStateOf(0L) }
+    var price by remember(modelId) { mutableLongStateOf(0L) }
     var operationId by remember(modelId) { mutableStateOf("") }
     fun confirm(action: VehicleAction, amount: Long) {
         pending = action
@@ -207,12 +224,12 @@ internal fun VehicleDetailScreen(
     if (definition == null) {
         LpBody(stringResource(R.string.game_item_missing))
     } else {
-        VehicleArtwork(modelId, garage = owned != null)
+        VehicleArtwork(modelId, garage = owned != null, customization = session.customization)
         SectionCard(vehicleName(modelId)) {
             VehicleStats(definition, owned)
-            LpBody(gameMoney(definition.priceMinor))
+            LpBody(gameMoney(session.marketPrice(definition.priceMinor)))
             if (owned == null) {
-                val enough = session.player.moneyMinor >= definition.priceMinor
+                val enough = session.player.moneyMinor >= session.marketPrice(definition.priceMinor)
                 val blocked = when {
                     session.clock.isPaused -> R.string.progress_unpause_hint
                     session.activeActivity != null ||
@@ -223,10 +240,36 @@ internal fun VehicleDetailScreen(
                 }
                 blocked?.let { LpCaption(stringResource(it), Modifier.testTag("vehicle.blocked")) }
                 LpButton(
-                    stringResource(R.string.vehicle_buy),
-                    { confirm(VehicleAction.Buy(modelId), definition.priceMinor) },
+                    stringResource(R.string.bank_buy_cash),
+                    {
+                        confirm(
+                            VehicleAction.Buy(
+                                modelId,
+                                quotedPriceMinor = session.marketPrice(definition.priceMinor)
+                            ),
+                            session.marketPrice(definition.priceMinor)
+                        )
+                    },
                     Modifier.fillMaxWidth().testTag("vehicle.buy.$modelId"),
                     enabled = blocked == null
+                )
+                LpButton(
+                    stringResource(R.string.bank_buy_account),
+                    {
+                        confirm(
+                            VehicleAction.Buy(
+                                modelId,
+                                PaymentSource.BANK,
+                                session.marketPrice(definition.priceMinor)
+                            ),
+                            session.marketPrice(definition.priceMinor)
+                        )
+                    },
+                    Modifier.fillMaxWidth().testTag("vehicle.buy.bank.$modelId"),
+                    enabled = session.bank.opened &&
+                        session.bank.balanceMinor >= session.marketPrice(definition.priceMinor) &&
+                        !busy && !session.clock.isPaused && session.activeActivity == null &&
+                        session.vehicles.race == null
                 )
             } else {
                 LpBody(stringResource(R.string.vehicle_condition, owned.condition))
@@ -249,11 +292,17 @@ internal fun VehicleDetailScreen(
                         session.vehicles.activeVehicleId != modelId
                 )
                 LpButton(
-                    stringResource(R.string.vehicle_repair, gameMoney(owned.repairPrice)),
-                    { confirm(VehicleAction.Repair(modelId), owned.repairPrice) },
+                    stringResource(R.string.vehicle_repair, gameMoney(session.repairCost(owned))),
+                    {
+                        confirm(
+                            VehicleAction.Repair(modelId, session.repairCost(owned)),
+                            session.repairCost(owned)
+                        )
+                    },
                     Modifier.fillMaxWidth(),
                     enabled = !busy && !session.clock.isPaused &&
-                        owned.condition < 100 && session.player.moneyMinor >= owned.repairPrice
+                        owned.condition < 100 &&
+                        session.player.moneyMinor >= session.repairCost(owned)
                 )
             }
         }
@@ -269,12 +318,39 @@ internal fun VehicleDetailScreen(
                     LpButton(
                         stringResource(
                             R.string.vehicle_upgrade_price,
-                            gameMoney(it.upgradePrice(part))
+                            gameMoney(session.upgradeCost(it, part))
                         ),
-                        { confirm(VehicleAction.Upgrade(modelId, part), it.upgradePrice(part)) },
+                        {
+                            confirm(
+                                VehicleAction.Upgrade(
+                                    modelId,
+                                    part,
+                                    quotedPriceMinor = session.upgradeCost(it, part)
+                                ),
+                                session.upgradeCost(it, part)
+                            )
+                        },
                         Modifier.fillMaxWidth().testTag("vehicle.upgrade.${part.name}"),
                         enabled = level < 3 && !busy && !session.clock.isPaused &&
-                            session.player.moneyMinor >= it.upgradePrice(part)
+                            session.player.moneyMinor >= session.upgradeCost(it, part)
+                    )
+                    LpButton(
+                        stringResource(R.string.bank_buy_account),
+                        {
+                            confirm(
+                                VehicleAction.Upgrade(
+                                    modelId,
+                                    part,
+                                    PaymentSource.BANK,
+                                    session.upgradeCost(it, part)
+                                ),
+                                session.upgradeCost(it, part)
+                            )
+                        },
+                        Modifier.fillMaxWidth(),
+                        enabled = level < 3 && !busy && !session.clock.isPaused &&
+                            session.bank.opened &&
+                            session.bank.balanceMinor >= session.upgradeCost(it, part)
                     )
                 }
             }
@@ -284,7 +360,15 @@ internal fun VehicleDetailScreen(
     pending?.let { action ->
         GameConfirmation(
             stringResource(R.string.vehicle_confirmation),
-            vehicleName(modelId) + " · " + gameMoney(price),
+            vehicleName(modelId) + " · " + gameMoney(price) + " · " + stringResource(
+                if ((action is VehicleAction.Buy && action.source == PaymentSource.BANK) ||
+                    (action is VehicleAction.Upgrade && action.source == PaymentSource.BANK)
+                ) {
+                    R.string.bank_buy_account
+                } else {
+                    R.string.bank_buy_cash
+                }
+            ),
             stringResource(R.string.vehicle_confirm),
             { pending = null },
             {
@@ -310,7 +394,11 @@ internal fun RaceSelectionScreen(
     game,
     onBack
 ) { catalog, busy ->
-    VehicleArtwork(session.vehicles.activeVehicleId.orEmpty(), garage = true)
+    VehicleArtwork(
+        session.vehicles.activeVehicleId.orEmpty(),
+        garage = true,
+        customization = session.customization
+    )
     if (session.vehicles.race != null) {
         LpButton(
             stringResource(R.string.race_resume),
@@ -320,6 +408,20 @@ internal fun RaceSelectionScreen(
     }
     catalog.races.forEach { race ->
         SectionCard(raceName(race.id)) {
+            RaceChallenge(race)
+            session.vehicles.records[race.id]?.let { record ->
+                LpCaption(
+                    stringResource(
+                        R.string.race_record,
+                        record.bestWinMillis?.let { "%.1f".format(it / 1000.0) }
+                            ?: stringResource(R.string.race_record_none),
+                        record.mostTokens,
+                        record.bestStreak,
+                        record.mostSteers,
+                        record.attempts
+                    )
+                )
+            }
             LpCaption(
                 stringResource(
                     R.string.race_track_rules,
@@ -387,9 +489,14 @@ internal fun RacePreparationScreen(
 ) { catalog, busy ->
     val race = catalog.races.find { it.id == eventId }
     val car = session.vehicles.activeVehicle
-    VehicleArtwork(car?.definition?.id.orEmpty(), garage = true)
+    VehicleArtwork(
+        car?.definition?.id.orEmpty(),
+        garage = true,
+        customization = session.customization
+    )
     if (race != null && car != null) {
         SectionCard(raceName(race.id)) {
+            RaceChallenge(race)
             VehicleStats(car.definition, car)
             LpCaption(stringResource(R.string.vehicle_condition, car.condition))
             LpCaption(
@@ -436,14 +543,17 @@ internal fun RaceScreen(
     session: GameSession,
     game: MainViewModel,
     onResult: (String) -> Unit,
-    onGarage: () -> Unit
+    onGarage: () -> Unit,
+    tilt: RaceTiltViewModel? = null
 ) {
     val race = session.vehicles.race
     val busy by game.sectionBusy.collectAsStateWithLifecycle()
     val error by game.vehicleError.collectAsStateWithLifecycle()
     var abandoning by remember { mutableStateOf(false) }
-    var lastCollected by remember(race?.id) { mutableStateOf(race?.collectedPickupIds?.size ?: 0) }
-    var lastCollisions by remember(race?.id) { mutableStateOf(race?.collisions ?: 0) }
+    var lastCollected by remember(race?.id) {
+        mutableIntStateOf(race?.collectedPickupIds?.size ?: 0)
+    }
+    var lastCollisions by remember(race?.id) { mutableIntStateOf(race?.collisions ?: 0) }
     var notice by remember(race?.id) { mutableStateOf<Int?>(null) }
     LaunchedEffect(race?.collectedPickupIds?.size, race?.collisions) {
         race?.let {
@@ -545,7 +655,21 @@ internal fun RaceScreen(
                     Modifier.testTag("race.feedback")
                 )
             }
-            RaceArtwork(it)
+            RaceArtwork(it, session.customization)
+            if (tilt != null) {
+                RaceTiltControls(
+                    tilt,
+                    race.id,
+                    !session.clock.isPaused,
+                    it.position,
+                    it.targetPosition
+                ) { target ->
+                    game.vehicleAction(
+                        VehicleAction.Steer(race.id, target),
+                        UUID.randomUUID().toString()
+                    )
+                }
+            }
             LpCaption(stringResource(R.string.race_controls_short))
             LpButton(
                 stringResource(
@@ -584,7 +708,7 @@ internal fun RaceResultScreen(session: GameSession, raceId: String, onGarage: ()
         screenTag = "screen.race.result"
     ) {
         result?.let {
-            VehicleArtwork(it.vehicleId, garage = true)
+            VehicleArtwork(it.vehicleId, garage = true, customization = session.customization)
             SectionCard(stringResource(outcomeLabel(it.outcome))) {
                 LpBody(gameMoney(it.rewardMinor), Modifier.testTag("race.reward"))
                 LpCaption(stringResource(R.string.race_base_reward, gameMoney(it.baseRewardMinor)))
@@ -629,14 +753,15 @@ private fun VehicleStats(definition: VehicleDefinition, owned: OwnedVehicle?) {
 }
 
 @Composable
-internal fun vehicleName(id: String) = stringResource(
-    when (id) {
-        "city-hatch" -> R.string.vehicle_hatch
-        "family-wagon" -> R.string.vehicle_wagon
-        "sport-coupe" -> R.string.vehicle_coupe
-        else -> R.string.game_item_missing
-    }
-)
+internal fun vehicleName(id: String) =
+    LocalVehicleIdentities.current[id]?.displayName ?: stringResource(
+        when (id) {
+            "city-hatch" -> R.string.vehicle_hatch
+            "family-wagon" -> R.string.vehicle_wagon
+            "sport-coupe" -> R.string.vehicle_coupe
+            else -> R.string.game_item_missing
+        }
+    )
 
 private fun upgradeLabel(part: VehicleUpgrade) = when (part) {
     VehicleUpgrade.ENGINE -> R.string.vehicle_engine
@@ -652,6 +777,20 @@ private fun outcomeLabel(outcome: RaceOutcome) = when (outcome) {
     RaceOutcome.ABANDONED -> R.string.race_abandoned
     RaceOutcome.HEALTH -> R.string.race_health
     RaceOutcome.TOKENS_MISSED -> R.string.race_tokens_missed
+    RaceOutcome.CHALLENGE_MISSED -> R.string.race_challenge_missed
+}
+
+@Composable
+private fun RaceChallenge(race: RaceDefinition) {
+    if (race.requiredClean || race.requiredStreak > 0 || race.requiredSteers > 0) {
+        LpCaption(
+            stringResource(
+                R.string.race_precision_rules,
+                race.requiredStreak,
+                race.requiredSteers
+            )
+        )
+    }
 }
 
 @Composable
@@ -679,6 +818,8 @@ private fun raceName(id: String) = stringResource(
     when (id) {
         "city-circuit" -> R.string.race_city
         "industrial-run" -> R.string.race_industrial
+        "courier-dash" -> R.string.race_courier
+        "precision-run" -> R.string.race_precision
         else -> R.string.race_intro
     }
 )
@@ -688,6 +829,8 @@ private fun raceEstimate(id: String) = stringResource(
     when (id) {
         "city-circuit" -> R.string.race_time_city
         "industrial-run" -> R.string.race_time_expert
+        "courier-dash" -> R.string.race_time_short
+        "precision-run" -> R.string.race_time_short
         else -> R.string.race_time_intro
     }
 )

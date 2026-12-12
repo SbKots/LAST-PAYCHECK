@@ -61,7 +61,7 @@
     <string name="progress_confirmation">Confirm password</string>
     <string name="progress_sign_out">Sign out</string>
     <string name="progress_forget_session">Clear sign-in on this device</string>
-    <string name="progress_email_sent">Check your email. Confirm your address before signing in.</string>
+    <string name="progress_email_sent">Request received. If this address needs confirmation, check your email. If an account already exists, sign in or recover access.</string>
     <string name="progress_recovery_sent">Request sent. If this address is registered, instructions will arrive by email. Follow the link to recover access.</string>
     <string name="progress_signed_in">Signed in</string>
     <string name="progress_auth_network">Cannot connect to Supabase. Your input is preserved. Try again.</string>

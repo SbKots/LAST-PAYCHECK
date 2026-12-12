@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "source": "https://api.cars-base.ru",
+  "demoMode": true,
+  "models": [
+    {
+      "gameId": "city-hatch",
+      "model": {
+        "id": "AUDI_A1",
+        "mark_id": "AUDI",
+        "name": "A1",
+        "year_from": 2010,
+        "year_to": 2026,
+        "class": "B"
+      },
+      "mark": {
+        "id": "AUDI",
+        "name": "Audi",
+        "cyrillic_name": "Ауди",
+        "numeric_id": 3139,
+        "year_from": 1927,
+        "year_to": 2026,
+        "popular": 1,
+        "country": "Германия",
+        "updated_at": "2025-07-26 22:33:37"
+      },
+      "configuration": {
+        "id": "20331114",
+        "generation_id": "20331105",
+        "model_id": "AUDI_A1",
+        "mark_id": "AUDI",
+        "name": "Хэтчбек 5 дв. Sportback",
+        "body_type": "HATCHBACK_5_DOORS",
+        "doors_count": 5,
+        "updated_at": "2025-07-26 16:51:00"
+      }
+    },
+    {
+      "gameId": "family-wagon",
+      "model": {
+        "id": "AUDI_A4",
+        "mark_id": "AUDI",
+        "name": "A4",
+        "year_from": 1994,
+        "year_to": 2025,
+        "class": "D"
+      },
+      "mark": {
+        "id": "AUDI",
+        "name": "Audi",
+        "cyrillic_name": "Ауди",
+        "numeric_id": 3139,
+        "year_from": 1927,
+        "year_to": 2026,
+        "popular": 1,
+        "country": "Германия",
+        "updated_at": "2025-07-26 22:33:37"
+      },
+      "configuration": {
+        "id": "20637615",
+        "generation_id": "20637504",
+        "model_id": "AUDI_A4",
+        "mark_id": "AUDI",
+        "name": "Универсал 5 дв.",
+        "body_type": "WAGON_5_DOORS",
+        "doors_count": 5,
+        "updated_at": "2025-07-26 16:51:00"
+      }
+    },
+    {
+      "gameId": "sport-coupe",
+      "model": {
+        "id": "BMW_M4",
+        "mark_id": "BMW",
+        "name": "M4",
+        "year_from": 2014,
+        "year_to": 2026,
+        "class": "D"
+      },
+      "mark": {
+        "id": "BMW",
+        "name": "BMW",
+        "cyrillic_name": "БМВ",
+        "numeric_id": 3141,
+        "year_from": 1927,
+        "year_to": 2026,
+        "popular": 1,
+        "country": "Германия",
+        "updated_at": "2025-07-26 22:33:37"
+      },
+      "configuration": {
+        "id": "20106327",
+        "generation_id": "20106321",
+        "model_id": "BMW_M4",
+        "mark_id": "BMW",
+        "name": "Купе",
+        "body_type": "COUPE",
+        "doors_count": 2,
+        "updated_at": "2025-07-26 16:51:00"
+      }
+    }
+  ]
+}

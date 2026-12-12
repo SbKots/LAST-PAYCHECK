@@ -1,0 +1,14 @@
+<resources>
+    <string name="reference_title">Источники данных</string>
+    <string name="reference_live">Получен актуальный ответ</string>
+    <string name="reference_demo">Публичная демонстрация · Ограниченный каталог</string>
+    <string name="reference_cached">Проверенный кеш устройства</string>
+    <string name="reference_fallback">Опубликованная копия / офлайн-резерв</string>
+    <string name="reference_auth">Для посредника требуется вход в аккаунт</string>
+    <string name="reference_unavailable">Источник недоступен</string>
+    <string name="reference_retained">Не удалось обновить или записать кеш. Существующие данные остаются доступны.</string>
+    <string name="reference_car_hint">Справочные модели CarsBase. Игровые автомобили и характеристики гонок сбалансированы отдельно.</string>
+    <string name="reference_job_hint">Справочник профессий O*NET. Условия смен и зарплаты сбалансированы отдельно; локальная карьера работает офлайн.</string>
+    <string name="reference_cpi">Годовой ИПЦ World Bank: %1$s%% · %2$d г. Новая игра закрепляет это значение; обновление не меняет цены прежних сохранений.</string>
+    <string name="reference_refresh">Обновить источники</string>
+</resources>

@@ -26,6 +26,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.zxing.core)
     implementation(project(":domain"))
     api(libs.androidx.work.runtime)
     androidTestImplementation(libs.androidx.work.testing)

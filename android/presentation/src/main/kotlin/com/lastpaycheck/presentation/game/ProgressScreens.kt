@@ -12,6 +12,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -30,6 +31,7 @@ import com.lastpaycheck.domain.model.GameSession
 import com.lastpaycheck.domain.model.TimedActivity
 import com.lastpaycheck.domain.model.TransactionCategory
 import com.lastpaycheck.domain.model.ValidationIssue
+import com.lastpaycheck.domain.model.marketPrice
 import com.lastpaycheck.domain.usecase.GetCourseAvailabilityUseCase
 import com.lastpaycheck.presentation.R
 import com.lastpaycheck.presentation.ui.components.LpBody
@@ -45,15 +47,16 @@ internal fun FinanceScreen(
     sessionId: String,
     viewModel: FinanceViewModel,
     game: MainViewModel,
+    onBank: () -> Unit,
     onBack: () -> Unit
 ) {
     val result by viewModel.state.collectAsStateWithLifecycle()
     val gameState by game.state.collectAsStateWithLifecycle()
     val live = (gameState.forSession(sessionId) as? MainUiState.Content)?.session
-    LaunchedEffect(sessionId, live?.player?.moneyMinor, live?.clock?.day) {
+    LaunchedEffect(sessionId, live?.player?.moneyMinor, live?.clock?.day, live?.bank) {
         viewModel.load(sessionId)
     }
-    var filter by rememberSaveable { mutableStateOf(0) }
+    var filter by rememberSaveable { mutableIntStateOf(0) }
     val overview = (result as? DomainResult.Success)?.value?.takeIf { it.session.id == sessionId }
     SectionPage(
         stringResource(R.string.progress_finances),
@@ -63,6 +66,11 @@ internal fun FinanceScreen(
         { GameBackButton(onBack) },
         screenTag = "screen.finances"
     ) {
+        LpButton(
+            stringResource(R.string.bank_title),
+            onBank,
+            Modifier.fillMaxWidth().testTag("finance.bank")
+        )
         when (val current = result) {
             null -> GameLoading()
             is DomainResult.Failure -> SectionCard(stringResource(R.string.finance_unavailable)) {
@@ -70,8 +78,41 @@ internal fun FinanceScreen(
                 LpButton(stringResource(R.string.catalog_retry), { viewModel.load(sessionId) })
             }
             is DomainResult.Success -> overview?.let { data ->
+                MarketPanel(data.session)
                 SectionCard(stringResource(R.string.progress_balance)) {
                     MoneyValue(data.session.player.moneyMinor, Modifier.testTag("finance.balance"))
+                    LpCaption(
+                        stringResource(
+                            R.string.bank_cash,
+                            gameMoney(data.session.player.moneyMinor)
+                        )
+                    )
+                    LpCaption(
+                        stringResource(
+                            R.string.bank_account,
+                            gameMoney(data.session.bank.balanceMinor)
+                        )
+                    )
+                    LpCaption(
+                        stringResource(
+                            R.string.bank_total,
+                            gameMoney(data.session.bank.totalFunds(data.session.player.moneyMinor))
+                        )
+                    )
+                    LpCaption(
+                        stringResource(R.string.bank_debt, gameMoney(data.session.bank.debtMinor))
+                    )
+                    LpCaption(
+                        stringResource(
+                            R.string.bank_net,
+                            gameMoney(
+                                data.session.bank.netWorth(
+                                    data.session.player.moneyMinor,
+                                    data.session.player.rentDebtMinor
+                                )
+                            )
+                        )
+                    )
                     LpCaption(
                         stringResource(
                             R.string.progress_debt,
@@ -88,14 +129,8 @@ internal fun FinanceScreen(
                     }
                 }
                 BalanceHistory(data.dailyBalances)
-                SectionCard(
-                    stringResource(
-                        R.string.progress_economy,
-                        data.session.scenario.country,
-                        data.session.scenario.year,
-                        data.session.scenario.annualInflationPercent.toPlainString()
-                    )
-                ) {
+                SectionCard(stringResource(R.string.polish_actual_transactions)) {
+                    LpCaption(stringResource(R.string.polish_actual_transactions_hint))
                     data.statistics.byCategoryMinor.forEach { (category, amount) ->
                         LpCaption(
                             stringResource(transactionLabel(category)) + " · " + gameMoney(amount)
@@ -149,12 +184,20 @@ private fun MoneyValue(amount: Long, modifier: Modifier = Modifier) {
 }
 
 private fun transactionLabel(category: TransactionCategory): Int = when (category) {
+    TransactionCategory.LOAN_RECEIVED -> R.string.bank_loan_received
+    TransactionCategory.LOAN_PRINCIPAL -> R.string.bank_principal
+    TransactionCategory.LOAN_INTEREST -> R.string.bank_interest
+    TransactionCategory.REWARD -> R.string.exp_reward
+    TransactionCategory.FURNITURE -> R.string.style_furniture
+    TransactionCategory.COSMETIC -> R.string.style_character
+    TransactionCategory.CAR_STYLE -> R.string.style_vehicle
     TransactionCategory.PURCHASE -> R.string.progress_purchase
     TransactionCategory.COURSE -> R.string.progress_course
     TransactionCategory.WAGE -> R.string.progress_wage
     TransactionCategory.RENT -> R.string.progress_rent
     TransactionCategory.DEBT_PAYMENT -> R.string.progress_debt_payment
     TransactionCategory.EVENT -> R.string.progress_event
+    TransactionCategory.CAR_SALE -> R.string.vehicle_sale_income
     TransactionCategory.CAR_PURCHASE -> R.string.vehicle_journal_purchase
     TransactionCategory.CAR_UPGRADE -> R.string.vehicle_journal_upgrade
     TransactionCategory.CAR_REPAIR -> R.string.vehicle_journal_repair
@@ -169,7 +212,10 @@ internal fun HeroScreen(
     onTraining: () -> Unit,
     onSettings: () -> Unit,
     onAccount: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onProgression: () -> Unit = {},
+    onCustomization: () -> Unit = {},
+    onPromos: () -> Unit = {}
 ) {
     var name by rememberSaveable(session.id) { mutableStateOf(session.player.name) }
     val error by game.nameError.collectAsStateWithLifecycle()
@@ -202,6 +248,16 @@ internal fun HeroScreen(
             )
             LpCaption(stringResource(R.string.game_job, gameJob(session.player.selectedJobId)))
         }
+        LpCaption(stringResource(R.string.character_age_value, session.player.age))
+        CharacterArtwork(session.customization)
+        LpButton(stringResource(R.string.exp_title), onProgression, Modifier.fillMaxWidth())
+        LpButton(
+            stringResource(R.string.promo_title),
+            onPromos,
+            Modifier.fillMaxWidth().testTag("hero.promos")
+        )
+        LpButton(stringResource(R.string.style_title), onCustomization, Modifier.fillMaxWidth())
+        ReferencePanel(game)
         NeedsPanel(session.player.needs, compact = true)
         SectionCard(stringResource(R.string.progress_character_name)) {
             LpTextField(
@@ -265,7 +321,7 @@ internal fun TrainingScreen(session: GameSession, game: MainViewModel, onBack: (
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var observedCourse by rememberSaveable(session.id) { mutableStateOf(false) }
     var previousExperience by rememberSaveable(session.id) {
-        mutableStateOf(session.player.experience)
+        mutableIntStateOf(session.player.experience)
     }
     LaunchedEffect(
         session.id,
@@ -283,7 +339,7 @@ internal fun TrainingScreen(session: GameSession, game: MainViewModel, onBack: (
             GameBackButton(onBack)
         }
     ) {
-        ApartmentArtwork()
+        ApartmentPreview(session.customization)
         SectionCard(stringResource(R.string.progress_general_skill)) {
             LpBody(stringResource(R.string.progress_level, session.player.level))
             LpCaption(
@@ -348,7 +404,7 @@ internal fun TrainingScreen(session: GameSession, game: MainViewModel, onBack: (
                         LpBody(
                             stringResource(
                                 R.string.progress_course_details,
-                                gameMoney(course.priceMinor),
+                                gameMoney(session.marketPrice(course.priceMinor)),
                                 course.durationHours,
                                 course.experienceGain
                             )

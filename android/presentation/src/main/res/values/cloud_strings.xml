@@ -15,8 +15,17 @@
     <string name="cloud_upload">Create or update backup</string>
     <string name="cloud_restore">Restore reviewed copy</string>
     <string name="cloud_confirm_upload">Upload the complete local progress for this account? A newer or diverged cloud game cannot be overwritten.</string>
-    <string name="cloud_confirm_restore">Restore the reviewed cloud progress? Older and diverged copies are blocked. The game will open paused; existing promo claims are retained.</string>
+    <string name="cloud_confirm_restore">Replace the local game with the reviewed copy? A verified recovery backup is created first. An older copy can roll back local spending and money. Existing device promotion claims are retained. The restored game opens paused.</string>
     <string name="cloud_confirm">Confirm</string>
     <string name="cloud_cancel">Cancel</string>
     <string name="cloud_legacy_retained">Android progress has its own backup field. Existing account data is retained.</string>
+    <string name="cloud_signed_in">Signed in</string>
+    <string name="cloud_keep_local">Continue locally without replacing progress</string>
+    <string name="cloud_server">Server error. Your local game is retained; check again later.</string>
+    <string name="cloud_updated">Server updated: %1$s</string>
+    <string name="cloud_created_unknown">The server does not record a separate copy creation date.</string>
+    <string name="cloud_remote_label">Cloud game</string>
+    <string name="cloud_local_label">Local game</string>
+    <string name="cloud_character">%1$s · day %2$d · level %3$d\nCash: %4$.2f units · game revision %5$d · format %6$d</string>
+    <string name="cloud_created">Copy created (device time): %1$s</string>
 </resources>

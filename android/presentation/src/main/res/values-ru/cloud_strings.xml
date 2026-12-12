@@ -15,8 +15,17 @@
     <string name="cloud_upload">Создать или обновить копию</string>
     <string name="cloud_restore">Восстановить проверенную копию</string>
     <string name="cloud_confirm_upload">Отправить полный локальный прогресс в этот аккаунт? Более новая облачная игра или копия с другими операциями защищена от перезаписи.</string>
-    <string name="cloud_confirm_restore">Восстановить проверенный прогресс из облака? Старые копии и расходящиеся операции заблокированы. Игра откроется на паузе; использованные промокоды сохранятся.</string>
+    <string name="cloud_confirm_restore">Заменить локальную игру проверенной копией? Перед заменой создаётся проверенная резервная копия. Старый снимок может откатить локальные покупки и деньги. Одноразовые промокоды на этом устройстве сохранятся. Игра откроется на паузе.</string>
     <string name="cloud_confirm">Подтвердить</string>
     <string name="cloud_cancel">Отмена</string>
     <string name="cloud_legacy_retained">Android-прогресс хранится в отдельном поле копии. Прежние данные аккаунта сохраняются.</string>
+    <string name="cloud_signed_in">Вход выполнен</string>
+    <string name="cloud_keep_local">Продолжить локально без замены прогресса</string>
+    <string name="cloud_server">Ошибка сервера. Локальная игра сохранена; повторите проверку позже.</string>
+    <string name="cloud_updated">Обновлено на сервере: %1$s</string>
+    <string name="cloud_created_unknown">Дата создания отдельной копии сервером не хранится.</string>
+    <string name="cloud_remote_label">Прохождение в облаке</string>
+    <string name="cloud_local_label">Прохождение на устройстве</string>
+    <string name="cloud_character">%1$s · день %2$d · уровень %3$d\nНаличные: %4$.2f ед. · ревизия игры %5$d · формат %6$d</string>
+    <string name="cloud_created">Копия создана (время устройства): %1$s</string>
 </resources>

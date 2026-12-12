@@ -8,6 +8,7 @@ import com.lastpaycheck.data.local.BackupTooLarge
 import com.lastpaycheck.data.local.LocalPersistence
 import com.lastpaycheck.data.remote.dto.SaveArgsDto
 import com.lastpaycheck.data.remote.dto.SaveRequestDto
+import com.lastpaycheck.domain.model.AuthError
 import com.lastpaycheck.domain.model.DomainResult
 import com.lastpaycheck.domain.model.GameError
 import com.lastpaycheck.domain.model.RemoteFailure
@@ -25,6 +26,7 @@ import kotlinx.coroutines.withContext
 class SupabaseCloudBackupRepository internal constructor(
     private val storage: BackupStorage,
     private val network: SupabaseNetwork,
+    private val now: () -> String = { java.time.Instant.now().toString() },
     private val owner: suspend () -> String?
 ) : CloudBackupRepository {
     constructor(
@@ -32,17 +34,22 @@ class SupabaseCloudBackupRepository internal constructor(
         network: SupabaseNetwork,
         account: SupabaseAccountRepository
     ) :
-        this(local.backupStorage, network, {
+        this(local.backupStorage, network, owner = {
             // providerToken refreshes the protected Auth session and verifies the user remotely.
             when (val current = account.current()) {
                 is com.lastpaycheck.domain.model.AuthResult.Success -> current.value?.id
                 is com.lastpaycheck.domain.model.AuthResult.Failure -> {
-                    val networkFailure = current.reason in setOf(
-                        com.lastpaycheck.domain.model.AuthError.NETWORK,
-                        com.lastpaycheck.domain.model.AuthError.TIMEOUT,
-                        com.lastpaycheck.domain.model.AuthError.SERVER
-                    )
-                    fail(if (networkFailure) CloudBackupIssue.NETWORK else CloudBackupIssue.AUTH)
+                    val issue = when (current.reason) {
+                        AuthError.NETWORK,
+                        AuthError.TIMEOUT -> CloudBackupIssue.NETWORK
+                        AuthError.STORAGE -> CloudBackupIssue.STORAGE
+                        AuthError.INVALID_RESPONSE -> CloudBackupIssue.INVALID
+                        AuthError.SERVER,
+                        AuthError.CONFIGURATION,
+                        AuthError.UNKNOWN -> CloudBackupIssue.SERVER
+                        else -> CloudBackupIssue.AUTH
+                    }
+                    fail(issue)
                 }
                 is com.lastpaycheck.domain.model.AuthResult.Invalid -> null
             }
@@ -59,12 +66,13 @@ class SupabaseCloudBackupRepository internal constructor(
         val state = state()
         if (state.review != review || !review.canUpload) fail(CloudBackupIssue.CONFLICT)
         val local = state.local ?: fail(CloudBackupIssue.STORAGE)
-        val encoded = BackupCodec.withBackup(state.document, review.owner, local)
+        val encoded = BackupCodec.withBackup(state.document, review.owner, local, now())
         val saved = remote {
             network.saveApi.saveGame(
                 SaveRequestDto(
                     SaveArgsDto(encoded, review.cloudRevision)
-                )
+                ),
+                review.owner
             )
         }
         val savedBundle = BackupCodec.fromDocument(review.owner, saved.snapshot)
@@ -94,7 +102,7 @@ class SupabaseCloudBackupRepository internal constructor(
 
     private suspend fun state(): State {
         val id = owner() ?: fail(CloudBackupIssue.AUTH)
-        val rows = remote { network.saveApi.readOwnSave() }
+        val rows = remote { network.saveApi.readOwnSave(id) }
         if (rows.size > 1 || rows.any { it.userId != id || it.revision <= 0 }) {
             fail(CloudBackupIssue.INVALID)
         }
@@ -116,8 +124,29 @@ class SupabaseCloudBackupRepository internal constructor(
                 ),
                 row?.let { com.lastpaycheck.data.local.backupHash(document.toString()) },
                 local != null && (cloud == null || BackupCodec.isContinuation(cloud, local)),
-                cloud != null && (local == null || BackupCodec.isContinuation(local, cloud)),
-                document.keys.any { it != com.lastpaycheck.data.local.ANDROID_BACKUP_KEY }
+                cloud != null,
+                document.keys.any { it != com.lastpaycheck.data.local.ANDROID_BACKUP_KEY },
+                cloudSession?.let {
+                    com.lastpaycheck.domain.repository.CloudGameSummary(
+                        it.player.name,
+                        it.clock.day,
+                        it.player.level,
+                        it.player.moneyMinor,
+                        it.revision,
+                        1
+                    )
+                },
+                localSession?.let {
+                    com.lastpaycheck.domain.repository.CloudGameSummary(
+                        it.player.name,
+                        it.clock.day,
+                        it.player.level,
+                        it.player.moneyMinor,
+                        it.revision,
+                        1
+                    )
+                },
+                BackupCodec.creationDate(document)
             )
         )
     }
@@ -131,6 +160,7 @@ class SupabaseCloudBackupRepository internal constructor(
                     RemoteFailure.STALE_REVISION, RemoteFailure.CONFLICT ->
                         CloudBackupIssue.CONFLICT
                     RemoteFailure.INVALID_RESPONSE -> CloudBackupIssue.INVALID
+                    RemoteFailure.SERVER, RemoteFailure.HTTP -> CloudBackupIssue.SERVER
                     else -> CloudBackupIssue.NETWORK
                 }
                 fail(issue)
@@ -147,6 +177,8 @@ class SupabaseCloudBackupRepository internal constructor(
                 throw cancelled
             } catch (error: BackupFailure) {
                 CloudBackupResult.Failure(error.issue)
+            } catch (_: com.lastpaycheck.data.local.BackupRecoveryFailure) {
+                CloudBackupResult.Failure(CloudBackupIssue.STORAGE)
             } catch (_: BackupTooLarge) {
                 CloudBackupResult.Failure(CloudBackupIssue.TOO_LARGE)
             } catch (_: IllegalStateException) {

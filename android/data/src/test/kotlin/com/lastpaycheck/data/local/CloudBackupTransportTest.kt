@@ -25,10 +25,13 @@ class CloudBackupTransportTest {
         }
     }
 
+    private val token = "e30." + java.util.Base64.getUrlEncoder().withoutPadding()
+        .encodeToString("{\"sub\":\"owner-a\"}".encodeToByteArray()) + ".test"
+
     private fun network(server: MockWebServer, connected: Boolean = true) = SupabaseNetwork(
         server.url("/").toString(),
         "public",
-        TokenProvider { "a.b.c" },
+        TokenProvider { token },
         { connected }
     )
 
@@ -37,7 +40,9 @@ class CloudBackupTransportTest {
             "user_id" to JsonPrimitive("owner-a"),
             "revision" to JsonPrimitive(revision),
             "updated_at" to JsonPrimitive("2026-12-11T00:00:00Z"),
-            "snapshot" to BackupCodec.withBackup(JsonObject(emptyMap()), "owner-a", bundle)
+            "snapshot" to BackupCodec.withBackup(
+                JsonObject(emptyMap()), "owner-a", bundle, "2026-12-11T00:00:00Z"
+            )
         )
     ).toString()
 
@@ -53,14 +58,22 @@ class CloudBackupTransportTest {
                     "snapshot" to snapshot
                 )
             ).toString()
-            val repo = SupabaseCloudBackupRepository(store, network(server)) { "owner-a" }
+            val repo =
+                SupabaseCloudBackupRepository(store, network(server), now = {
+                    "2026-12-11T00:00:00Z"
+                }) { "owner-a" }
             server.enqueue(MockResponse().setBody("[${document(legacy, 7)}]"))
             val review = (repo.preview() as CloudBackupResult.Success).value
             assertTrue(review.legacyDataPresent && review.canUpload && !review.canRestore)
             assertEquals(7, review.cloudRevision)
             assertEquals(null, review.cloudDay)
             server.enqueue(MockResponse().setBody("[${document(legacy, 7)}]"))
-            val updated = BackupCodec.withBackup(legacy, "owner-a", store.value!!)
+            val updated = BackupCodec.withBackup(
+                legacy,
+                "owner-a",
+                store.value!!,
+                "2026-12-11T00:00:00Z"
+            )
             server.enqueue(MockResponse().setBody(document(updated, 8)))
             assertEquals(CloudBackupResult.Success(Unit), repo.upload(review))
             server.takeRequest()
@@ -78,7 +91,10 @@ class CloudBackupTransportTest {
     @Test fun uploadUsesProtectedProfileAndCasThenRestoresAllData() = runBlocking {
         MockWebServer().use { server ->
             val store = Store()
-            val repo = SupabaseCloudBackupRepository(store, network(server)) { "owner-a" }
+            val repo =
+                SupabaseCloudBackupRepository(store, network(server), now = {
+                    "2026-12-11T00:00:00Z"
+                }) { "owner-a" }
             server.enqueue(MockResponse().setBody("[]"))
             val review = (repo.preview() as CloudBackupResult.Success).value
             assertTrue(review.canUpload)
@@ -89,7 +105,7 @@ class CloudBackupTransportTest {
             server.takeRequest()
             val request = server.takeRequest()
             assertEquals("/rest/v1/rpc/save_game", request.path)
-            assertEquals("Bearer a.b.c", request.getHeader("Authorization"))
+            assertEquals("Bearer $token", request.getHeader("Authorization"))
             assertEquals("lastpay_api", request.getHeader("Content-Profile"))
             assertTrue(request.body.readUtf8().contains("\"expectedRevision\":0"))
             val cloud = store.value!!
@@ -107,7 +123,10 @@ class CloudBackupTransportTest {
         MockWebServer().use { server ->
             val store = Store()
             val before = store.value
-            val repo = SupabaseCloudBackupRepository(store, network(server)) { "owner-a" }
+            val repo =
+                SupabaseCloudBackupRepository(store, network(server), now = {
+                    "2026-12-11T00:00:00Z"
+                }) { "owner-a" }
             server.enqueue(MockResponse().setBody("[]"))
             val review = (repo.preview() as CloudBackupResult.Success).value
             server.enqueue(MockResponse().setBody("[]"))
@@ -122,16 +141,128 @@ class CloudBackupTransportTest {
         MockWebServer().use { server ->
             val store = Store()
             var owner = "owner-a"
-            val repo = SupabaseCloudBackupRepository(store, network(server)) { owner }
+            val repo =
+                SupabaseCloudBackupRepository(
+                    store,
+                    network(server),
+                    now = { "2026-12-11T00:00:00Z" }
+                ) { owner }
             server.enqueue(MockResponse().setBody("[]"))
             val review = (repo.preview() as CloudBackupResult.Success).value
             store.value = backupFixture(2)
             server.enqueue(MockResponse().setBody("[]"))
             assertEquals(CloudBackupResult.Failure(CloudBackupIssue.CONFLICT), repo.upload(review))
             owner = "owner-b"
+            assertEquals(CloudBackupResult.Failure(CloudBackupIssue.AUTH), repo.upload(review))
+            assertEquals(2, server.requestCount)
+        }
+    }
+
+    @Test fun accountSwitchBetweenReviewAndHttpCannotWriteAnotherUsersSave() = runBlocking {
+        MockWebServer().use { server ->
+            val store = Store()
+            var activeToken = token
+            val transport =
+                SupabaseNetwork(
+                    server.url("/").toString(),
+                    "public",
+                    TokenProvider { activeToken },
+                    { true }
+                )
+            val repo = SupabaseCloudBackupRepository(store, transport) { "owner-a" }
             server.enqueue(MockResponse().setBody("[]"))
+            val review = (repo.preview() as CloudBackupResult.Success).value
+            activeToken = "e30." + java.util.Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("{\"sub\":\"owner-b\"}".encodeToByteArray()) + ".test"
+            assertEquals(CloudBackupResult.Failure(CloudBackupIssue.AUTH), repo.upload(review))
+            assertEquals(1, server.requestCount)
+            assertEquals(null, server.takeRequest().getHeader("X-Lastpay-Owner"))
+            assertEquals(0, store.restores)
+        }
+    }
+
+    @Test fun accountSwitchAfterReadStillCannotPostUnderTheNewToken() = runBlocking {
+        MockWebServer().use { server ->
+            val store = Store()
+            var activeToken = token
+            var reads = 0
+            server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+                override fun dispatch(
+                    request: okhttp3.mockwebserver.RecordedRequest
+                ): MockResponse {
+                    if (request.method == "GET") {
+                        reads++
+                        if (reads == 2) {
+                            activeToken = "e30." + java.util.Base64.getUrlEncoder()
+                                .withoutPadding().encodeToString(
+                                    "{\"sub\":\"owner-b\"}".encodeToByteArray()
+                                ) + ".test"
+                        }
+                    }
+                    return MockResponse().setBody("[]")
+                }
+            }
+            val transport =
+                SupabaseNetwork(
+                    server.url("/").toString(),
+                    "public",
+                    TokenProvider { activeToken },
+                    { true }
+                )
+            val repo = SupabaseCloudBackupRepository(store, transport) { "owner-a" }
+            val review = (repo.preview() as CloudBackupResult.Success).value
+            assertEquals(CloudBackupResult.Failure(CloudBackupIssue.AUTH), repo.upload(review))
+            assertEquals(2, server.requestCount)
+            repeat(2) { assertEquals("GET", server.takeRequest().method) }
+        }
+    }
+
+    @Test fun olderCloudCopyRequiresReviewedRestoreAndDoesNotMergeCash() = runBlocking {
+        MockWebServer().use { server ->
+            val store = Store(backupFixture(2))
+            val cloud = backupFixture(1)
+            val repo = SupabaseCloudBackupRepository(store, network(server)) { "owner-a" }
+            server.enqueue(MockResponse().setBody("[" + row(cloud) + "]"))
+            val review = (repo.preview() as CloudBackupResult.Success).value
+            assertTrue(review.canRestore)
+            assertEquals(cloud.session().player.moneyMinor, review.cloudGame!!.moneyMinor)
+            server.enqueue(MockResponse().setBody("[" + row(cloud) + "]"))
+            assertEquals(CloudBackupResult.Success(Unit), repo.restore(review))
+            assertEquals(cloud, store.value)
+        }
+    }
+
+    @Test fun serverFailuresAreDistinctFromOfflineAndRetainTheGame() = runBlocking {
+        MockWebServer().use { server ->
+            val store = Store()
+            val before = store.value
+            val repo = SupabaseCloudBackupRepository(store, network(server)) { "owner-a" }
+            server.enqueue(MockResponse().setResponseCode(503))
+            assertEquals(CloudBackupResult.Failure(CloudBackupIssue.SERVER), repo.preview())
+            assertEquals(before, store.value)
+        }
+    }
+
+    @Test fun lostUploadResponseNeverReportsSuccessOrBlindlyReplaysThePost() = runBlocking {
+        MockWebServer().use { server ->
+            val store = Store()
+            val repo = SupabaseCloudBackupRepository(store, network(server)) { "owner-a" }
+            server.enqueue(MockResponse().setBody("[]"))
+            val review = (repo.preview() as CloudBackupResult.Success).value
+            server.enqueue(MockResponse().setBody("[]"))
+            server.enqueue(
+                MockResponse().setSocketPolicy(
+                    okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST
+                )
+            )
+            assertTrue(repo.upload(review) is CloudBackupResult.Failure)
+            server.enqueue(MockResponse().setBody("[" + row(store.value!!) + "]"))
+            assertEquals(1, (repo.preview() as CloudBackupResult.Success).value.cloudRevision)
+            server.enqueue(MockResponse().setBody("[" + row(store.value!!) + "]"))
             assertEquals(CloudBackupResult.Failure(CloudBackupIssue.CONFLICT), repo.upload(review))
-            assertEquals(3, server.requestCount)
+            val requests = List(5) { server.takeRequest() }
+            assertEquals(1, requests.count { it.method == "POST" })
+            assertEquals(0, store.restores)
         }
     }
 
@@ -139,7 +270,12 @@ class CloudBackupTransportTest {
         MockWebServer().use { server ->
             val store = Store()
             val before = store.value
-            val anonymous = SupabaseCloudBackupRepository(store, network(server)) { null }
+            val anonymous =
+                SupabaseCloudBackupRepository(
+                    store,
+                    network(server),
+                    now = { "2026-12-11T00:00:00Z" }
+                ) { null }
             assertEquals(CloudBackupResult.Failure(CloudBackupIssue.AUTH), anonymous.preview())
             val offline = SupabaseCloudBackupRepository(store, network(server, false)) { "owner-a" }
             assertEquals(CloudBackupResult.Failure(CloudBackupIssue.NETWORK), offline.preview())

@@ -19,7 +19,12 @@ class LocalPersistence(context: Context) {
     private val appContext = context.applicationContext
     private val database by lazy { LocalDatabase.open(appContext, "last_paycheck.db") }
 
-    internal val backupStorage by lazy { RoomBackupStorage(database) }
+    internal val backupStorage by lazy {
+        RoomBackupStorage(
+            database,
+            BackupRecoveryArchive(java.io.File(appContext.noBackupFilesDir, "before-cloud-restore"))
+        )
+    }
 
     val sessions: GameSessionRepository by lazy { RoomGameSessionRepository(database) }
     val promos: com.lastpaycheck.domain.repository.PromoRepository by lazy {

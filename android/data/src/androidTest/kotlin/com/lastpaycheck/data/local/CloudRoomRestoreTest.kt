@@ -21,6 +21,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CloudRoomRestoreTest {
+    private fun archive(): BackupRecoveryArchive {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        return BackupRecoveryArchive(
+            java.io.File(context.cacheDir, "cloud-recovery-" + java.util.UUID.randomUUID())
+        )
+    }
+
     @Test fun realRoomRestoresReceiptsJournalAndBlocksRepeatedRewardsWithoutClearingPromoClaims() =
         runBlocking {
             val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -63,11 +70,11 @@ class CloudRoomRestoreTest {
                 val key = OperationKey(started.id, "daily-gift")
                 val action = ExpansionAction.OpenGift(20798)
                 assertTrue(ExpansionUseCase(coordinator)(key, action) is DomainResult.Success)
-                val source = RoomBackupStorage(first).read()!!
+                val source = RoomBackupStorage(first, archive()).read()!!
                 assertTrue(source.transactions.isNotEmpty())
                 assertTrue(source.receipts.isNotEmpty())
                 second.promos().insert(PromoRow("already-used", "older-game", 10000, 0))
-                val target = RoomBackupStorage(second)
+                val target = RoomBackupStorage(second, archive())
                 target.restore(
                     BackupCodec.decode("owner", BackupCodec.encode("owner", source)),
                     null
@@ -104,6 +111,51 @@ class CloudRoomRestoreTest {
             }
         }
 
+    @Test fun olderRestoreKeepsACompleteVerifiedRecoveryCopyAndDevicePromoClaims() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, LocalDatabase::class.java).build()
+        try {
+            val catalog = TrainingGameCatalogRepository()
+            val version = (catalog.get() as DomainResult.Success).value.version
+            val coordinator =
+                GameSessionCoordinator(GameEngine(), RoomGameSessionRepository(db)) { 0 }
+            val session = (
+                StartNewGameUseCase(
+                    catalog,
+                    coordinator
+                )("recovery", "training-rus", version) as DomainResult.Success
+                ).value
+            val recovery = archive()
+            val storage = RoomBackupStorage(db, recovery)
+            val older = storage.read()!!
+            BankUseCase(coordinator)(OperationKey(session.id, "bank"), BankAction.Open)
+            BankUseCase(coordinator)(OperationKey(session.id, "deposit"), BankAction.Deposit(1000))
+            db.promos().insert(PromoRow("device-used", "another-game", 10000, 0))
+            val before = storage.read()!!
+            storage.restore(older, BackupCodec.hash(before))
+            assertEquals(before, recovery.read())
+            assertEquals(null, db.sessions().snapshot(1))
+            assertTrue(
+                RoomGameSessionRepository(db).restorePrevious(before.session().identity)
+                    is DomainResult.Failure
+            )
+            val staleWrite = RoomGameSessionRepository(db).checkpoint(
+                before.session().identity,
+                before.session()
+            )
+            assertTrue(staleWrite is DomainResult.Failure)
+            val restored = storage.read()!!
+            assertEquals(older.session().player.moneyMinor, restored.session().player.moneyMinor)
+            assertEquals(older.session().bank, restored.session().bank)
+            assertEquals(older.receipts, restored.receipts)
+            assertEquals(older.transactions, restored.transactions)
+            assertNotNull(db.promos().find("device-used"))
+            assertTrue(restored.session().clock.isPaused)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun writeFailureRollsBackSnapshotReceiptsAndJournalTogether() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val db = Room.inMemoryDatabaseBuilder(context, LocalDatabase::class.java).build()
@@ -134,7 +186,7 @@ class CloudRoomRestoreTest {
                     product.basePriceMinor
                 ) is DomainResult.Success
             )
-            val storage = RoomBackupStorage(db)
+            val storage = RoomBackupStorage(db, archive())
             val before = storage.read()!!
             db.openHelper.writableDatabase.execSQL(
                 "CREATE TRIGGER test_fail_cloud BEFORE INSERT ON financial_transaction " +

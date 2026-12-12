@@ -70,7 +70,8 @@ private data class BackupEnvelope(
     val owner: String,
     val encoding: String,
     val sha256: String,
-    val payload: String
+    val payload: String,
+    val createdAt: String? = null
 )
 
 internal const val ANDROID_BACKUP_KEY = "last_paycheck_android"
@@ -85,11 +86,27 @@ internal object BackupCodec {
         return envelope?.let { decode(owner, it) }
     }
 
-    fun withBackup(document: JsonObject, owner: String, bundle: BackupBundle): JsonObject {
+    fun withBackup(
+        document: JsonObject,
+        owner: String,
+        bundle: BackupBundle,
+        createdAt: String? = null
+    ): JsonObject {
         fromDocument(owner, document)
-        val result = JsonObject(document + (ANDROID_BACKUP_KEY to encode(owner, bundle)))
+        val envelope = encode(owner, bundle)
+        val created = creationDate(document) ?: createdAt
+        val metadata = created?.let {
+            java.time.Instant.parse(it)
+            mapOf("createdAt" to kotlinx.serialization.json.JsonPrimitive(it))
+        }.orEmpty()
+        val result = JsonObject(document + (ANDROID_BACKUP_KEY to JsonObject(envelope + metadata)))
         if (result.toString().encodeToByteArray().size > 250_000) throw BackupTooLarge()
         return result
+    }
+
+    fun creationDate(document: JsonObject): String? {
+        val envelope = document[ANDROID_BACKUP_KEY] as? JsonObject ?: document
+        return (envelope["createdAt"] as? kotlinx.serialization.json.JsonPrimitive)?.content
     }
 
     fun hash(bundle: BackupBundle) = backupHash(Json.encodeToString(bundle))

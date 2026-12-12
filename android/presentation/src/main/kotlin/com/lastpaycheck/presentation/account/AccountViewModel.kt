@@ -48,11 +48,11 @@ class AccountViewModel @Inject constructor(
     val state = mutableState.asStateFlow()
     private var retryAction: (() -> Unit)? = ::reload
 
+    val backupState = MutableStateFlow(CloudUiState())
+
     init {
         reload()
     }
-
-    val backupState = MutableStateFlow(CloudUiState())
 
     fun refreshCloud() = cloudRequest {
         when (val result = cloud?.preview()) {
@@ -144,7 +144,8 @@ class AccountViewModel @Inject constructor(
     }
 
     fun signInAgain() {
-        if (!state.value.loading) {
+        if (!state.value.loading && !backupState.value.busy) {
+            backupState.value = CloudUiState()
             mutableState.value = state.value.copy(
                 account = null, mode = AuthMode.SIGN_IN, error = null, detail = null,
                 canRetry = false
@@ -168,10 +169,21 @@ class AccountViewModel @Inject constructor(
 
     private suspend fun loadAccount() {
         when (val result = getAccount()) {
-            is AuthResult.Success -> mutableState.value = state.value.copy(account = result.value)
-            is AuthResult.Failure -> mutableState.value = state.value.copy(
-                error = result.reason, detail = result.detail
-            )
+            is AuthResult.Success -> {
+                if (state.value.account?.id != result.value?.id) backupState.value = CloudUiState()
+                mutableState.value = state.value.copy(account = result.value)
+            }
+            is AuthResult.Failure -> {
+                if (result.reason == AuthError.AUTH_REQUIRED) backupState.value = CloudUiState()
+                mutableState.value = state.value.copy(
+                    account = if (result.reason == AuthError.AUTH_REQUIRED) {
+                        null
+                    } else {
+                        state.value.account
+                    },
+                    error = result.reason, detail = result.detail
+                )
+            }
             is AuthResult.Invalid -> Unit
         }
     }

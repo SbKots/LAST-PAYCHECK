@@ -36,12 +36,17 @@ internal class SupabaseHeaders(
             .header("Accept", "application/json")
             .removeHeader("Authorization")
             .removeHeader("apikey")
+            .removeHeader("X-Lastpay-Owner")
         val protected = request.tag(Invocation::class.java)?.method()
             ?.isAnnotationPresent(ProtectedRpc::class.java) == true
 
         if (protected) {
             val token = tokenProvider.accessToken()?.takeIf { it.matches(jwtPattern) }
                 ?: throw RequestRejected(RemoteFailure.AUTH_REQUIRED)
+            val expectedOwner = request.header("X-Lastpay-Owner")
+            if (expectedOwner != null && jwtSubject(token) != expectedOwner) {
+                throw RequestRejected(RemoteFailure.AUTH_REQUIRED)
+            }
             val key = publishableKey ?: throw RequestRejected(RemoteFailure.MISSING_CONFIGURATION)
             builder.header("apikey", key)
                 .header("Authorization", "Bearer $token")
@@ -65,3 +70,10 @@ internal class SupabaseHeaders(
 }
 
 private val jwtPattern = Regex("[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+")
+
+private fun jwtSubject(token: String): String? = runCatching {
+    val payload = java.util.Base64.getUrlDecoder().decode(token.split('.')[1]).decodeToString()
+    val json = kotlinx.serialization.json.Json.parseToJsonElement(payload)
+        as? kotlinx.serialization.json.JsonObject
+    (json?.get("sub") as? kotlinx.serialization.json.JsonPrimitive)?.content
+}.getOrNull()

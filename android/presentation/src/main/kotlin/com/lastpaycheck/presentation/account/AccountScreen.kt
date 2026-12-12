@@ -3,6 +3,7 @@ package com.lastpaycheck.presentation.account
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -30,13 +31,14 @@ import com.lastpaycheck.presentation.ui.components.LpTextField
 import com.lastpaycheck.presentation.ui.theme.LastPaycheckTheme
 
 @Composable
-internal fun AccountScreen(
-    viewModel: AccountViewModel,
-    onBack: () -> Unit,
-    onRestored: () -> Unit = {}
-) {
+fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit, onRestored: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val backup by viewModel.backupState.collectAsStateWithLifecycle()
+    LaunchedEffect(state.account?.id, state.loading) {
+        if (state.account != null && !state.loading && backup.review == null && !backup.busy) {
+            viewModel.refreshCloud()
+        }
+    }
     SectionPage(stringResource(R.string.progress_account), "", null, onBack, {
         GameBackButton(onBack)
     }, adaptive = false, maxContentWidth = 720.dp) {
@@ -44,6 +46,7 @@ internal fun AccountScreen(
         val account = state.account
         if (account != null) {
             SectionCard(account.email) {
+                LpCaption(stringResource(R.string.cloud_signed_in))
                 LpButton(
                     stringResource(R.string.progress_sign_out),
                     viewModel::logout,
@@ -115,6 +118,13 @@ internal fun AccountScreen(
                 )
             }
         }
+        LpButton(
+            stringResource(R.string.cloud_keep_local),
+            onBack,
+            Modifier.fillMaxWidth(),
+            LpButtonStyle.Secondary,
+            enabled = !state.loading && !backup.busy
+        )
         state.error?.let { error ->
             val detail = state.detail ?: when (error) {
                 AuthError.NETWORK -> GameError.Remote(RemoteFailure.CONNECTION)

@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.kover)
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
@@ -18,6 +19,10 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 kotlin {
@@ -25,9 +30,23 @@ kotlin {
 }
 
 tasks.withType<Test>().configureEach {
+    maxHeapSize = "1g"
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     inputs.files(fileTree("src/main/res") { include("values/*.xml", "values-ru/*.xml") })
         .withPropertyName("localizationContractXml")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+kover {
+    reports {
+        variant("debug") {
+            verify {
+                rule {
+                    minBound(60)
+                }
+            }
+        }
+    }
 }
 
 dependencies {
@@ -48,5 +67,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit)
+    testImplementation(libs.turbine)
+    testImplementation(libs.mockk)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(libs.kotlinx.coroutines.test)
 }

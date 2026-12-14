@@ -41,6 +41,7 @@ import com.lastpaycheck.presentation.account.AccountScreen
 import com.lastpaycheck.presentation.account.AccountViewModel
 import com.lastpaycheck.presentation.hardware.HardwareScreen
 import com.lastpaycheck.presentation.hardware.HardwareViewModel
+import com.lastpaycheck.presentation.hardware.LocalMotionDiagnosticsAvailable
 import com.lastpaycheck.presentation.hardware.RaceTiltViewModel
 import com.lastpaycheck.presentation.hardware.WorkTiltViewModel
 import com.lastpaycheck.presentation.reminders.ReminderViewModel
@@ -146,7 +147,8 @@ fun GameNavigation(
     reminders: ReminderViewModel,
     onThemeChanged: (Boolean) -> Unit,
     raceTilt: RaceTiltViewModel? = null,
-    buildInfo: String = ""
+    buildInfo: String = "",
+    diagnosticsAvailable: Boolean = true
 ) {
     val nav = rememberNavController()
     val state by game.state.collectAsStateWithLifecycle()
@@ -257,6 +259,7 @@ fun GameNavigation(
     val carsForLabels by game.vehicleCatalog.collectAsStateWithLifecycle()
     LaunchedEffect(game) { game.loadVehicles() }
     CompositionLocalProvider(
+        LocalMotionDiagnosticsAvailable provides diagnosticsAvailable,
         LocalVehicleIdentities provides
             ((carsForLabels as? DomainResult.Success)?.value?.identities ?: emptyMap()),
         LocalContext provides localizedContext,
@@ -359,7 +362,11 @@ fun GameNavigation(
                     composable<GameRoutes.Hardware> { entry ->
                         val route = entry.toRoute<GameRoutes.Hardware>()
                         ProgressRoute(game, route.sessionId, { nav.popBackStack() }) { session ->
-                            HardwareScreen(session, hardware) { nav.popBackStack() }
+                            HardwareScreen(
+                                session,
+                                hardware,
+                                diagnosticsAvailable
+                            ) { nav.popBackStack() }
                         }
                     }
                     composable<GameRoutes.Shop> { entry ->

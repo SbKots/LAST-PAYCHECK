@@ -1,0 +1,8 @@
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+.env
+.env.*
+!.env.example

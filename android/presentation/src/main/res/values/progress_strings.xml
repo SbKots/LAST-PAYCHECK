@@ -51,7 +51,7 @@
     <string name="progress_language_system">Device language</string>
     <string name="progress_language_ru">Русский</string>
     <string name="progress_language_en">English</string>
-    <string name="progress_about">LAST PAYCHECK · 0.1.0\nLocal game. No real payments.</string>
+    <string name="progress_about">LAST PAYCHECK\nLocal game. No real payments.</string>
     <string name="progress_account_hint">A Supabase account is optional. Game progress is stored locally on this device.</string>
     <string name="progress_sign_in">Sign in</string>
     <string name="progress_sign_up">Register</string>

@@ -88,7 +88,7 @@ Navigation Compose, kotlinx.serialization, Camera2 и SensorManager.
 ./gradlew :app:assembleDebug
 ./gradlew :domain:test testDebugUnitTest ktlintCheck
 ./gradlew :domain:koverVerify :presentation:koverVerifyDebug
-./gradlew :app:lintRelease :data:lintRelease :presentation:lintRelease
+./gradlew -PallowUnsignedRelease=true :app:lintRelease :data:lintRelease :presentation:lintRelease
 ~~~
 
 На Windows используй gradlew.bat. Для изолированных UI-тестов из корня репозитория

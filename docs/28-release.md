@@ -25,7 +25,7 @@ CAMERA запрашивается для камеры, POST_NOTIFICATIONS — д
 команду JDK 17, заменив путь на каталог вне репозитория:
 
 ```text
-keytool -genkeypair -keystore <абсолютный-путь>/lastpaycheck-release.p12 -storetype PKCS12 -alias lastpaycheck -keyalg RSA -keysize 3072 -validity 10000
+keytool -genkeypair -keystore <абсолютный-путь>/lastpaycheck-release.p12 -storetype PKCS12 -alias lastpaycheck -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 Пароль и данные владельца вводятся интерактивно. Сделай защищённую резервную копию
@@ -55,7 +55,7 @@ storeFile — абсолютный путь или путь относитель
 ./gradlew :domain:test testDebugUnitTest ktlintCheck
 ./gradlew :domain:koverVerify :presentation:koverVerifyDebug
 ./gradlew :app:lintRelease :data:lintRelease :presentation:lintRelease
-./gradlew :app:assembleRelease
+./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
 python scripts/verify-release.py app/build/outputs/apk/release/app-release.apk --sdk "$ANDROID_HOME" --expect-cert-sha256 <SHA-256-сертификата>
 ```
 
@@ -68,8 +68,11 @@ verify-release.py вызывает apksigner, проверяет версию, S
 DataStore value_/valueCase_, preferences_ и strings_. При другом расположении
 файла укажи --mapping <путь>.
 
-Без ключа файл называется app-release-unsigned.apk. Для аудита добавь
---allow-unsigned. Это не делает APK пригодным для установки или публикации.
+Без параметров подписи Release по умолчанию завершается ошибкой. Для намеренной
+неподписанной сборки-аудита используй ./gradlew -PallowUnsignedRelease=true :app:assembleRelease.
+Файл называется app-release-unsigned.apk; для его проверки добавь --allow-unsigned.
+Это не делает APK пригодным для установки или публикации. Такой же явный флаг нужен
+для lintRelease без ключа; workflow использует его только на этапе проверок до подписи.
 Имя LAST-PAYCHECK-v1.0.apk назначается только после проверки подписи.
 Сохрани app/build/outputs/mapping/release/mapping.txt вместе с APK для расшифровки
 стеков R8. Workflow сохраняет его в артефакте проверок на 14 дней; постоянную копию

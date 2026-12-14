@@ -38,7 +38,7 @@ jobs:
         env:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: >-
-          bash ./gradlew --no-daemon :domain:test testDebugUnitTest
+          bash ./gradlew --no-daemon -PallowUnsignedRelease=true :domain:test testDebugUnitTest
           :domain:koverVerify :presentation:koverVerifyDebug ktlintCheck
           :domain:koverXmlReport :presentation:koverXmlReportDebug
           :app:lintRelease :data:lintRelease :presentation:lintRelease
@@ -86,7 +86,7 @@ jobs:
           : "${RELEASE_KEY_ALIAS:?Missing RELEASE_KEY_ALIAS}"
           : "${RELEASE_KEY_PASSWORD:?Missing RELEASE_KEY_PASSWORD}"
           export RELEASE_STORE_FILE="$RUNNER_TEMP/lastpaycheck-release.keystore"
-          bash ./gradlew --no-daemon :app:assembleRelease
+          bash ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
       - name: Verify and package APK
         env:
           RELEASE_CERT_SHA256: ${{ secrets.RELEASE_CERT_SHA256 }}

@@ -135,8 +135,22 @@ val validateReleaseInputs by tasks.registering {
         }
     }
 }
+val validateReleaseSigning by tasks.registering {
+    doLast {
+        require(
+            releaseSigningReady || providers.gradleProperty("allowUnsignedRelease").orNull == "true"
+        ) {
+            "Release signing is missing. Supply all four RELEASE_* inputs. " +
+                "For unsigned audit only, explicitly use -PallowUnsignedRelease=true."
+        }
+    }
+}
+
 tasks.matching { it.name in setOf("preReleaseBuild", "preReleaseSmokeBuild") }.configureEach {
     dependsOn(validateReleaseInputs)
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(validateReleaseSigning)
 }
 
 kotlin {

@@ -9,7 +9,12 @@ mkdir -p build/ui-evidence
 collect_evidence() {
   adb -s "$serial" logcat -d -v threadtime > build/ui-evidence/logcat.txt || true
   for package in com.lastpaycheck.uitest com.lastpaycheck.presentation.test; do
-    adb -s "$serial" pull "/sdcard/Android/data/$package/files/ui-evidence" "build/ui-evidence/$package" || true
+    remote="/sdcard/Android/data/$package/files/ui-evidence"
+    if adb -s "$serial" shell test -d "$remote"; then
+      adb -s "$serial" pull "$remote" "build/ui-evidence/$package" || true
+    else
+      echo "No optional UI evidence directory for $package."
+    fi
   done
 }
 trap collect_evidence EXIT
@@ -20,6 +25,7 @@ adb -s "$serial" install -r -t "$presentation_apk"
 adb -s "$serial" shell pm revoke com.lastpaycheck.uitest android.permission.CAMERA || true
 adb -s "$serial" shell pm clear-permission-flags com.lastpaycheck.uitest android.permission.CAMERA user-set user-fixed
 bash ./gradlew --no-daemon -PuiTestBuild \
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
   :app:connectedUiTestAndroidTest :presentation:connectedDebugAndroidTest --continue
 bash ./gradlew --no-daemon :data:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.package=com.lastpaycheck.data.local

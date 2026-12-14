@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -74,6 +75,12 @@ class AdditionalScreensDeviceTest {
         every { game.referencesBusy } returns MutableStateFlow(false)
     }
     private fun text(id: Int) = compose.onNodeWithText(context.getString(id))
+
+    private fun selectStyleItem(id: String) {
+        compose.onNodeWithTag("style.items").scrollToIfNeeded().assertIsDisplayed()
+        compose.onNodeWithTag("style.item.$id")
+            .scrollToIfNeeded().assertIsDisplayed().performClick().assertIsSelected()
+    }
 
     @Test fun newGamePreviewOpensCharacterCreation() {
         val preview = NewGamePreview(catalog.initial, catalog.scenarios.first())
@@ -391,16 +398,18 @@ class AdditionalScreensDeviceTest {
         val poor = session.copy(player = session.player.copy(moneyMinor = 0))
         compose.setContent { LastPaycheckTheme { CustomizationScreen(poor, game) {} } }
         compose.onNodeWithTag("style.preview.panel").assertIsDisplayed()
-        compose.onNodeWithTag("style.item.wall_blue_gray").performClick()
-        compose.onNodeWithTag("style.buy.wall_blue_gray").assertIsNotEnabled()
+        selectStyleItem("wall_blue_gray")
+        compose.onNodeWithTag("style.buy.wall_blue_gray")
+            .scrollToIfNeeded().assertIsDisplayed().assertIsNotEnabled()
         verify(exactly = 0) { game.expansion(any()) }
     }
 
     @Test fun apartmentFinishRequiresPurchaseConfirmation() {
         prepare()
         compose.setContent { LastPaycheckTheme { CustomizationScreen(session, game) {} } }
-        compose.onNodeWithTag("style.item.wall_blue_gray").performClick()
-        compose.onNodeWithTag("style.buy.wall_blue_gray").performClick()
+        selectStyleItem("wall_blue_gray")
+        compose.onNodeWithTag("style.buy.wall_blue_gray")
+            .scrollToIfNeeded().assertIsDisplayed().performClick()
         verify(exactly = 0) { game.expansion(any()) }
         compose.onNode(
             hasText(context.getString(R.string.style_buy)) and hasClickAction() and
@@ -418,8 +427,9 @@ class AdditionalScreensDeviceTest {
         )
         compose.setContent { LastPaycheckTheme { CustomizationScreen(owned, game) {} } }
         compose.onNodeWithTag("style.tab.1").performClick()
-        compose.onNodeWithTag("style.item.face_smile").performClick()
-        compose.onNodeWithTag("style.equip.face_smile").assertIsEnabled().performClick()
+        selectStyleItem("face_smile")
+        compose.onNodeWithTag("style.equip.face_smile")
+            .scrollToIfNeeded().assertIsDisplayed().assertIsEnabled().performClick()
         verify(exactly = 1) { game.expansion(any()) }
     }
 
@@ -567,8 +577,9 @@ class AdditionalScreensDeviceTest {
         )
         compose.setContent { LastPaycheckTheme { CustomizationScreen(current, game) {} } }
         compose.onNodeWithTag("style.tab.2").performClick()
-        compose.onNodeWithTag("style.item.paint_mint").performClick()
-        compose.onNodeWithTag("style.equip.paint_mint").assertIsEnabled().performClick()
+        selectStyleItem("paint_mint")
+        compose.onNodeWithTag("style.equip.paint_mint")
+            .scrollToIfNeeded().assertIsDisplayed().assertIsEnabled().performClick()
         verify(exactly = 1) { game.expansion(any()) }
     }
 
@@ -582,8 +593,9 @@ class AdditionalScreensDeviceTest {
         )
         compose.setContent { LastPaycheckTheme { CustomizationScreen(current, game) {} } }
         compose.onNodeWithTag("style.tab.1").performClick()
-        compose.onNodeWithTag("style.item.face_smile").performClick()
-        compose.onNodeWithTag("style.equip.face_smile").assertIsNotEnabled().performClick()
+        selectStyleItem("face_smile")
+        compose.onNodeWithTag("style.equip.face_smile")
+            .scrollToIfNeeded().assertIsDisplayed().assertIsNotEnabled().performClick()
         verify(exactly = 0) { game.expansion(any()) }
     }
 

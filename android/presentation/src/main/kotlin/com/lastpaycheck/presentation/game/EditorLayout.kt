@@ -19,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.lastpaycheck.presentation.ui.components.GameWindow
@@ -36,14 +37,25 @@ internal fun EditorLayout(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val wide = gameWindow() != GameWindow.Compact
+    val shortWindow = LocalConfiguration.current.screenHeightDp < 360
     Surface(Modifier.fillMaxSize(), color = LastPaycheckTheme.colors.background) {
         Column(Modifier.safeDrawingPadding().imePadding().padding(12.dp).testTag(tag)) {
-            LpHeading(title, LpHeadingLevel.Card)
+            if (!shortWindow) LpHeading(title, LpHeadingLevel.Card)
             BoxWithConstraints(
                 Modifier.weight(1f).fillMaxWidth().clipToBounds().testTag("editor.viewport")
             ) {
                 val previewLimit = maxHeight * 0.38f
-                if (wide && maxWidth >= 580.dp) {
+                if (shortWindow) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                            .testTag("editor.controls"),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        LpHeading(title, LpHeadingLevel.Card)
+                        preview()
+                        content()
+                    }
+                } else if (wide && maxWidth >= 580.dp) {
                     Row(
                         Modifier.fillMaxSize(),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -78,7 +90,9 @@ internal fun EditorLayout(
                 }
             }
             Column(
-                Modifier.fillMaxWidth().heightIn(max = 160.dp).clipToBounds()
+                Modifier.fillMaxWidth().heightIn(
+                    max = if (shortWindow) 64.dp else 160.dp
+                ).clipToBounds()
                     .verticalScroll(rememberScrollState()).testTag("editor.footer"),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 content = footer

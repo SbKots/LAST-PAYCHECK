@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -70,6 +71,7 @@ import com.lastpaycheck.presentation.ui.components.LpCaption
 import com.lastpaycheck.presentation.ui.components.LpCard
 import com.lastpaycheck.presentation.ui.components.LpHeading
 import com.lastpaycheck.presentation.ui.components.LpHeadingLevel
+import com.lastpaycheck.presentation.ui.components.gameNavigationUsesRail
 import com.lastpaycheck.presentation.ui.components.gameWindow
 import com.lastpaycheck.presentation.ui.theme.LastPaycheckTheme
 import com.lastpaycheck.presentation.ui.theme.LpSpacing
@@ -91,6 +93,7 @@ internal fun GameHomeScreen(
     onFridge: () -> Unit,
     onSettings: () -> Unit
 ) {
+    val scrollingHeader = LocalConfiguration.current.screenHeightDp < 360
     Surface(
         Modifier.fillMaxSize().testTag("screen.home"),
         color = LastPaycheckTheme.colors.background
@@ -101,7 +104,7 @@ internal fun GameHomeScreen(
                 is MainUiState.Error -> state.session
                 else -> null
             }
-            session?.let {
+            session?.takeUnless { scrollingHeader }?.let {
                 GameStatusHeader(it) { HomeMenu(it, onPause, onSave, onBack, onSettings) }
             }
             AdaptiveColumn(
@@ -109,6 +112,11 @@ internal fun GameHomeScreen(
                     .verticalScroll(rememberScrollState()).padding(LpSpacing.base),
                 spacing = if (gameWindow() == GameWindow.Compact) LpSpacing.sm else LpSpacing.base
             ) {
+                if (scrollingHeader) {
+                    session?.let {
+                        GameStatusHeader(it) { HomeMenu(it, onPause, onSave, onBack, onSettings) }
+                    }
+                }
                 session?.let { GamePauseNotice(it, onPause) }
                 when (state) {
                     MainUiState.Loading -> GameLoading()
@@ -141,7 +149,7 @@ internal fun HomeSections(
     onHero: () -> Unit,
     selected: Int
 ) {
-    val rail = gameWindow() != GameWindow.Compact
+    val rail = gameNavigationUsesRail()
     val labels = listOf(
         R.string.game_home_section,
         R.string.game_work_section,
@@ -232,7 +240,7 @@ private fun SectionLink(
         softWrap = false
     ).size.width
     BoxWithConstraints(modifier) {
-        val showLabel = gameWindow() == GameWindow.Compact &&
+        val showLabel = !gameNavigationUsesRail() &&
             with(LocalDensity.current) { textWidth.toDp() } <= maxWidth - 8.dp
         Column(
             Modifier.fillMaxWidth().then(click).testTag("tab.$label").heightIn(min = 72.dp)

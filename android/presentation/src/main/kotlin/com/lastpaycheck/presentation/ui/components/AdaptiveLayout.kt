@@ -17,6 +17,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -26,6 +27,16 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
 
 enum class GameWindow { Compact, Medium, Expanded }
+
+@Composable
+fun gameNavigationUsesRail(): Boolean {
+    val configuration = LocalConfiguration.current
+    return gameWindow() != GameWindow.Compact ||
+        (
+            configuration.screenHeightDp < 360 &&
+                configuration.screenWidthDp > configuration.screenHeightDp
+            )
+}
 
 val LocalContentHeight = staticCompositionLocalOf { 420.dp }
 
@@ -111,7 +122,7 @@ fun AdaptiveColumn(
  */
 @Composable
 fun AdaptiveNavigation(content: @Composable ColumnScope.() -> Unit) {
-    val rail = gameWindow() != GameWindow.Compact
+    val rail = gameNavigationUsesRail()
     Column(Modifier.safeDrawingPadding().consumeWindowInsets(WindowInsets.safeDrawing)) {
         Layout(content = { content() }, modifier = Modifier.testTag("navigation.$rail")) {
                 children, constraints ->

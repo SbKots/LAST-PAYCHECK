@@ -27,5 +27,20 @@ adb -s "$serial" shell pm clear-permission-flags com.lastpaycheck.uitest android
 bash ./gradlew --no-daemon -PuiTestBuild \
   -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
   :app:connectedUiTestAndroidTest :presentation:connectedDebugAndroidTest --continue
+bash ./gradlew --no-daemon :data:testDebugUnitTest \
+  --tests com.lastpaycheck.data.simulation.LongGameSimulationTest --rerun \
+  :data:assembleDebugAndroidTest
+data_apk="$(find data/build/outputs/apk/androidTest/debug -name '*.apk' -print -quit)"
+[[ -f "$data_apk" ]] || exit 1
+adb -s "$serial" install -r -t "$data_apk"
+adb -s "$serial" shell run-as com.lastpaycheck.data.test mkdir -p files/qa21
+for profile in economical worker cars arrears; do
+  for day in 7 14 21 30 60; do
+    name="simulation-$profile-$day.json"
+    checkpoint="data/build/reports/gameplay23/$name"
+    [[ -s "$checkpoint" ]] || { echo "Missing simulation checkpoint: $checkpoint"; exit 1; }
+    adb -s "$serial" shell "run-as com.lastpaycheck.data.test sh -c 'cat > files/qa21/$name'" < "$checkpoint"
+  done
+done
 bash ./gradlew --no-daemon :data:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.package=com.lastpaycheck.data.local

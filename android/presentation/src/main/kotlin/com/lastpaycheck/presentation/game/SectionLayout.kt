@@ -24,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -58,8 +59,13 @@ internal fun SectionPage(
 ) {
     val colors = LastPaycheckTheme.colors
     val back = stringResource(R.string.game_back)
+    val shortWindow = LocalConfiguration.current.screenHeightDp < 360
     Surface(Modifier.fillMaxSize().imePadding().testTag(screenTag), color = colors.background) {
-        Column(Modifier.safeDrawingPadding()) {
+        Column(
+            Modifier.safeDrawingPadding().then(
+                if (shortWindow) Modifier.verticalScroll(rememberScrollState()) else Modifier
+            )
+        ) {
             Surface(Modifier.zIndex(1f), color = colors.surface) {
                 Row(
                     Modifier.fillMaxWidth().padding(
@@ -88,10 +94,25 @@ internal fun SectionPage(
                     }
                 }
             }
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-                CompositionLocalProvider(LocalContentHeight provides maxHeight) {
+            val viewport = if (shortWindow) Modifier else Modifier.weight(1f)
+            BoxWithConstraints(viewport.fillMaxWidth().clipToBounds()) {
+                val availableHeight = if (shortWindow) {
+                    LocalConfiguration.current.screenHeightDp.dp
+                } else {
+                    maxHeight
+                }
+                CompositionLocalProvider(LocalContentHeight provides availableHeight) {
                     AdaptiveColumn(
-                        Modifier.verticalScroll(rememberScrollState()).padding(LpSpacing.base),
+                        (
+                            if (shortWindow) {
+                                Modifier
+                            } else {
+                                Modifier.verticalScroll(
+                                    rememberScrollState()
+                                )
+                            }
+                            )
+                            .padding(LpSpacing.base),
                         twoPane = adaptive,
                         maxContentWidth = maxContentWidth,
                         content = content

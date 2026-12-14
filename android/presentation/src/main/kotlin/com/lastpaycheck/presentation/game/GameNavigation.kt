@@ -150,6 +150,7 @@ fun GameNavigation(
 ) {
     val nav = rememberNavController()
     val state by game.state.collectAsStateWithLifecycle()
+    val actionError by game.actionError.collectAsStateWithLifecycle()
     val entry by nav.currentBackStackEntryAsState()
     val preview by game.preview.collectAsStateWithLifecycle()
     val settings by startup.settings.collectAsStateWithLifecycle()
@@ -213,6 +214,16 @@ fun GameNavigation(
 
     val currentSession = (state as? MainUiState.Content)?.session
     GameNotices(currentSession, localizedContext)
+    LaunchedEffect(actionError) {
+        if (actionError == com.lastpaycheck.domain.model.GameError.Busy) {
+            android.widget.Toast.makeText(
+                localizedContext,
+                localizedContext.getString(R.string.game_busy),
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+            game.dismissActionError()
+        }
+    }
     var observedAchievements by remember(currentSession?.id) { mutableStateOf<Set<String>?>(null) }
     LaunchedEffect(currentSession?.expansion?.achievements) {
         val current = currentSession?.expansion?.achievements?.keys ?: return@LaunchedEffect

@@ -15,6 +15,7 @@ android {
     }
 
     sourceSets.getByName("androidTest").assets.srcDir("schemas")
+    testOptions.targetSdk = libs.versions.targetSdk.get().toInt()
 }
 
 ksp {

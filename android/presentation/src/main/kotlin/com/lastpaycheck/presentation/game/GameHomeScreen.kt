@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -44,6 +47,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lastpaycheck.domain.model.ActivityRequest
 import com.lastpaycheck.domain.model.GameClock
@@ -54,6 +60,7 @@ import com.lastpaycheck.domain.model.PauseReason
 import com.lastpaycheck.domain.model.SessionStatus
 import com.lastpaycheck.domain.model.TimedActivity
 import com.lastpaycheck.presentation.R
+import com.lastpaycheck.presentation.ui.components.AdaptiveActionRow
 import com.lastpaycheck.presentation.ui.components.AdaptiveColumn
 import com.lastpaycheck.presentation.ui.components.FailurePanel
 import com.lastpaycheck.presentation.ui.components.GameWindow
@@ -64,6 +71,7 @@ import com.lastpaycheck.presentation.ui.components.LpCaption
 import com.lastpaycheck.presentation.ui.components.LpCard
 import com.lastpaycheck.presentation.ui.components.LpHeading
 import com.lastpaycheck.presentation.ui.components.LpHeadingLevel
+import com.lastpaycheck.presentation.ui.components.gameNavigationUsesRail
 import com.lastpaycheck.presentation.ui.components.gameWindow
 import com.lastpaycheck.presentation.ui.theme.LastPaycheckTheme
 import com.lastpaycheck.presentation.ui.theme.LpSpacing
@@ -85,6 +93,7 @@ internal fun GameHomeScreen(
     onFridge: () -> Unit,
     onSettings: () -> Unit
 ) {
+    val scrollingHeader = LocalConfiguration.current.screenHeightDp < 360
     Surface(
         Modifier.fillMaxSize().testTag("screen.home"),
         color = LastPaycheckTheme.colors.background
@@ -95,7 +104,7 @@ internal fun GameHomeScreen(
                 is MainUiState.Error -> state.session
                 else -> null
             }
-            session?.let {
+            session?.takeUnless { scrollingHeader }?.let {
                 GameStatusHeader(it) { HomeMenu(it, onPause, onSave, onBack, onSettings) }
             }
             AdaptiveColumn(
@@ -103,6 +112,11 @@ internal fun GameHomeScreen(
                     .verticalScroll(rememberScrollState()).padding(LpSpacing.base),
                 spacing = if (gameWindow() == GameWindow.Compact) LpSpacing.sm else LpSpacing.base
             ) {
+                if (scrollingHeader) {
+                    session?.let {
+                        GameStatusHeader(it) { HomeMenu(it, onPause, onSave, onBack, onSettings) }
+                    }
+                }
                 session?.let { GamePauseNotice(it, onPause) }
                 when (state) {
                     MainUiState.Loading -> GameLoading()
@@ -135,7 +149,7 @@ internal fun HomeSections(
     onHero: () -> Unit,
     selected: Int
 ) {
-    val rail = gameWindow() != GameWindow.Compact
+    val rail = gameNavigationUsesRail()
     val labels = listOf(
         R.string.game_home_section,
         R.string.game_work_section,
@@ -154,7 +168,7 @@ internal fun HomeSections(
     Surface(color = LastPaycheckTheme.colors.surface) {
         if (rail) {
             Column(
-                Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(LpSpacing.sm)
             ) {
                 labels.forEachIndexed { index, label ->
@@ -217,20 +231,44 @@ private fun SectionLink(
             onClick = onClick
         )
     }
-    Column(
-        modifier.then(click).testTag("tab.$label").heightIn(min = 72.dp)
-            .semantics(mergeDescendants = true) { this.selected = selected }
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(LpSpacing.sm)
-    ) {
-        Box(
-            Modifier.fillMaxWidth(
-                0.7f
-            ).height(2.dp).background(if (selected) tint else Color.Transparent)
-        )
-        GameIcon(icon, tint)
-        LpCaption(stringResource(label), color = tint)
+    val title = stringResource(label)
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall
+    val textWidth = measurer.measure(
+        AnnotatedString(title),
+        labelStyle,
+        softWrap = false
+    ).size.width
+    BoxWithConstraints(modifier) {
+        val showLabel = !gameNavigationUsesRail() &&
+            with(LocalDensity.current) { textWidth.toDp() } <= maxWidth - 8.dp
+        Column(
+            Modifier.fillMaxWidth().then(click).testTag("tab.$label").heightIn(min = 72.dp)
+                .semantics(mergeDescendants = true) {
+                    this.selected = selected
+                    contentDescription = title
+                }
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(LpSpacing.sm)
+        ) {
+            Box(
+                Modifier.fillMaxWidth(
+                    0.7f
+                ).height(2.dp).background(if (selected) tint else Color.Transparent)
+            )
+            GameIcon(icon, tint)
+            if (showLabel) {
+                Text(
+                    title,
+                    color = tint,
+                    style = labelStyle,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip
+                )
+            }
+        }
     }
 }
 
@@ -287,14 +325,17 @@ private fun HomeContent(
     val activity = session.activeActivity
     val canAct = session.status == SessionStatus.ACTIVE && !session.clock.isPaused
     val ready = canAct && activity == null
-    Row(horizontalArrangement = Arrangement.spacedBy(LpSpacing.sm)) {
+    AdaptiveActionRow(
+        listOf(stringResource(R.string.game_training_action), stringResource(R.string.game_rest)),
+        true
+    ) { actionModifier ->
         HomeAction(
             R.string.game_training_action,
             R.drawable.game_ic_study,
-            Modifier.weight(1f),
+            actionModifier,
             onClick = onTraining
         )
-        HomeAction(R.string.game_rest, R.drawable.game_ic_mood, Modifier.weight(1f), ready) {
+        HomeAction(R.string.game_rest, R.drawable.game_ic_mood, actionModifier, ready) {
             sleeping = false
             confirmation = true
         }
@@ -304,14 +345,17 @@ private fun HomeContent(
         Modifier.padding(vertical = LpSpacing.md)
     )
     val food = session.inventory.quantities.keys.firstOrNull()
-    Row(horizontalArrangement = Arrangement.spacedBy(LpSpacing.sm)) {
+    AdaptiveActionRow(
+        listOf(stringResource(R.string.game_fridge), stringResource(R.string.game_sleep)),
+        true
+    ) { actionModifier ->
         HomeAction(
             R.string.game_fridge,
             R.drawable.game_ic_food,
-            Modifier.weight(1f),
+            actionModifier,
             onClick = onFridge
         )
-        HomeAction(R.string.game_sleep, R.drawable.game_ic_sleep, Modifier.weight(1f), ready) {
+        HomeAction(R.string.game_sleep, R.drawable.game_ic_sleep, actionModifier, ready) {
             sleeping = true
             confirmation = true
         }
@@ -322,7 +366,9 @@ private fun HomeContent(
         activity is TimedActivity.Rest -> R.string.game_resting
         activity is TimedActivity.Sleep -> R.string.game_sleeping
         activity is TimedActivity.Food -> R.string.game_eating
-        activity != null -> R.string.game_busy
+        activity is com.lastpaycheck.domain.model.WorkShift -> R.string.responsive_work_active
+        activity is TimedActivity.Course -> R.string.responsive_course_active
+        activity is TimedActivity.Puzzle -> R.string.puzzle_title
         else -> null
     }
     activityLabel?.let { LpBody(stringResource(it)) }
@@ -566,7 +612,7 @@ private fun HomeAction(
         actionModifier,
         LpButtonStyle.Secondary,
         enabled,
-        pinLeadingIcon = true
+        pinLeadingIcon = false
     ) {
         GameIcon(icon, it)
     }

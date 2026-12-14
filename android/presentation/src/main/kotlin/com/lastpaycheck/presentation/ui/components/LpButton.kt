@@ -9,9 +9,11 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -110,7 +112,7 @@ fun LpButton(
 private fun ButtonLabel(label: String, color: Color, modifier: Modifier = Modifier) {
     Text(
         text = label,
-        modifier = modifier,
+        modifier = modifier.width(IntrinsicSize.Max),
         color = color,
         style = MaterialTheme.typography.labelLarge,
         textAlign = TextAlign.Center

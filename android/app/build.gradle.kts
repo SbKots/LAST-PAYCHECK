@@ -45,16 +45,27 @@ android {
     }
 
     buildTypes {
+        create("uiTest") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".uitest"
+            matchingFallbacks += "debug"
+        }
         create("hardwareTest") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".hardwaretest"
             matchingFallbacks += "debug"
         }
     }
-    testBuildType = if (providers.gradleProperty("hardwareTestBuild").isPresent) {
+    testBuildType = if (providers.gradleProperty("uiTestBuild").isPresent) {
+        "uiTest"
+    } else if (providers.gradleProperty("hardwareTestBuild").isPresent) {
         "hardwareTest"
     } else {
         "debug"
+    }
+    if (providers.gradleProperty("uiTestBuild").isPresent) {
+        defaultConfig.testInstrumentationRunner = "com.lastpaycheck.app.uitest.UiTestRunner"
+        defaultConfig.testInstrumentationRunnerArguments["package"] = "com.lastpaycheck.app.uitest"
     }
 }
 
@@ -80,4 +91,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.work.testing)
     androidTestImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(libs.hilt.testing)
+    kspAndroidTest(libs.hilt.compiler)
 }

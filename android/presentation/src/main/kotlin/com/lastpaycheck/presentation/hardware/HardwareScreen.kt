@@ -42,7 +42,12 @@ import com.lastpaycheck.presentation.ui.components.LpButton
 import com.lastpaycheck.presentation.ui.components.LpCaption
 
 @Composable
-internal fun HardwareScreen(session: GameSession, model: HardwareViewModel, onBack: () -> Unit) {
+internal fun HardwareScreen(
+    session: GameSession,
+    model: HardwareViewModel,
+    diagnosticsAvailable: Boolean = true,
+    onBack: () -> Unit
+) {
     val state by model.state.collectAsStateWithLifecycle()
     var diagnostics by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
@@ -99,7 +104,7 @@ internal fun HardwareScreen(session: GameSession, model: HardwareViewModel, onBa
                 ),
                 Modifier.testTag("hardware.motion.status")
             )
-            if (diagnostics) {
+            if (diagnosticsAvailable && diagnostics) {
                 state.reading?.let { reading ->
                     LpCaption(
                         stringResource(
@@ -124,7 +129,7 @@ internal fun HardwareScreen(session: GameSession, model: HardwareViewModel, onBa
                     LpCaption(stringResource(R.string.hardware_normalized, reading.horizontal))
                 }
             }
-            if (diagnostics) {
+            if (diagnosticsAvailable && diagnostics) {
                 state.prepared?.let {
                     LpCaption(stringResource(R.string.hardware_prepared, it.sequence))
                 }
@@ -135,11 +140,13 @@ internal fun HardwareScreen(session: GameSession, model: HardwareViewModel, onBa
                 Modifier.fillMaxWidth(),
                 enabled = state.reading != null
             )
-            LpButton(
-                stringResource(R.string.hardware_diagnostics),
-                { diagnostics = !diagnostics },
-                Modifier.fillMaxWidth().testTag("hardware.diagnostics")
-            )
+            if (diagnosticsAvailable) {
+                LpButton(
+                    stringResource(R.string.hardware_diagnostics),
+                    { diagnostics = !diagnostics },
+                    Modifier.fillMaxWidth().testTag("hardware.diagnostics")
+                )
+            }
             val enabled = state.motionStatus == MotionStatus.ACTIVE ||
                 state.motionStatus == MotionStatus.STARTING
             LpButton(

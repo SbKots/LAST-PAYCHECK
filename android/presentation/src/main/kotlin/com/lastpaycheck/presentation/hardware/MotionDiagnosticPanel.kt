@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -20,6 +21,8 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
+internal val LocalMotionDiagnosticsAvailable = staticCompositionLocalOf { true }
+
 @Composable
 internal fun MotionDiagnosticPanel(
     diagnostics: MotionDiagnostics,
@@ -28,6 +31,7 @@ internal fun MotionDiagnosticPanel(
     feedback: String,
     onEnabled: (Boolean) -> Unit
 ) {
+    if (!LocalMotionDiagnosticsAvailable.current) return
     val state by diagnostics.state.collectAsStateWithLifecycle()
     LpButton(
         stringResource(

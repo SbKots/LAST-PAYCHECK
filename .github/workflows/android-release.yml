@@ -1,0 +1,138 @@
+name: Signed Android release
+
+on:
+  push:
+    tags: ['v1.0', 'v1.0.0']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run quality gates
+        working-directory: android
+        env:
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: >-
+          bash ./gradlew --no-daemon -PallowUnsignedRelease=true :domain:test testDebugUnitTest
+          :domain:koverVerify :presentation:koverVerifyDebug ktlintCheck
+          :domain:koverXmlReport :presentation:koverXmlReportDebug
+          :app:lintRelease :data:lintRelease :presentation:lintRelease
+      - name: Enable KVM
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run isolated UI and Room suites
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash android/scripts/run-ui-tests.sh
+      - name: Decode private keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python - <<'PY'
+          import base64, os, pathlib
+          value = os.environ.get('RELEASE_KEYSTORE_BASE64', '')
+          if not value:
+              raise SystemExit('Missing RELEASE_KEYSTORE_BASE64')
+          pathlib.Path(os.environ['RUNNER_TEMP'], 'lastpaycheck-release.keystore').write_bytes(base64.b64decode(value, validate=True))
+          PY
+      - name: Build signed APK
+        working-directory: android
+        env:
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${RELEASE_STORE_PASSWORD:?Missing RELEASE_STORE_PASSWORD}"
+          : "${RELEASE_KEY_ALIAS:?Missing RELEASE_KEY_ALIAS}"
+          : "${RELEASE_KEY_PASSWORD:?Missing RELEASE_KEY_PASSWORD}"
+          export RELEASE_STORE_FILE="$RUNNER_TEMP/lastpaycheck-release.keystore"
+          bash ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
+      - name: Verify and package APK
+        env:
+          RELEASE_CERT_SHA256: ${{ secrets.RELEASE_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${RELEASE_CERT_SHA256:?Missing RELEASE_CERT_SHA256}"
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          python android/scripts/verify-release.py "$apk"
+          mkdir -p android/build/release
+          cp "$apk" android/build/release/LAST-PAYCHECK-v1.0.apk
+          cd android/build/release
+          sha256sum LAST-PAYCHECK-v1.0.apk > LAST-PAYCHECK-v1.0.apk.sha256
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r android/scripts/requirements-release.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title 'LAST PAYCHECK 1.0.0' --notes-file CHANGELOG.md \
+            android/build/release/LAST-PAYCHECK-v1.0.apk \
+            android/build/release/LAST-PAYCHECK-v1.0.apk.sha256
+          python android/scripts/generate-release-qr.py \
+            "https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME" \
+            android/build/release/LAST-PAYCHECK-v1.0-qr.svg
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            android/build/release/LAST-PAYCHECK-v1.0-qr.svg
+      - name: Remove temporary signing material
+        if: always()
+        shell: bash
+        run: rm -f -- "$RUNNER_TEMP/lastpaycheck-release.keystore"
+      - name: Upload quality reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-quality-reports
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            android/**/build/reports/tests/
+            android/**/build/reports/ktlint/
+            android/**/build/reports/lint-results-release.*
+            android/**/build/reports/kover/
+            android/**/build/reports/androidTests/
+            android/**/build/outputs/androidTest-results/
+            android/build/ui-evidence/
+            android/app/build/outputs/mapping/release/mapping.txt

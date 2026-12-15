@@ -43,9 +43,14 @@ class MainActivity : ComponentActivity() {
                 reminderViewModel,
                 onThemeChanged = ::updateSystemBars,
                 raceTilt = raceTiltViewModel,
-                buildInfo = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · " +
-                    "${BuildConfig.BUILD_TYPE} · ${BuildConfig.GIT_COMMIT}\n" +
-                    BuildConfig.APPLICATION_ID
+                buildInfo = if (BuildConfig.DEBUG) {
+                    "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · " +
+                        "${BuildConfig.BUILD_TYPE} · ${BuildConfig.GIT_COMMIT}\n" +
+                        BuildConfig.APPLICATION_ID
+                } else {
+                    BuildConfig.VERSION_NAME
+                },
+                diagnosticsAvailable = BuildConfig.DEBUG
             )
         }
     }

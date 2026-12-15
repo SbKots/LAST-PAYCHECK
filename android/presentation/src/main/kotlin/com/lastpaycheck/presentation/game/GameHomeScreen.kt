@@ -419,6 +419,11 @@ private fun HomeMenu(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val paused = PauseReason.MANUAL in session.clock.pauseReasons
+    val job = stringResource(R.string.game_job, gameJob(session.player.selectedJobId))
+    val pause = stringResource(if (paused) R.string.game_unpause else R.string.game_pause)
+    val save = stringResource(R.string.game_save)
+    val back = stringResource(R.string.game_back)
+    val settings = stringResource(R.string.progress_settings)
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(
@@ -429,26 +434,26 @@ private fun HomeMenu(
         }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             LpCaption(
-                stringResource(R.string.game_job, gameJob(session.player.selectedJobId)),
+                job,
                 Modifier.padding(horizontal = LpSpacing.base, vertical = LpSpacing.sm)
             )
             HomeMenuItem(
-                if (paused) R.string.game_unpause else R.string.game_pause,
+                pause,
                 if (paused) R.drawable.game_ic_play else R.drawable.game_ic_pause,
                 enabled = session.status == SessionStatus.ACTIVE
             ) {
                 expanded = false
                 onPause()
             }
-            HomeMenuItem(R.string.game_save, R.drawable.game_ic_save) {
+            HomeMenuItem(save, R.drawable.game_ic_save) {
                 expanded = false
                 onSave()
             }
-            HomeMenuItem(R.string.game_back, R.drawable.game_ic_back) {
+            HomeMenuItem(back, R.drawable.game_ic_back) {
                 expanded = false
                 onBack()
             }
-            HomeMenuItem(R.string.progress_settings, R.drawable.game_ic_more) {
+            HomeMenuItem(settings, R.drawable.game_ic_more) {
                 expanded = false
                 onSettings()
             }
@@ -457,9 +462,9 @@ private fun HomeMenu(
 }
 
 @Composable
-private fun HomeMenuItem(label: Int, icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
+private fun HomeMenuItem(label: String, icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
     DropdownMenuItem(
-        text = { LpBody(stringResource(label)) },
+        text = { LpBody(label) },
         onClick = onClick,
         enabled = enabled,
         leadingIcon = { GameIcon(icon, LastPaycheckTheme.colors.textSecondary) }

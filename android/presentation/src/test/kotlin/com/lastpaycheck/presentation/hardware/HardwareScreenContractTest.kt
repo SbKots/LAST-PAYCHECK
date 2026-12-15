@@ -2,6 +2,7 @@ package com.lastpaycheck.presentation.hardware
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -40,6 +41,30 @@ class HardwareScreenContractTest {
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
     private val model = mockk<HardwareViewModel>(relaxed = true)
     private val state = MutableStateFlow(HardwareUiState())
+
+    @Test fun releaseHidesDiagnosticsWithoutDisablingHardwareControls() {
+        every { model.state } returns state
+        state.value = HardwareUiState(cameraAvailable = true)
+        val diagnostics = MotionDiagnostics().apply { enable(true, true) }
+        compose.setContent {
+            LastPaycheckTheme {
+                CompositionLocalProvider(LocalMotionDiagnosticsAvailable provides false) {
+                    HardwareScreen(UiGameFixture.session, model, diagnosticsAvailable = false) {}
+                    MotionDiagnosticPanel(diagnostics, MotionStatus.ACTIVE, "QA", "") {
+                        error("Release diagnostics must not be interactive")
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("hardware.diagnostics").assertDoesNotExist()
+        compose.onNodeWithTag("hardware.axes").assertDoesNotExist()
+        compose.onNodeWithTag("motion.debug.toggle").assertDoesNotExist()
+        compose.onNodeWithTag("motion.debug.values").assertDoesNotExist()
+        compose.onNodeWithTag("hardware.motion.toggle").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("hardware.camera.permission").performScrollTo().assertIsDisplayed()
+        verify(exactly = 0) { model.enableMotion() }
+        verify(exactly = 0) { model.capture() }
+    }
 
     @Test fun motionStatusAndDiagnosticAxesReflectSourceAndToggleSendsOneCommand() {
         every { model.state } returns state

@@ -1,11 +1,13 @@
 package com.lastpaycheck.presentation.ui.components
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
+import com.lastpaycheck.presentation.ui.theme.LastPaycheckTheme
 
 enum class GameWindow { Compact, Medium, Expanded }
 
@@ -123,7 +126,10 @@ fun AdaptiveColumn(
 @Composable
 fun AdaptiveNavigation(content: @Composable ColumnScope.() -> Unit) {
     val rail = gameNavigationUsesRail()
-    Column(Modifier.safeDrawingPadding().consumeWindowInsets(WindowInsets.safeDrawing)) {
+    Column(
+        Modifier.fillMaxSize().background(LastPaycheckTheme.colors.background)
+            .safeDrawingPadding().consumeWindowInsets(WindowInsets.safeDrawing)
+    ) {
         Layout(content = { content() }, modifier = Modifier.testTag("navigation.$rail")) {
                 children, constraints ->
             val navWidth = 80.dp.roundToPx().coerceAtMost(constraints.maxWidth)

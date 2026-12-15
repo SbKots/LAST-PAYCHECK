@@ -141,9 +141,10 @@ workflow для PR; перед финальным тегом нужно пров
 
 ```bash
 python -m pip install -r android/scripts/requirements-release.txt
-python android/scripts/generate-release-qr.py <опубликованная-HTTPS-ссылка-GitHub-Release> <каталог-результатов>/LAST-PAYCHECK-v1.0-qr.svg
+python android/scripts/generate-release-qr.py <прямая-HTTPS-ссылка-на-APK> <каталог-результатов>/LAST-PAYCHECK-v1.0-qr.svg
 ```
 
-Скрипт проверяет доступность ссылки до создания SVG. Workflow выполняет это
+Скрипт принимает прямую ссылку вида releases/download/<тег>/<файл>.apk и проверяет
+её доступность до создания SVG. Ссылка на страницу релиза отклоняется. Workflow выполняет это
 после публикации и прикрепляет QR-код к Release. До появления релиза рабочий QR-код
 для финальной версии не заявляется.

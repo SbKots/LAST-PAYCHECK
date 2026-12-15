@@ -1,6 +1,7 @@
-"""Создание QR-кода только для доступного опубликованного релиза LAST PAYCHECK."""
+"""Создание QR-кода для прямого скачивания опубликованного APK LAST PAYCHECK."""
 import argparse
 from pathlib import Path
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -13,8 +14,11 @@ def main():
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     url = urllib.parse.urlsplit(args.url)
-    if url.scheme != "https" or url.netloc != "github.com" or not url.path.startswith("/SbKots/LAST-PAYCHECK/releases/"):
-        parser.error("Нужна HTTPS-ссылка на релиз или APK в SbKots/LAST-PAYCHECK")
+    if (
+        url.scheme != "https" or url.netloc != "github.com" or url.query or url.fragment
+        or not re.fullmatch(r"/SbKots/LAST-PAYCHECK/releases/download/[^/]+/[^/]+\.apk", url.path)
+    ):
+        parser.error("Нужна прямая HTTPS-ссылка на APK релиза SbKots/LAST-PAYCHECK")
     try:
         request = urllib.request.Request(args.url, method="HEAD", headers={"User-Agent": "LAST-PAYCHECK-release"})
         with urllib.request.urlopen(request, timeout=30) as response:
@@ -27,7 +31,7 @@ def main():
     image = qrcode.make(args.url, image_factory=qrcode.image.svg.SvgPathFillImage, border=4)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     image.save(str(args.output))
-    print(f"QR-код опубликованного релиза: {args.output}")
+    print(f"QR-код скачивания APK: {args.output}")
 
 
 if __name__ == "__main__":

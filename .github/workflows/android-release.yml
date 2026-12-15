@@ -107,12 +107,13 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install -r android/scripts/requirements-release.txt
+          python -m unittest discover -s android/scripts -p test_generate_release_qr.py
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title 'LAST PAYCHECK 1.0.0' --notes-file CHANGELOG.md \
             android/build/release/LAST-PAYCHECK-v1.0.apk \
             android/build/release/LAST-PAYCHECK-v1.0.apk.sha256
           python android/scripts/generate-release-qr.py \
-            "https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/LAST-PAYCHECK-v1.0.apk" \
             android/build/release/LAST-PAYCHECK-v1.0-qr.svg
           gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             android/build/release/LAST-PAYCHECK-v1.0-qr.svg

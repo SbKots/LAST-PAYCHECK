@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="responsive_work_active">Рабочая смена продолжается. Вернитесь в раздел «Работа».</string>
+    <string name="responsive_course_active">Обучение продолжается.</string>
+</resources>

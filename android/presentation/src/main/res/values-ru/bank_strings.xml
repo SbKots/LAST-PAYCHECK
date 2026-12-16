@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_repayment">Платёж по кредиту выполнен</string>
+    <string name="bank_due_tomorrow">Завтра платёж по кредиту. Пополни банковский счёт.</string>
+    <string name="bank_due_today">Сегодня платёж по кредиту. Проверь банковский счёт.</string>
+    <string name="bank_terms_hint">Проценты начисляются каждые 7 игровых дней. Досрочный возврат основного долга отменяет будущие проценты; до первой даты платежа проценты ещё не начислены.</string>
+    <string name="bank_load_hint">Текущий долг временно снижает отображаемый рейтинг до 40 пунктов. Погашение снимает это снижение.</string>
+    <string name="bank_early_quote">Полное досрочное погашение сегодня: %1$s. Будущие неначисленные проценты отменяются.</string>
+    <string name="bank_buy_cash">Оплатить наличными</string>
+    <string name="bank_buy_account">Оплатить со счёта</string>
+    <string name="bank_title">LAST BANK</string>
+    <string name="bank_deposit">Внести наличные</string>
+    <string name="bank_withdraw">Снять наличные</string>
+    <string name="bank_borrow">Оформить кредит</string>
+    <string name="bank_schedule">График платежей</string>
+    <string name="bank_history">Операции по счёту</string>
+    <string name="bank_credit_history">Кредитная история</string>
+    <string name="bank_repay">Досрочное погашение</string>
+    <string name="bank_open_hint">Открой бесплатный игровой счёт. Наличные останутся в кошельке. Реальные банковские услуги не используются.</string>
+    <string name="bank_open">Открыть счёт</string>
+    <string name="bank_balances">Кошелёк и счёт</string>
+    <string name="bank_cash">Наличные: %1$s</string>
+    <string name="bank_account">Банковский счёт: %1$s</string>
+    <string name="bank_total">Всего денежных средств: %1$s</string>
+    <string name="bank_debt">Долг по кредиту: %1$s</string>
+    <string name="bank_net">Чистый денежный капитал: %1$s</string>
+    <string name="bank_score">Кредитный рейтинг: %1$d / 850</string>
+    <string name="bank_payment">День %1$d · платёж %2$s</string>
+    <string name="bank_payment_warning">Платёж списывается со счёта каждые 7 игровых дней. Нехватка средств вызывает просрочку и снижение рейтинга.</string>
+    <string name="bank_source">Доступно на счёте списания: %1$s</string>
+    <string name="bank_amount">Сумма (до 2 знаков после запятой)</string>
+    <string name="bank_transfer_hint">Перевод между своими счетами — не доход и не расход. Досрочное погашение уменьшает будущие проценты.</string>
+    <string name="bank_limit">Кредитный лимит: %1$s</string>
+    <string name="bank_weeks">%1$d игровых недель</string>
+    <string name="bank_quote">Платежей: %1$d · %2$s%% от начальной суммы в неделю · всего к возврату %3$s</string>
+    <string name="bank_no_loan">Нет активного кредита</string>
+    <string name="bank_overdue">Просрочка · пополни счёт для погашения</string>
+    <string name="bank_paid">Оплачен</string>
+    <string name="bank_pending">По графику</string>
+    <string name="bank_closed">Кредит закрыт</string>
+    <string name="bank_score_hint">Вовремя: %1$d · просрочек: %2$d · закрыто: %3$d. Своевременная оплата повышает рейтинг, просрочка снижает. Рейтинг можно восстановить.</string>
+    <string name="bank_loan_received">Получение кредита (не заработок)</string>
+    <string name="bank_principal">Погашение основного долга</string>
+    <string name="bank_interest">Проценты по кредиту</string>
+    <string name="bank_confirm">Подтвердить</string>
+</resources>

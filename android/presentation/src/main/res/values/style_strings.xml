@@ -1,0 +1,27 @@
+<resources>
+<string name="style_title">Make it yours</string>
+<string name="style_unknown">Item</string>
+<string name="style_furniture">Apartment</string>
+<string name="style_character">Appearance</string>
+<string name="style_vehicle">Vehicle style</string>
+<string name="style_collection">Collection</string>
+<string name="style_preview">Preview</string>
+<string name="style_preview_note">Preview does not change the save. Apply the selected item to keep it.</string>
+<string name="style_bed_bonus">Placed bed: energy recovery +10%</string>
+<string name="style_desk_bonus">Placed desk: course experience +10%</string>
+<string name="style_position">Position %1$d</string>
+<string name="style_buy">Buy</string>
+<string name="style_get_free">Get free</string>
+<string name="style_apply">Apply</string>
+<string name="style_store">Put in storage</string>
+<string name="style_owned">Owned</string>
+<string name="style_available">Available to discover</string>
+<string name="style_locked">Not unlocked</string>
+<string name="style_unlock_hint">Unlocked by a quest or achievement.</string>
+<string name="style_car_required">Buy a vehicle before fitting parts. Gifted parts remain in your collection.</string>
+<string name="style_collection_progress">Items: %1$d / %2$d</string>
+<string name="style_owned_cars">Cars owned: %1$d</string>
+<string name="style_gift_small">Received: 5.00 for a duplicate item</string>
+<string name="style_received_item">Received: %1$s</string>
+<string name="style_clock_frozen">Needs do not decrease while you choose your style.</string>
+</resources>

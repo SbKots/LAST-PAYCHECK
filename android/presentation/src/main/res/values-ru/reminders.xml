@@ -1,0 +1,9 @@
+<resources>
+    <string name="reminder_title">Напоминания</string>
+    <string name="reminder_switch">Напоминать вернуться в игру</string>
+    <string name="reminder_description">Необязательное игровое напоминание примерно раз в сутки. Android может отложить его из-за энергосбережения. Интернет не требуется. Отключение отменяет задачу и убирает уведомление.</string>
+    <string name="reminder_permission_denied">Системное разрешение на уведомления не выдано. Игра работает без них.</string>
+    <string name="reminder_blocked">Уведомления заблокированы в системных настройках приложения или канала.</string>
+    <string name="reminder_permission_granted">Системное разрешение на уведомления выдано.</string>
+    <string name="reminder_open_settings">Настройки уведомлений Android</string>
+</resources>

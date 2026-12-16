@@ -1,0 +1,9 @@
+<resources>
+    <string name="a11y_quantity_increase">Добавить одну порцию</string>
+    <string name="a11y_quantity_decrease">Убрать одну порцию</string>
+    <string name="a11y_need">%1$s: %2$d из 100</string>
+    <string name="a11y_on">Включено</string>
+    <string name="a11y_off">Выключено</string>
+    <string name="a11y_race_track">Гоночная трасса. Используй кнопки «Влево», «Тормоз» и «Вправо» ниже.</string>
+    <string name="game_brand">LAST\nPAYCHECK</string>
+</resources>

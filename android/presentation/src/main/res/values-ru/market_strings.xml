@@ -1,0 +1,11 @@
+<resources>
+    <string name="vehicle_sell">Продать автомобиль</string>
+    <string name="vehicle_sale_income">Продажа автомобиля</string>
+    <string name="vehicle_sale_offer">Оценка продажи: %1$s</string>
+    <string name="vehicle_sale_breakdown">Состояние: %1$d%%\nРыночная стоимость: %2$s\nБазовая оценка 70%%: %3$s\nСкидка за износ: −%4$s\nОстаток технического тюнинга: +%5$s\nВыплата наличными: %6$s</string>
+    <string name="vehicle_sale_last">Это последний автомобиль. Для гонок понадобится новая покупка. Рекорды и достижения сохранятся.</string>
+    <string name="market_title">Цены по неделям</string>
+    <string name="market_details">Годовая инфляция: %1$s%% · %2$d г.\nИгровой индекс цен: %5$s · Изменение цен: %6$s%%\nСледующий пересчёт: через %7$d игровых дн.\nЦены меняются раз в неделю · Игровое ускорение ×%4$d</string>
+    <string name="market_worldbank">World Bank · Опубликованная копия ИПЦ. Ставка закреплена за этим сохранением и не связана с процентами банковского кредита.</string>
+    <string name="market_training">Закреплённый офлайн-сценарий. Он не связан с процентами банковского кредита.</string>
+</resources>

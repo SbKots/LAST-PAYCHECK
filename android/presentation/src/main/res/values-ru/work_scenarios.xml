@@ -1,0 +1,22 @@
+<resources>
+    <string name="picking_confirm">Подтвердить заказ</string>
+    <string name="picking_order">Список заказа</string>
+    <string name="picking_hint">Собери точное количество товаров и подтверди заказ. Лишние и недостающие товары считаются ошибкой.</string>
+    <string name="picking_deadline">До отправки заказа: %1$d сек.</string>
+    <string name="picking_quantity">%1$s: %2$d / %3$d</string>
+    <string name="picking_shelves">Стеллажи · Корзина</string>
+    <string name="picking_bolts">Болты</string>
+    <string name="picking_gloves">Перчатки</string>
+    <string name="picking_tape">Скотч</string>
+    <string name="picking_completed">Собрано заказов: %1$d · Ошибок: %2$d</string>
+    <string name="flow_title">Поток %1$d · Очередь %2$d / 4</string>
+    <string name="flow_hint">Выбери поток и распредели первый груз в A/B/C. Звезда — срочная поставка с двойной премией. Полная очередь теряет самый старый груз.</string>
+    <string name="flow_selected">Выбранный поток</string>
+    <string name="flow_select">Выбрать поток</string>
+    <string name="flow_paused">Подача приостановлена</string>
+    <string name="flow_pause">Задержать подачу · 9 с</string>
+    <string name="flow_total">Всего в очередях: %1$d / 12 · Потеряно грузов: %2$d</string>
+    <string name="picking_shift_left">До конца смены: %1$d сек.</string>
+    <string name="picking_ok">Заказ собран верно</string>
+    <string name="picking_wrong">Ошибка заказа · Проверь точное количество товаров</string>
+</resources>

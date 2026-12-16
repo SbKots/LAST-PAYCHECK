@@ -1,0 +1,9 @@
+<resources>
+    <string name="cars_live_demo">CarsBase · loaded from the public DEMO API</string>
+    <string name="cars_cached_demo">CarsBase · cached public DEMO data</string>
+    <string name="cars_bundled_demo">CarsBase · verified bundled DEMO data, available offline</string>
+    <string name="cars_stylized">Real model names and body types. Specifications and prices below are game values. Pixel art is stylized, not an exact reproduction.</string>
+    <string name="cars_retry_hint">Refresh failed; the verified catalog is retained. You can try again.</string>
+    <string name="cars_identity_details">%1$s · %2$d doors · model range %3$d–%4$d (all generations)</string>
+    <string name="cars_game_values">Prices and performance are game values; the catalog works offline.</string>
+</resources>

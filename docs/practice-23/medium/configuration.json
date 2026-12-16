@@ -1,0 +1,115 @@
+{
+  "avd": "Practice23_Phone",
+  "api": "36",
+  "orientation": "portrait",
+  "fontScale": 1,
+  "locale": "ru-RU",
+  "windowClass": "Medium",
+  "theme": "light",
+  "screenSize": "Physical size: 1080x2400\r\nOverride size: 1800x2400",
+  "density": "Physical density: 420",
+  "screenshots": [
+    {
+      "file": "medium-account-keyboard.png",
+      "screen": "account-keyboard",
+      "widthPixels": 1800,
+      "heightPixels": 2400,
+      "displayWidthDp": 686,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "medium-account.png",
+      "screen": "account",
+      "widthPixels": 1800,
+      "heightPixels": 2400,
+      "displayWidthDp": 686,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "medium-dealership.png",
+      "screen": "dealership",
+      "widthPixels": 1800,
+      "heightPixels": 2400,
+      "displayWidthDp": 686,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "medium-finances.png",
+      "screen": "finances",
+      "widthPixels": 1800,
+      "heightPixels": 2400,
+      "displayWidthDp": 686,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "medium-hero.png",
+      "screen": "hero",
+      "widthPixels": 1800,
+      "heightPixels": 2400,
+      "displayWidthDp": 686,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "medium-home.png",
+      "screen": "home",
+      "widthPixels": 1800,
+      "heightPixels": 2400,
+      "displayWidthDp": 686,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "medium-race-preparation.png",
+      "screen": "race-preparation",
+      "widthPixels": 1800,
+      "heightPixels": 2400,
+      "displayWidthDp": 686,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "medium-races.png",
+      "screen": "races",
+      "widthPixels": 1800,
+      "heightPixels": 2400,
+      "displayWidthDp": 686,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "medium-settings.png",
+      "screen": "settings",
+      "widthPixels": 1800,
+      "heightPixels": 2400,
+      "displayWidthDp": 686,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "medium-shop.png",
+      "screen": "shop",
+      "widthPixels": 1800,
+      "heightPixels": 2400,
+      "displayWidthDp": 686,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "medium-work.png",
+      "screen": "work",
+      "widthPixels": 1800,
+      "heightPixels": 2400,
+      "displayWidthDp": 686,
+      "displayHeightDp": 914
+    }
+  ],
+  "files": [
+    "medium-accessibility.txt",
+    "medium-account-keyboard.png",
+    "medium-account.png",
+    "medium-dealership.png",
+    "medium-finances.png",
+    "medium-hero.png",
+    "medium-home.png",
+    "medium-race-preparation.png",
+    "medium-races.png",
+    "medium-settings.png",
+    "medium-shop.png",
+    "medium-work.png"
+  ]
+}

@@ -1,0 +1,9 @@
+<resources>
+    <string name="cars_live_demo">CarsBase · загружено из публичного DEMO API</string>
+    <string name="cars_cached_demo">CarsBase · кеш публичного DEMO-каталога</string>
+    <string name="cars_bundled_demo">CarsBase · подтверждённая DEMO-копия, доступна без интернета</string>
+    <string name="cars_stylized">Реальные названия и типы кузова. Характеристики и цены ниже — игровые. Пиксельные рисунки стилизованы и не являются точными копиями.</string>
+    <string name="cars_retry_hint">Обновление не удалось; подтверждённый каталог сохранён. Можно повторить запрос.</string>
+    <string name="cars_identity_details">%1$s · дверей: %2$d · годы модели %3$d–%4$d (все поколения)</string>
+    <string name="cars_game_values">Цены и динамика — игровые; каталог доступен офлайн.</string>
+</resources>

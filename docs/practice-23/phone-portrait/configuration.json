@@ -1,0 +1,178 @@
+{
+  "avd": "Practice23_Phone",
+  "api": "36",
+  "orientation": "portrait",
+  "fontScale": 1,
+  "locale": "ru-RU",
+  "windowClass": "Compact",
+  "theme": "light",
+  "screenSize": "Physical size: 1080x2400",
+  "density": "Physical density: 420",
+  "screenshots": [
+    {
+      "file": "phone-portrait-account-keyboard.png",
+      "screen": "account-keyboard",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-account.png",
+      "screen": "account",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-car.png",
+      "screen": "car",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-dealership.png",
+      "screen": "dealership",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-finances.png",
+      "screen": "finances",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-fridge.png",
+      "screen": "fridge",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-garage.png",
+      "screen": "garage",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-hardware.png",
+      "screen": "hardware",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-hero.png",
+      "screen": "hero",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-home.png",
+      "screen": "home",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-journal.png",
+      "screen": "journal",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-new-game.png",
+      "screen": "new-game",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-race-preparation.png",
+      "screen": "race-preparation",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-races.png",
+      "screen": "races",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-settings.png",
+      "screen": "settings",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-shop.png",
+      "screen": "shop",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-start.png",
+      "screen": "start",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    },
+    {
+      "file": "phone-portrait-work.png",
+      "screen": "work",
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914
+    }
+  ],
+  "files": [
+    "phone-portrait-accessibility.txt",
+    "phone-portrait-account-keyboard.png",
+    "phone-portrait-account.png",
+    "phone-portrait-car.png",
+    "phone-portrait-dealership.png",
+    "phone-portrait-finances.png",
+    "phone-portrait-fridge.png",
+    "phone-portrait-garage.png",
+    "phone-portrait-hardware.png",
+    "phone-portrait-hero.png",
+    "phone-portrait-home.png",
+    "phone-portrait-journal.png",
+    "phone-portrait-new-game.png",
+    "phone-portrait-race-preparation.png",
+    "phone-portrait-races.png",
+    "phone-portrait-settings.png",
+    "phone-portrait-shop.png",
+    "phone-portrait-start.png",
+    "phone-portrait-work.png"
+  ]
+}

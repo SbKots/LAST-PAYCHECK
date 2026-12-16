@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="race_courier">Courier dash</string>
+    <string name="race_precision">Precision run</string>
+    <string name="race_time_short">30–60 seconds</string>
+    <string name="race_challenge_missed">Finished · challenge conditions missed</string>
+    <string name="race_precision_rules">No collisions · best streak %1$d · at least %2$d lane crossings</string>
+    <string name="race_record">Best win: %1$s s · tokens %2$d · streak %3$d · crossings %4$d · attempts %5$d</string>
+    <string name="race_record_none">—</string>
+    <string name="race_smooth_hint">Tilt gently to steer. Return to center to hold the middle. Touch controls remain available.</string>
+</resources>

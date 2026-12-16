@@ -1,0 +1,38 @@
+name: Android checks
+
+on:
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build, test and run Kotlin and Android lint
+        working-directory: android
+        run: bash ./gradlew --no-daemon :app:assembleDebug testDebugUnitTest :domain:test ktlintCheck :app:lintDebug :data:lintDebug :presentation:lintDebug
+      - name: Upload quality reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-quality-reports
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            android/**/build/reports/lint-results-debug.*
+            android/**/build/reports/ktlint/
+            android/**/build/reports/tests/
+            android/**/build/test-results/**/TEST-*.xml

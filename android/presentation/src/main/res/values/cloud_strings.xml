@@ -1,0 +1,31 @@
+<resources>
+    <string name="cloud_title">Cloud backup</string>
+    <string name="cloud_explanation">Optional, manual backup for this account. Includes the saved game, financial journal, operation receipts and redeemed promotions. Local play works without signing in. Copies never merge money or rewards.</string>
+    <string name="cloud_preview">Check cloud copy</string>
+    <string name="cloud_busy">Checking…</string>
+    <string name="cloud_success">Cloud operation completed</string>
+    <string name="cloud_auth">Sign in again to access your own backup.</string>
+    <string name="cloud_network">Cloud is unavailable. Local progress is retained. Retry the check.</string>
+    <string name="cloud_conflict">The copies changed, belong to different games, or diverged. Overwriting is blocked; refresh the check.</string>
+    <string name="cloud_invalid">The backup has an unsupported format or failed validation. It was not restored or overwritten.</string>
+    <string name="cloud_large">The complete copy exceeds the existing server limit of 256 KiB. No history was removed or uploaded partially.</string>
+    <string name="cloud_storage">The local save could not be read. Nothing was replaced.</string>
+    <string name="cloud_empty">No cloud copy yet</string>
+    <string name="cloud_summary">Cloud: game day %1$d · revision %2$d</string>
+    <string name="cloud_upload">Create or update backup</string>
+    <string name="cloud_restore">Restore reviewed copy</string>
+    <string name="cloud_confirm_upload">Upload the complete local progress for this account? A newer or diverged cloud game cannot be overwritten.</string>
+    <string name="cloud_confirm_restore">Replace the local game with the reviewed copy? A verified recovery backup is created first. An older copy can roll back local spending and money. Existing device promotion claims are retained. The restored game opens paused.</string>
+    <string name="cloud_confirm">Confirm</string>
+    <string name="cloud_cancel">Cancel</string>
+    <string name="cloud_legacy_retained">Android progress has its own backup field. Existing account data is retained.</string>
+    <string name="cloud_signed_in">Signed in</string>
+    <string name="cloud_keep_local">Continue locally without replacing progress</string>
+    <string name="cloud_server">Server error. Your local game is retained; check again later.</string>
+    <string name="cloud_updated">Server updated: %1$s</string>
+    <string name="cloud_created_unknown">The server does not record a separate copy creation date.</string>
+    <string name="cloud_remote_label">Cloud game</string>
+    <string name="cloud_local_label">Local game</string>
+    <string name="cloud_character">%1$s · day %2$d · level %3$d\nCash: %4$.2f units · game revision %5$d · format %6$d</string>
+    <string name="cloud_created">Copy created (device time): %1$s</string>
+</resources>

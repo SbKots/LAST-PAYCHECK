@@ -1,0 +1,46 @@
+{
+  "screenshots": [
+    {
+      "file": "scanner-signin.png",
+      "screen": "Google Play / Accessibility Scanner install gate",
+      "avd": "Practice23_Phone",
+      "api": 36,
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914,
+      "orientation": "portrait",
+      "fontScale": 1,
+      "locale": "en-US",
+      "theme": "system"
+    },
+    {
+      "file": "talkback-focus.png",
+      "screen": "Apartment / TalkBack focus",
+      "avd": "Practice23_Phone",
+      "api": 36,
+      "widthPixels": 1080,
+      "heightPixels": 2400,
+      "displayWidthDp": 411,
+      "displayHeightDp": 914,
+      "orientation": "portrait",
+      "fontScale": 1,
+      "locale": "ru-RU",
+      "theme": "dark"
+    },
+    {
+      "file": "debug-startup.png",
+      "screen": "Debug startup / no saved game on fresh test installation",
+      "avd": "Practice23_Tablet",
+      "api": 36,
+      "widthPixels": 1600,
+      "heightPixels": 2560,
+      "displayWidthDp": 1067,
+      "displayHeightDp": 1707,
+      "orientation": "portrait",
+      "fontScale": 1,
+      "locale": "en-US",
+      "theme": "light"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="style_front_original">Заводской передний бампер</string>
+    <string name="style_rear_original">Заводской задний бампер</string>
+    <string name="style_wheels_original">Заводские диски</string>
+    <string name="style_spoiler_none">Без спойлера</string>
+</resources>
